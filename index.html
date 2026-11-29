@@ -351,6 +351,7 @@ table.per td,table.per th{white-space:nowrap} table.per tbody td{border-bottom:1
 .scope-seg{margin-bottom:10px}.scope-seg button{flex:1;font-weight:600}.sc-n{display:inline-block;min-width:22px;padding:0 6px;border-radius:10px;background:var(--bg);color:var(--ink);font-size:12px;margin-left:4px}
 .pg-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.pg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 12px}
 .pg-row{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:6px}.pg-row:has(input:checked){background:var(--bad-soft,#fde8e6)}.pg-l{flex:1;min-width:0}
+#v-leagues,#v-leagues>*{min-width:0;max-width:100%}#pgPanel button{white-space:normal;max-width:100%}
 .simple nav.tabs a:not([href="#matches"]):not([href="#leagues"]){display:none}
 .simple .balance>:not(#syncState),.simple [data-act="bet"],.simple [data-md="bet"],.simple .bet-only,.simple label:has(#mBet){display:none!important}
 .pg-row.pg-del{opacity:.6;text-decoration:line-through}.pg-row.pg-keep{background:var(--accent-soft)}
@@ -447,6 +448,7 @@ section.view svg{max-width:100%;height:auto}
       <a href="#statement">ရှင်းတမ်း</a>
       <a href="#history">History</a>
       <a href="#dealers">ဒိုင်များ</a>
+      <a href="#leagues">ပြိုင်ပွဲ</a>
     </nav>
   </div>
 </header>
@@ -547,7 +549,7 @@ section.view svg{max-width:100%;height:auto}
           <option value="no">မထိုးရသေး</option>
           <option value="yes">ထိုးပြီး</option>
         </select></label>
-        <label>ပြိုင်ပွဲ<details class="colpick lgpick" id="mvLgPick"><summary id="mvLgSum">ပြိုင်ပွဲ အားလုံး</summary><div class="lgpick-pop"><div class="row" style="margin-bottom:6px"><button type="button" class="ghost small" id="mvLgAll">အားလုံး ပြ</button><button type="button" class="ghost small" id="mvLgNone">အားလုံး ဖြုတ်</button></div><div id="mvLgList"></div></div></details></label>
+        <label>ပြိုင်ပွဲ<details class="colpick lgpick" id="mvLgPick"><summary id="mvLgSum">ပြိုင်ပွဲ အားလုံး</summary><div class="lgpick-pop"><div class="row" style="margin-bottom:6px"><button type="button" class="ghost small" id="mvLgAll">အားလုံး ပြ</button><button type="button" class="ghost small" id="mvLgNone">အားလုံး ဖြုတ်</button><a class="ghost small" href="#leagues" style="padding:4px 8px;border:1px solid var(--line);border-radius:8px;text-decoration:none">🧹 ပြိုင်ပွဲ စီမံ/ဖျက်</a></div><div id="mvLgList"></div></div></details></label>
       </div>
       <div class="row">
         <input id="mvQ" type="search" placeholder="အသင်း ရှာရန်" style="max-width:200px">
@@ -752,6 +754,14 @@ section.view svg{max-width:100%;height:auto}
 
   <!-- LEAGUES -->
   <section class="view" id="v-leagues" hidden>
+    <div class="panel" id="pgPanel" style="display:grid;gap:10px;min-width:0;overflow-wrap:anywhere;border-color:var(--accent)">
+      <h3 style="margin:0">✅ ထားမယ့် ပြိုင်ပွဲ ရွေးရန်</h3>
+      <div class="small muted"><b>ထားမယ့် ပြိုင်ပွဲကို အမှန်ခြစ်ပါ</b> (⭐ Main ကို ခြစ်ပြီးသား)။ အမှန်ခြစ်မထားတဲ့ ပြိုင်ပွဲရဲ့ ပွဲစဉ်တွေကို အောက်က ခလုတ် <b>နှစ်ခါ</b> နှိပ်မှ ဖျက်ပါမယ်။ ထိုးထားပြီးသား ပွဲ၊ History (ယခင်ပွဲ ၄,၈၆၂) မထိခိုက်ပါ။ ဖျက်ပြီးရင် ပြန်ယူလို့ မရပါ။</div>
+      <div class="small" id="pgSum"></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px"><button type="button" class="danger" id="pgDo" disabled>ဖျက်မည်</button><button type="button" class="ghost" id="pgClear">မူလအတိုင်း (Main ပဲ)</button><button type="button" class="primary" id="pgRec">🎯 မှတ်တမ်း ပြိုင်ပွဲ စာရင်းပဲ ထားမယ်</button></div>
+      <div class="small muted">ဖျက်တဲ့အခါ ဖျက်မယ့် ပြိုင်ပွဲတွေရဲ့ History မှတ်တမ်းပါ ဖျက်ပြီး၊ နောက်ပိုင်း ကြေးစာထဲ ပါလာရင်လည်း ပွဲသစ် မဆောက်တော့ပါ။ ထိုးထားတဲ့ပွဲ မဖျက်ပါ။ မဖျက်ခင် ⚙️ Backup ထုတ်ထားပါ။</div>
+      <div id="pgList" style="display:grid;gap:8px"></div>
+    </div>
     <div class="panel" id="rkPanel" style="display:grid;gap:10px">
       <h3 style="margin:0">📊 အသင်းအဆင့် (ကြေးအလိုက်)</h3>
       <div class="small muted">History နဲ့ ပွဲစဉ်ထဲက ဘော်ဒီကြေးတွေကနေ အသင်းတစ်သင်းချင်းကို ပြိုင်ပွဲ ပျမ်းမျှအသင်းထက် ကြေးဘယ်လောက် သာ/လျော့လဲ (အိမ်/ဝေး ကြေးမပါ) တွက်ထားတာပါ (နောက်ဆုံး ၆ လ · ပွဲနီးတာကို ပိုယုံ · ပွဲ ၃ ပွဲအောက်ဆို မယုံကြည်ရသေး)။ ပွဲ/ကြေး အသစ်ထည့်တိုင်း အလိုလို ပြောင်းပါတယ်။ <b>A(အိမ်) နဲ့ B ကန်ရင် ပေါက်သင့်ကြေး = A နဲ့ B ကြေးကွာ + A အိမ်ကွင်းကြေး</b> <span id="rkHa"></span></div>
@@ -759,14 +769,6 @@ section.view svg{max-width:100%;height:auto}
       <div class="row" style="gap:6px"><select id="rkH" style="width:auto;max-width:44%"></select><span class="small">vs</span><select id="rkA" style="width:auto;max-width:44%"></select></div>
       <div id="rkOut" class="small"></div>
       <div class="tbl-wrap" id="rkList"></div>
-    </div>
-    <div class="panel" id="pgPanel" style="display:grid;gap:10px;border-color:var(--accent)">
-      <h3 style="margin:0">✅ ထားမယ့် ပြိုင်ပွဲ ရွေးရန်</h3>
-      <div class="small muted"><b>ထားမယ့် ပြိုင်ပွဲကို အမှန်ခြစ်ပါ</b> (⭐ Main ကို ခြစ်ပြီးသား)။ အမှန်ခြစ်မထားတဲ့ ပြိုင်ပွဲရဲ့ ပွဲစဉ်တွေကို အောက်က ခလုတ် <b>နှစ်ခါ</b> နှိပ်မှ ဖျက်ပါမယ်။ ထိုးထားပြီးသား ပွဲ၊ History (ယခင်ပွဲ ၄,၈၆၂) မထိခိုက်ပါ။ ဖျက်ပြီးရင် ပြန်ယူလို့ မရပါ။</div>
-      <div class="small" id="pgSum"></div>
-      <div id="pgList" style="display:grid;gap:8px"></div>
-      <div class="row"><button type="button" class="danger" id="pgDo" disabled>ဖျက်မည်</button><button type="button" class="ghost" id="pgClear">မူလအတိုင်း (Main ပဲ)</button><button type="button" class="primary" id="pgRec">🎯 မှတ်တမ်း ပြိုင်ပွဲ စာရင်းပဲ ထားမယ်</button></div>
-      <div class="small muted">ဖျက်တဲ့အခါ ဖျက်မယ့် ပြိုင်ပွဲတွေရဲ့ History မှတ်တမ်းပါ ဖျက်ပြီး၊ နောက်ပိုင်း ကြေးစာထဲ ပါလာရင်လည်း ပွဲသစ် မဆောက်တော့ပါ။ ထိုးထားတဲ့ပွဲ မဖျက်ပါ။ မဖျက်ခင် ⚙️ Backup ထုတ်ထားပါ။</div>
     </div>
     <div class="panel" style="display:grid;gap:10px">
       <div class="row between"><h3 style="margin:0">ပွဲစဉ်ထဲက ပြိုင်ပွဲများ — နိုင်ငံအလိုက်</h3><div class="row"><button type="button" class="ghost small" id="lgcOpenAll">အကုန်ဖွင့်</button><button type="button" class="ghost small" id="lgcCloseAll">အကုန်ပိတ်</button></div></div>
@@ -1023,7 +1025,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 21:45";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 21:50";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2644,7 +2646,7 @@ function renderRank(){const sel=$("#rkLg");if(!sel)return;const recs=allRecs();c
 const PG={keep:null,busy:false};
 const pgL=m=>m.league||"(ပြိုင်ပွဲ မသိ)";
 /* allow list after purge = checked leagues + keep-list leagues that have no matches now */
-function pgAllow(by){const A=new Set(PG.keep||[]);KEEP_LG.forEach(l=>{if(!(l in by))A.add(l)});return A}
+function pgAllow(by){const A=new Set(PG.keep||[]);if(PG.rec)KEEP_LG.forEach(l=>{if(!(l in by))A.add(l)});else (S.history||[]).forEach(d=>(d.rows||[]).forEach(r=>{if(r[2]&&!(r[2] in by))A.add(r[2])}));return A}
 function renderPurge(){
   const el=$("#pgList");if(!el||PG.busy)return;const BL=blocked();const betIds=new Set(S.bets.map(b=>b.matchId).filter(Boolean));
   const by={};S.matches.forEach(m=>{const l=pgL(m);(by[l]=by[l]||{n:0,bet:0,lg:l,main:!BL.has(l)}).n++;if(betIds.has(m.id))by[l].bet++});
@@ -2661,7 +2663,7 @@ function renderPurge(){
 }
 $("#pgList").addEventListener("change",e=>{const i=e.target.closest("[data-pg]");if(!i)return;i.checked?PG.keep.add(i.dataset.pg):PG.keep.delete(i.dataset.pg);renderPurge()});
 $("#pgList").addEventListener("click",e=>{const b=e.target.closest("[data-pga]");if(!b)return;const BL=blocked();S.matches.forEach(m=>{const l=pgL(m);if(BL.has(m.league)){b.dataset.pga==="all"?PG.keep.add(l):PG.keep.delete(l)}});renderPurge()});
-$("#pgClear").addEventListener("click",()=>{PG.keep=null;renderPurge()});
+$("#pgClear").addEventListener("click",()=>{PG.keep=null;PG.rec=false;renderPurge()});
 $("#pgDo").addEventListener("click",e=>{const b=e.currentTarget;arm(b,async()=>{
   const betIds=new Set(S.bets.map(x=>x.matchId).filter(Boolean));const ids=S.matches.filter(m=>!PG.keep.has(pgL(m))&&!betIds.has(m.id)).map(m=>m.id);
   const by={};S.matches.forEach(m=>{by[pgL(m)]=1});const AK=pgAllow(by);
@@ -2670,7 +2672,7 @@ $("#pgDo").addEventListener("click",e=>{const b=e.currentTarget;arm(b,async()=>{
   for(const d of (S.history||[]).slice()){const rows=(d.rows||[]).filter(r=>!r[2]||AK.has(r[2]));const x=(d.rows||[]).length-rows.length;if(!x)continue;hk+=x;b.textContent=`History ရှင်းနေပါတယ်… ${hk}`;if(rows.length)await put("history",Object.assign({},d,{rows}));else await del("history",d.id)}
   await saveSettings({allow:[...AK]});
   PG.busy=false;toast(`ပွဲ ${k} ပွဲ${hk?` · History ${hk} ပွဲ`:""} ဖျက်ပြီး — ထားတဲ့ ပြိုင်ပွဲ ${AK.size} ခု`);renderPurge()})});
-$("#pgRec").addEventListener("click",()=>{PG.keep=new Set(KEEP_LG);renderPurge();toast("မှတ်တမ်း ပြိုင်ပွဲ စာရင်းအတိုင်း ရွေးပြီး — စစ်ပြီး ဖျက်မည် ကို နှစ်ခါ နှိပ်ပါ")});
+$("#pgRec").addEventListener("click",()=>{PG.keep=new Set(KEEP_LG);PG.rec=true;renderPurge();toast("မှတ်တမ်း ပြိုင်ပွဲ စာရင်းအတိုင်း ရွေးပြီး — စစ်ပြီး ဖျက်မည် ကို နှစ်ခါ နှိပ်ပါ")});
 
 /* ---------- ပွဲတစ်ပွဲအတွက် Model (History ကနေ အလိုလို) ---------- */
 let MDN=(()=>{try{const v=localStorage.getItem("kyay-mdn");return v==null?"season":(v==="season"?v:+v||10)}catch(e){return "season"}})();
