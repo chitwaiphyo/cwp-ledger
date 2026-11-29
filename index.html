@@ -1022,7 +1022,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 18:30";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 19:00";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1417,12 +1417,14 @@ function renderHedge(){
     const ys=yA===0?"—":`${esc(hedgeSide(g,yA>0))} <b class="num">${fmt(Math.abs(yA))}</b>`;
     const is=iA===0?"—":`${esc(hedgeSide(g,iA<0))} <b class="num">${fmt(Math.abs(iA))}</b>`;
     const yl=g.yb.length?esc(lineLabel(g.yb[g.yb.length-1])):"",il=g.ib.length?esc(lineLabel(g.ib[g.ib.length-1])):"";
+    const fixL=()=>{const oth=diff<0?hedgeSide(g,dir<0):hedgeSide(g,dir>0);const pl=g.m?parseLine(g.m.line||"",g.m.home,g.m.away):{};const ln=g.mk==="body"?(pl.body?`${pl.body.giver==="away"?g.m.away:g.m.home} ${fmtML(pl.body.ball,pl.body.price)}`:""):(pl.goal?`ဂိုး ${fmtML(pl.goal.ball,pl.goal.price)}`:"");
+      return `<div class="hgfix" style="margin-top:4px;padding:4px 8px;border-radius:8px;background:var(--push-soft)">👉 <b>${esc(oth)}</b> ဘက် <b class="num">${fmt(Math.abs(diff))}</b> ကျပ် ${diff<0?"<b>iBet</b> မှာ ထိုးရန်":"ထပ်ထိုးရန် <span class=\"small muted\">(iBet က Yar ထက် ပိုထိုးထားလို့)</span>"}${ln?` <span class="small muted">· Internet ကြေး ${esc(ln)}</span>`:""}</div>`};
     let st;const allB=g.yb.concat(g.ib),acked=allB.length&&allB.every(x=>x.hedgeOk);const ySide=yA>0?(g.mk==="body"?"home":"over"):(g.mk==="body"?"away":"under");const same=yA!==0&&g.ib.filter(x=>x.pick===ySide);
     if(Math.abs(diff)>=1&&acked){const own=diff<0?hedgeSide(g,dir>0):hedgeSide(g,dir<0);st=`<span class="chip ex">ကိုယ်ပိုင် · မညှိ</span> <span class="small">${esc(own)} ဘက် <b class="num">${fmt(Math.abs(diff))}</b> ကျပ်</span> <button type="button" class="ghost small" data-hgre="${gi}" title="ပြန်ညှိစစ်မယ်">↺</button>`}
-    else if(same&&same.length){bad++;const own=diff<0?hedgeSide(g,dir>0):hedgeSide(g,dir<0);st=`<span class="chip push">မညှိ</span> <span class="chip loss">⚠️ တစ်ဘက်တည်း</span> <span class="small">ကိုယ်ပိုင် <b>${esc(own)}</b> ဘက် <b class="num">${fmt(Math.abs(diff))}</b> ကျပ်</span> <button type="button" class="small" data-hgno="${gi}">မညှိ</button>${diff<0?hedgeAct(g,gi,-diff):""}`}
+    else if(same&&same.length){bad++;const own=diff<0?hedgeSide(g,dir>0):hedgeSide(g,dir<0);st=`<span class="chip push">မညှိ</span> <span class="chip loss">⚠️ တစ်ဘက်တည်း</span> <span class="small">ကိုယ်ပိုင် <b>${esc(own)}</b> ဘက် <b class="num">${fmt(Math.abs(diff))}</b> ကျပ်</span> <button type="button" class="small" data-hgno="${gi}">မညှိ</button>${fixL()}${diff<0?hedgeAct(g,gi,-diff):""}`}
     else if(Math.abs(diff)<1)st='<span class="chip win">✓ ညီ</span>';
     else{bad++;const own=diff<0?hedgeSide(g,dir>0):hedgeSide(g,dir<0);
-      st=`<span class="chip push">မညှိ</span> <span class="small">ကိုယ်ပိုင် <b>${esc(own)}</b> ဘက် <b class="num">${fmt(Math.abs(diff))}</b> ကျပ်</span> <button type="button" class="small" data-hgno="${gi}" title="ကိုယ်ပိုင်အဖြစ် ထားမယ်">မညှိ</button>${diff<0?hedgeAct(g,gi,-diff):""}`
+      st=`<span class="chip push">မညှိ</span> <span class="small">ကိုယ်ပိုင် <b>${esc(own)}</b> ဘက် <b class="num">${fmt(Math.abs(diff))}</b> ကျပ်</span> <button type="button" class="small" data-hgno="${gi}" title="ကိုယ်ပိုင်အဖြစ် ထားမယ်">မညှိ</button>${fixL()}${diff<0?hedgeAct(g,gi,-diff):""}`
       }
     const t=g.m?`${esc(ddmm(g.m.date))} ${esc(g.m.time||"")}`:esc(ddmm(b.date));
     return `<tr><td class="num nowrap small">${t}</td><td>${vsH(b.home,b.away,g.m?mGiver(g.m):betGiver(b))}<br><span class="small muted">${MKT[g.mk]}</span></td>
