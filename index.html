@@ -1026,7 +1026,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 23:00";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 23:30";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1329,7 +1329,8 @@ function resetBetForm(keep){
   fillDealerSelects();{const y=ywsId();if(y)$("#bDealer").value=y}applyDealerRates();preview();
 }
 function ywsId(){const y=S.dealers.find(d=>/yar\s*win/i.test(d.name))||S.dealers.find(d=>!isUnitD(d));return y?y.id:""}
-function tzoId(){const d=S.dealers.find(x=>/thin\s*zar/i.test(x.name));return d?d.id:""}
+function tzoId(){const d=S.dealers.find(x=>/thin\s*zar|^\s*tzo\b|သင်ဇာ|သဇင်/i.test(x.name||""));return d?d.id:""}
+async function ensureTzo(){if(tzoId())return tzoId();const y=dealerOf(ywsId())||{};const d={id:uid("d_"),name:"Thin Zar Oo",type:y.type||"unit",unitValue:y.unitValue||100,comm:y.comm||0,rebate:y.rebate||0,group:"",note:"",createdAt:Date.now()};await put("dealers",d);toast("Thin Zar Oo ဒိုင် အလိုလို ထည့်ပေးလိုက်ပါတယ် (Yar အတိုင်း) — ပြင်ချင်ရင် ဒိုင်များ မှာ ပြင်ပါ");return d.id}
 function srcDid(src){return src==="tzo"?tzoId():ywsId()}
 function localIds(){return new Set([ywsId(),tzoId()].filter(Boolean))}
 function editBet(id){
@@ -3244,6 +3245,7 @@ function vbTeamScore(q,team){const a=vbN(q),b=vbN(team);if(!a||!b)return 0;const
   if(a===b||(al&&vbN(al)===b))return 10;
   if(al&&(b.includes(vbN(al))||vbN(al).includes(b)))return 8;
   const bt=b.split(" "),at=a.split(" ");
+  if(at.every(w=>bt.includes(w)))return 7.5;
   if(at.every(w=>bt.some(x=>x===w||(w.length>=3&&x.startsWith(w))||(x.length>=3&&w.startsWith(x)))))return 7;
   if(a.length>=4&&(b.includes(a)||a.includes(b)))return 6;
   if(a.length>=4&&b.replace(/ /g,"").startsWith(a.replace(/ /g,"").slice(0,4)))return 4;
@@ -3290,8 +3292,9 @@ function vbParse(text){const out=[];let hint=null,pair=null;
     const sm=t.match(VB_SRC);if(sm){cS=/^(yws|yar)/i.test(sm[1])?"yws":/^(tzo|thin)/i.test(sm[1])?"tzo":"net";t=t.slice(sm[0].length)}
     const lm=t.match(/\[([^\]]{2,40})\]/);if(lm){cL=lm[1].trim();t=t.replace(lm[0]," ")}
     const dm=t.match(/^\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s|$)/);if(dm){const d=vbDate(dm[1],dm[2],dm[3]);if(d){cD=d;t=t.slice(dm[0].length)}}
+    {const cm=t.match(/^\s*([^,\d][^,]*?)\s*[,，]\s*([^,，]+?)\s*(?:[,，]\s*([^,，]+?))?\s*$/);if(cm){const bb=cm[2].trim().replace(/^(\d{1,2})$/,"-$1");t=cm[1]+" "+bb+(cm[3]?"/"+cm[3].trim():"")}}
     t=t.replace(/[＝﹦]/g,"=").replace(/(^|\s)(?:ဒဲ့|ဒဲ|level|lv|pk|=0)(?=\s*\/|\s*$)/gi,"$1=");
-    if(/close\s*time/i.test(t)&&!cS)cS="yws";
+    if(/close\s*time/i.test(t)&&!cS)cS=$("#vbTarget").value==="tzo"?"tzo":"yws";
     const L=vbPre(t);if(L)lines.push({L,src:cS,date:cD,league:cL})});
   let CUR={};
   const push=(o)=>{const sb=vbSplitB(o.body);out.push(Object.assign({src:CUR.src,date:CUR.date,league:CUR.league},o,{body:sb.b,forceSide:sb.side}))};
@@ -3469,7 +3472,7 @@ function vbAutoTarget(){const ta=$("#vbText");if(/^\s*`*\s*REC\s*\|/im.test(ta.v
   const out=ls.map(l=>{const r=l.match(/^\s*(NET|Internet|108sode|iBet|YWS|Yar(?:\s*Win\s*Soe)?)\s*[:|\-]?\s+(?=\d{1,2}[:.]\d{2}|\D)/i);if(!r)return l;
     if(/^(yws|yar)/i.test(r[1]))y++;else n++;return l.slice(r[0].length)});
   if(!y&&!n&&/close\s*time/i.test(ta.value)){const sel=$("#vbTarget");if(sel.value==="net"){sel.value="yws";try{localStorage.setItem("kyay-vbtgt","yws")}catch(e){}}return}
-  if(!y&&!n)return;const sel=$("#vbTarget");if(sel.value!=="bet"&&sel.value!=="res"){sel.value=n>y?"net":"yws";try{localStorage.setItem("kyay-vbtgt",sel.value)}catch(e){}}
+  if(!y&&!n)return;const sel=$("#vbTarget");if(sel.value!=="bet"&&sel.value!=="res"&&sel.value!=="tzo"){sel.value=n>y?"net":"yws";try{localStorage.setItem("kyay-vbtgt",sel.value)}catch(e){}}
 }
 try{const t=localStorage.getItem("kyay-vbtgt");if(t&&$("#vbTarget").querySelector(`option[value="${t}"]`))$("#vbTarget").value=t}catch(e){}
 $("#vbBox").addEventListener("toggle",()=>btDealerFill());
@@ -3629,7 +3632,7 @@ $("#vbPrev").addEventListener("click",async e=>{if(e.target.closest("#rsMiss")){
     const fx=vbFix(m,x);if(fx){m=Object.assign({},m,fx);await put("matches",m);nFix++}
     const line=vbMake(m,x);
     if(vbTgt(x)==="net"){if(padL(m.line||"")===padL(line))continue;await put("matches",Object.assign({},m,{line,lines:[...mLines(m),{at:Date.now(),text:line}]}));n++;continue}
-    const DY=vbTgt(x)==="tzo"?tzoId():Y;if(!DY){toast("ဒိုင်များ မှာ \"Thin Zar Oo\" ဒိုင် အရင်ထည့်ပါ");break}
+    const DY=vbTgt(x)==="tzo"?(tzoId()||await ensureTzo()):Y;if(!DY)break;
     const cur=m.dl&&m.dl[DY]||{line:"",lines:[]};if(padL(cur.line||"")===padL(line))continue;
     const dl=Object.assign({},m.dl||{});dl[DY]={line,lines:[...(cur.lines||[]),{at:Date.now(),text:line}]};await put("matches",Object.assign({},m,{dl}));n++}
   toast(`${nNew?`ပွဲသစ် ${nNew} ပွဲ · `:""}${nFix?`အချိန်ပြင် ${nFix} ပွဲ · `:""}ကြေး ${n} ပွဲ ထည့်ပြီး`);if(n||nNew||nFix)return vbDone(`ကြေး ${n} ပွဲ${nNew?` · ပွဲသစ် ${nNew}`:""}`);VB=vbParse($("#vbText").value);vbRender()});
