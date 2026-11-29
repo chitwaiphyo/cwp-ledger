@@ -765,7 +765,8 @@ section.view svg{max-width:100%;height:auto}
       <div class="small muted"><b>ထားမယ့် ပြိုင်ပွဲကို အမှန်ခြစ်ပါ</b> (⭐ Main ကို ခြစ်ပြီးသား)။ အမှန်ခြစ်မထားတဲ့ ပြိုင်ပွဲရဲ့ ပွဲစဉ်တွေကို အောက်က ခလုတ် <b>နှစ်ခါ</b> နှိပ်မှ ဖျက်ပါမယ်။ ထိုးထားပြီးသား ပွဲ၊ History (ယခင်ပွဲ ၄,၈၆၂) မထိခိုက်ပါ။ ဖျက်ပြီးရင် ပြန်ယူလို့ မရပါ။</div>
       <div class="small" id="pgSum"></div>
       <div id="pgList" style="display:grid;gap:8px"></div>
-      <div class="row"><button type="button" class="danger" id="pgDo" disabled>ဖျက်မည်</button><button type="button" class="ghost" id="pgClear">မူလအတိုင်း (Main ပဲ)</button></div>
+      <div class="row"><button type="button" class="danger" id="pgDo" disabled>ဖျက်မည်</button><button type="button" class="ghost" id="pgClear">မူလအတိုင်း (Main ပဲ)</button><button type="button" class="primary" id="pgRec">🎯 မှတ်တမ်း ပြိုင်ပွဲ စာရင်းပဲ ထားမယ်</button></div>
+      <div class="small muted">ဖျက်တဲ့အခါ ဖျက်မယ့် ပြိုင်ပွဲတွေရဲ့ History မှတ်တမ်းပါ ဖျက်ပြီး၊ နောက်ပိုင်း ကြေးစာထဲ ပါလာရင်လည်း ပွဲသစ် မဆောက်တော့ပါ။ ထိုးထားတဲ့ပွဲ မဖျက်ပါ။ မဖျက်ခင် ⚙️ Backup ထုတ်ထားပါ။</div>
     </div>
     <div class="panel" style="display:grid;gap:10px">
       <div class="row between"><h3 style="margin:0">ပွဲစဉ်ထဲက ပြိုင်ပွဲများ — နိုင်ငံအလိုက်</h3><div class="row"><button type="button" class="ghost small" id="lgcOpenAll">အကုန်ဖွင့်</button><button type="button" class="ghost small" id="lgcCloseAll">အကုန်ပိတ်</button></div></div>
@@ -1022,7 +1023,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 19:00";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 21:30";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1232,6 +1233,8 @@ const LG_T2=/^(Eredivisie|Primeira Liga|Belgium (Pro League|First Division A)|Tu
 const LG_T3=/^(2\. Bundesliga|Bundesliga 2|Serie B|La Liga 2|Ligue 2|League One)$/i;
 const LG_LOW=/(\b2\b|\bII\b|second|serie b|liga 2|league one|league two|challenge|challenger|superettan|eerste|1st division|first league|primera b|3rd|third|federacion|\bj2\b|\bj3\b|u2\d|u1\d|women|reserve|youth|playoff|cup)/i;
 function lgRank(l){l=String(l||"");const i=LG_TOP.indexOf(l);if(i>=0)return i;if(/^UEFA/i.test(l))return 9;if(LG_T1.test(l))return 10;if(LG_T2.test(l))return 20;if(LG_T3.test(l))return 30;return LG_LOW.test(l)?50:40}
+const KEEP_LG=["Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1", "Championship", "UEFA Champions League", "UEFA Europa League", "UEFA Conference League", "FA Cup", "EFL Cup", "Community Shield", "DFB-Pokal", "DFL-Supercup", "Coppa Italia", "Copa del Rey", "Coupe de France", "Trophée des Champions", "Super Cup", "UEFA Nations League", "World Cup 2026", "Eredivisie", "Primeira Liga", "Belgium Pro League", "Belgium First Division A", "Turkey Super Lig", "Scottish Premiership", "Swiss Super League", "Austria Bundesliga", "Denmark Superliga", "Danish Superliga", "Eliteserien", "Allsvenskan"];
+function lgOK(l){const A=allowList();return !A||A.has(l)}
 const lgCmp=(a,b)=>lgRank(a)-lgRank(b)||String(a).localeCompare(String(b));
 const LEAGUES={},LEAGUE_COUNTRY={};
 COUNTRIES.forEach(([c,ls])=>Object.entries(ls).forEach(([n,t])=>{LEAGUES[n]=t;LEAGUE_COUNTRY[n]=c}));
@@ -2640,6 +2643,8 @@ function renderRank(){const sel=$("#rkLg");if(!sel)return;const recs=allRecs();c
 /* ---------- ထားမယ့် ပြိုင်ပွဲ ရွေး → ကျန်တာ ဖျက် ---------- */
 const PG={keep:null,busy:false};
 const pgL=m=>m.league||"(ပြိုင်ပွဲ မသိ)";
+/* allow list after purge = checked leagues + keep-list leagues that have no matches now */
+function pgAllow(by){const A=new Set(PG.keep||[]);KEEP_LG.forEach(l=>{if(!(l in by))A.add(l)});return A}
 function renderPurge(){
   const el=$("#pgList");if(!el||PG.busy)return;const BL=blocked();const betIds=new Set(S.bets.map(b=>b.matchId).filter(Boolean));
   const by={};S.matches.forEach(m=>{const l=pgL(m);(by[l]=by[l]||{n:0,bet:0,lg:l,main:!BL.has(l)}).n++;if(betIds.has(m.id))by[l].bet++});
@@ -2650,17 +2655,22 @@ function renderPurge(){
   el.innerHTML=`<div class="pg-h"><b>⭐ Main</b> <span class="small muted">${mn.length} ပြိုင်ပွဲ · ${mn.reduce((a,o)=>a+o.n,0)} ပွဲ</span></div><div class="pg-grid">${mn.map(row).join("")}</div>
     <div class="pg-h"><b>အခြား</b> <span class="small muted">${oth.length} ပြိုင်ပွဲ · ${oth.reduce((a,o)=>a+o.n,0)} ပွဲ</span> <button type="button" class="ghost small" data-pga="all">အကုန် ခြစ်</button><button type="button" class="ghost small" data-pga="none">အကုန် ဖြုတ်</button></div><div class="pg-grid">${oth.map(row).join("")||'<span class="small muted">မရှိပါ</span>'}</div>`;
   const dl=L.filter(o=>!PG.keep.has(o.lg));const n=S.matches.filter(m=>!PG.keep.has(pgL(m))&&!betIds.has(m.id)).length;
-  $("#pgSum").innerHTML=`ထားမယ်: <b>${L.length-dl.length}</b> ပြိုင်ပွဲ · ဖျက်မယ်: <b class="neg">${dl.length}</b> ပြိုင်ပွဲ (ပွဲ ${n})`;
-  $("#pgDo").disabled=!n;$("#pgDo").textContent=n?`အမှန်ခြစ်မထားတဲ့ ${dl.length} ပြိုင်ပွဲ — ပွဲ ${n} ပွဲ ဖျက်မည်`:"ဖျက်စရာ မရှိပါ";
+  const AK=pgAllow(by);let hn=0;(S.history||[]).forEach(d=>(d.rows||[]).forEach(r=>{if(r[2]&&!AK.has(r[2]))hn++}));
+  $("#pgSum").innerHTML=`ထားမယ်: <b>${L.length-dl.length}</b> ပြိုင်ပွဲ · ဖျက်မယ်: <b class="neg">${dl.length}</b> ပြိုင်ပွဲ (ပွဲ ${n}${hn?` · History ${hn} ပွဲ`:""})`;
+  $("#pgDo").disabled=!n&&!hn;$("#pgDo").textContent=n||hn?`အမှန်ခြစ်မထားတဲ့ ${dl.length} ပြိုင်ပွဲ — ပွဲ ${n} ပွဲ${hn?` + History ${hn}`:""} ဖျက်မည်`:"ဖျက်စရာ မရှိပါ";
 }
 $("#pgList").addEventListener("change",e=>{const i=e.target.closest("[data-pg]");if(!i)return;i.checked?PG.keep.add(i.dataset.pg):PG.keep.delete(i.dataset.pg);renderPurge()});
 $("#pgList").addEventListener("click",e=>{const b=e.target.closest("[data-pga]");if(!b)return;const BL=blocked();S.matches.forEach(m=>{const l=pgL(m);if(BL.has(m.league)){b.dataset.pga==="all"?PG.keep.add(l):PG.keep.delete(l)}});renderPurge()});
 $("#pgClear").addEventListener("click",()=>{PG.keep=null;renderPurge()});
 $("#pgDo").addEventListener("click",e=>{const b=e.currentTarget;arm(b,async()=>{
   const betIds=new Set(S.bets.map(x=>x.matchId).filter(Boolean));const ids=S.matches.filter(m=>!PG.keep.has(pgL(m))&&!betIds.has(m.id)).map(m=>m.id);
-  if(!ids.length)return;PG.busy=true;b.disabled=true;let k=0;
+  const by={};S.matches.forEach(m=>{by[pgL(m)]=1});const AK=pgAllow(by);
+  PG.busy=true;b.disabled=true;let k=0,hk=0;
   for(const id of ids){await del("matches",id);k++;if(k%10===0)b.textContent=`ဖျက်နေပါတယ်… ${k}/${ids.length}`}
-  PG.busy=false;toast(`ပွဲ ${k} ပွဲ ဖျက်ပြီးပါပြီ`);renderPurge()})});
+  for(const d of (S.history||[]).slice()){const rows=(d.rows||[]).filter(r=>!r[2]||AK.has(r[2]));const x=(d.rows||[]).length-rows.length;if(!x)continue;hk+=x;b.textContent=`History ရှင်းနေပါတယ်… ${hk}`;if(rows.length)await put("history",Object.assign({},d,{rows}));else await del("history",d.id)}
+  await saveSettings({allow:[...AK]});
+  PG.busy=false;toast(`ပွဲ ${k} ပွဲ${hk?` · History ${hk} ပွဲ`:""} ဖျက်ပြီး — ထားတဲ့ ပြိုင်ပွဲ ${AK.size} ခု`);renderPurge()})});
+$("#pgRec").addEventListener("click",()=>{PG.keep=new Set(KEEP_LG);renderPurge();toast("မှတ်တမ်း ပြိုင်ပွဲ စာရင်းအတိုင်း ရွေးပြီး — စစ်ပြီး ဖျက်မည် ကို နှစ်ခါ နှိပ်ပါ")});
 
 /* ---------- ပွဲတစ်ပွဲအတွက် Model (History ကနေ အလိုလို) ---------- */
 let MDN=(()=>{try{const v=localStorage.getItem("kyay-mdn");return v==null?"season":(v==="season"?v:+v||10)}catch(e){return "season"}})();
@@ -3307,7 +3317,7 @@ function vbParse(text){const out=[];let hint=null,pair=null;
     const b=normLine(vbLine(x.body)),g=x.goal?normLine(vbLine(x.goal)):"";
     let side=null;if(m){side=x.forceSide||(x.giver?vbGiverSide(m,x.giver):"home")}
     if(!m&&x.home&&x.away&&!x.date&&x.hint){const t=yar24(x.hint);const base=betDay(Date.now());x.hint=t;x.date=t<"10:00"?bizShift(base,1):base;x.guess=true;if(!x.league)x.league=guessLg(x.home)||guessLg(x.away)||""}
-    const nw=!m&&!!x.home&&!!x.away&&!!x.date;
+    const lgOff=!m&&!!x.home&&!!x.away&&!!x.date&&!lgOK(x.league);const nw=!m&&!!x.home&&!!x.away&&!!x.date&&!lgOff;x.lgOff=lgOff;
     return Object.assign(x,{m,side,b,g,nw,ok:(!!m||nw)&&b!=null&&b!==""&&g!=null})})}
 const vbTgt=x=>(x&&x.src)||$("#vbTarget").value;
 /* Yar times are 12-hour without AM/PM: 1–4 = after midnight, 5–11 = evening, 12 = midnight */
@@ -3413,7 +3423,7 @@ function rsParse(text){const out=[];let hint=null;const C=rsCands();
 function rsRender(){const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class="small muted">ရလဒ် မတွေ့ပါ — ဥပမာ "Liverpool vs Arsenal 2-1" (သို့) "Liverpool 2-1 Arsenal"</p>';return}
   const opts=rsCands().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(m=>`<option value="${esc(m.id)}">${esc(ddmm(m.date))} ${esc(m.time||"")} ${esc(m.home)} – ${esc(m.away)}</option>`).join("");
   el.innerHTML=`<table class="mini hedge" style="width:100%"><thead><tr><th>စာ</th><th>ပွဲ</th><th>ရလဒ်</th><th></th></tr></thead><tbody>${VB.map((x,i)=>{const m=x.m;const has=m&&m.hg!=null&&m.hg!=="";const same=has&&+m.hg===x.H&&+m.ag===x.A;const nb=m?S.bets.filter(b=>b.matchId===m.id).length:0;
-    return `<tr><td class="small">${esc(x.raw)}</td><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,mGiver(m))}</b>${nb?` <span class="chip">ထိုး ${nb}</span>`:""}`:'<span class="chip loss">ပွဲ မတွေ့</span>'}<br><select data-vbm="${i}" style="width:auto;max-width:100%;padding:3px 6px;margin-top:3px"><option value="">— ပွဲ ရွေးရန် —</option>${opts}</select></td>
+    return `<tr><td class="small">${esc(x.raw)}</td><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,mGiver(m))}</b>${nb?` <span class="chip">ထိုး ${nb}</span>`:""}`:'<span class="chip loss">${x.lgOff?"ပြိုင်ပွဲ ဖြုတ်ထား ("+esc(x.league||"League မသိ")+")":"ပွဲ မတွေ့"}</span>'}<br><select data-vbm="${i}" style="width:auto;max-width:100%;padding:3px 6px;margin-top:3px"><option value="">— ပွဲ ရွေးရန် —</option>${opts}</select></td>
       <td>${m?`<b class="num" style="font-size:16px">${x.H} - ${x.A}</b>${has?`<br><span class="small ${same?"muted":"neg"}">ယခု: ${m.hg} - ${m.ag}${same?" (တူ)":" (မတူ!)"}</span>`:""}`:""}</td>
       <td><input type="checkbox" data-vbon="${i}" ${x.ok&&!has?"checked":""} ${x.ok&&!same?"":"disabled"}></td></tr>`}).join("")}</tbody></table>
     <div class="row" style="margin-top:8px"><button type="button" class="primary" id="vbApply">✓ ရွေးထားတာ ရလဒ်ထည့်မည်</button><span class="small muted">${VB.filter(x=>x.ok).length}/${VB.length} ပွဲ ကိုက်</span></div>`;
@@ -3441,7 +3451,7 @@ function vbRender(){const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class=
     let m=x.m;const nm=!m&&x.nw?vbNewM(x):null;if(nm)x.side=x.forceSide||(x.giver?vbGiverSide(nm,x.giver):"home");const mm=m||nm;
     const line=mm&&x.ok?vbMake(mm,x):"";const cur=m&&vbCur(m,vbTgt(x));const T=vbTgt(x);
     const fx=vbFix(m,x);
-    return `<tr><td class="small"><span class="chip ${T==="net"?"":"ex"}">${T==="net"?"Internet":"Yar"}</span> ${esc(x.raw)}</td><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,x.side||mGiver(m))}</b>${fx?`<br><span class="chip warn">🕒 ပြင်မည်: ${fx.date?esc(ddmm(fx.date))+" ":""}${fx.time?esc(m.time||"?")+" → "+esc(fx.time):""}${fx.league?" · "+esc(fx.league):""}</span>`:""}`:nm?`<span class="chip win">➕ ပွဲသစ်</span>${x.guess?' <span class="chip warn" title="Yar စာမှာ ရက်စွဲ/League မပါလို့ ခန့်မှန်းထားတာ — မှားရင် ပွဲစဉ်မှာ ပြင်ပါ">ရက်·အချိန်·League ခန့်မှန်း</span>':""} ${esc(ddmm(nm.date))} ${esc(nm.time)} ${nm.league?`<span class="small muted">${esc(nm.league)}</span> `:""}<b>${vsH(nm.home,nm.away,x.side)}</b>`:'<span class="chip loss">ပွဲ မတွေ့</span>'}<br><select data-vbm="${i}" style="width:auto;max-width:100%;padding:3px 6px;margin-top:3px"><option value="">— ပွဲ ရွေးရန် —</option>${opts}</select></td>
+    return `<tr><td class="small"><span class="chip ${T==="net"?"":"ex"}">${T==="net"?"Internet":"Yar"}</span> ${esc(x.raw)}</td><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,x.side||mGiver(m))}</b>${fx?`<br><span class="chip warn">🕒 ပြင်မည်: ${fx.date?esc(ddmm(fx.date))+" ":""}${fx.time?esc(m.time||"?")+" → "+esc(fx.time):""}${fx.league?" · "+esc(fx.league):""}</span>`:""}`:nm?`<span class="chip win">➕ ပွဲသစ်</span>${x.guess?' <span class="chip warn" title="Yar စာမှာ ရက်စွဲ/League မပါလို့ ခန့်မှန်းထားတာ — မှားရင် ပွဲစဉ်မှာ ပြင်ပါ">ရက်·အချိန်·League ခန့်မှန်း</span>':""} ${esc(ddmm(nm.date))} ${esc(nm.time)} ${nm.league?`<span class="small muted">${esc(nm.league)}</span> `:""}<b>${vsH(nm.home,nm.away,x.side)}</b>`:'<span class="chip loss">${x.lgOff?"ပြိုင်ပွဲ ဖြုတ်ထား ("+esc(x.league||"League မသိ")+")":"ပွဲ မတွေ့"}</span>'}<br><select data-vbm="${i}" style="width:auto;max-width:100%;padding:3px 6px;margin-top:3px"><option value="">— ပွဲ ရွေးရန် —</option>${opts}</select></td>
       <td>${line?`<span class="line-tag">${esc(padL(line))}</span>${cur?`<br><span class="small muted">ယခု: ${esc(padL(cur))}${padL(cur)===padL(line)?" (တူ)":""}</span>`:""}`:(x.b==null||x.b===""||x.g==null?'<span class="chip loss">ကြေး ပုံစံ မှား</span>':"")}</td>
       <td><input type="checkbox" data-vbon="${i}" ${x.ok&&(padL(cur)!==padL(line)||fx)?"checked":""} ${x.ok?"":"disabled"}></td></tr>`}).join("")}</tbody></table>
     <div class="row" style="margin-top:8px"><button type="button" class="primary" id="vbApply">✓ ရွေးထားတာ ထည့်မည်</button><span class="small muted">${VB.filter(x=>x.ok).length}/${VB.length} ကြောင်း · Yar ${VB.filter(x=>vbTgt(x)==="yws").length} · Internet ${VB.filter(x=>vbTgt(x)==="net").length}${VB.some(x=>x.nw&&!x.m)?` · ➕ ပွဲသစ် ${VB.filter(x=>x.nw&&!x.m).length}`:""}</span></div>`;
@@ -3614,7 +3624,6 @@ $("#vbPrev").addEventListener("click",async e=>{if(e.target.closest("#rsMiss")){
     if(vbTgt(x)==="net"){if(padL(m.line||"")===padL(line))continue;await put("matches",Object.assign({},m,{line,lines:[...mLines(m),{at:Date.now(),text:line}]}));n++;continue}
     const cur=m.dl&&m.dl[Y]||{line:"",lines:[]};if(padL(cur.line||"")===padL(line))continue;
     const dl=Object.assign({},m.dl||{});dl[Y]={line,lines:[...(cur.lines||[]),{at:Date.now(),text:line}]};await put("matches",Object.assign({},m,{dl}));n++}
-  if(nNew){const A=allowList();if(A){const add=VB.filter(x=>x.nw&&x.league&&!A.has(x.league)).map(x=>x.league);if(add.length){add.forEach(l=>A.add(l));await saveSettings({allow:[...A]})}}}
   toast(`${nNew?`ပွဲသစ် ${nNew} ပွဲ · `:""}${nFix?`အချိန်ပြင် ${nFix} ပွဲ · `:""}ကြေး ${n} ပွဲ ထည့်ပြီး`);if(n||nNew||nFix)return vbDone(`ကြေး ${n} ပွဲ${nNew?` · ပွဲသစ် ${nNew}`:""}`);VB=vbParse($("#vbText").value);vbRender()});
 async function netSaveRow(tr){
   const m=S.matches.find(x=>x.id===tr.dataset.id);if(!m)return;
