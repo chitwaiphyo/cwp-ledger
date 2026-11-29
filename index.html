@@ -1022,7 +1022,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 16:30";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 18:30";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1225,6 +1225,14 @@ const COUNTRIES=[
  ["နိုင်ငံအသင်းများ",{"International / Friendly":["Myanmar","Thailand","Vietnam","Malaysia","Indonesia","Singapore","Philippines","Laos","Cambodia","Japan","South Korea","China","Australia","Saudi Arabia","Iran","Qatar","Iraq","Uzbekistan","Jordan","UAE","England","Spain","France","Germany","Italy","Portugal","Netherlands","Belgium","Croatia","Switzerland","Denmark","Scotland","Wales","Austria","Turkey","Norway","Sweden","Poland","Brazil","Argentina","Uruguay","Colombia","Ecuador","USA","Mexico","Canada","Morocco","Senegal","Egypt","Nigeria"],
   "AFF / ASEAN Cup":["Myanmar","Thailand","Vietnam","Malaysia","Indonesia","Singapore","Philippines","Laos","Cambodia","Brunei","Timor-Leste"]}]
 ];
+/* league order: big 5 + Championship + UEFA first, then by level */
+const LG_TOP=["Premier League","Bundesliga","Serie A","La Liga","Ligue 1","Championship","UEFA Champions League","UEFA Europa League","UEFA Conference League"];
+const LG_T1=/^(FA Cup|EFL Cup|Carabao Cup|DFB-Pokal|Coppa Italia|Copa del Rey|Coupe de France|Community Shield|DFL-Supercup|Supercoppa|Supercopa|Troph[ée]e des Champions|Super Cup|UEFA Super Cup|UEFA Nations League|World Cup.*|Euro.*|International Friendly|Club World Cup)$/i;
+const LG_T2=/^(Eredivisie|Primeira Liga|Belgium (Pro League|First Division A)|Turkey Super Lig|Scottish Premiership|Saudi (Arabia )?Pro League|Brazil Serie A|MLS|Austria Bundesliga|Swiss Super League|Danish Superliga|Greece Super League|Czech First League|Russian Premier League|Eliteserien|Allsvenskan|J1 League|Argentina.*Primera.*|Mexico Primera Division|AFC Champions League.*|Copa Libertadores|K League 1)$/i;
+const LG_T3=/^(2\. Bundesliga|Bundesliga 2|Serie B|La Liga 2|Ligue 2|League One)$/i;
+const LG_LOW=/(\b2\b|\bII\b|second|serie b|liga 2|league one|league two|challenge|challenger|superettan|eerste|1st division|first league|primera b|3rd|third|federacion|\bj2\b|\bj3\b|u2\d|u1\d|women|reserve|youth|playoff|cup)/i;
+function lgRank(l){l=String(l||"");const i=LG_TOP.indexOf(l);if(i>=0)return i;if(/^UEFA/i.test(l))return 9;if(LG_T1.test(l))return 10;if(LG_T2.test(l))return 20;if(LG_T3.test(l))return 30;return LG_LOW.test(l)?50:40}
+const lgCmp=(a,b)=>lgRank(a)-lgRank(b)||String(a).localeCompare(String(b));
 const LEAGUES={},LEAGUE_COUNTRY={};
 COUNTRIES.forEach(([c,ls])=>Object.entries(ls).forEach(([n,t])=>{LEAGUES[n]=t;LEAGUE_COUNTRY[n]=c}));
 const EURO_TOP=["Premier League","La Liga","Serie A","Bundesliga","Ligue 1","Eredivisie","Primeira Liga","Scottish Premiership","Belgian Pro League","Süper Lig","Austrian Bundesliga","Swiss Super League","Danish Superliga","Greek Super League","Eliteserien","Allsvenskan"];
@@ -1824,7 +1832,7 @@ function H(){
   ds.forEach(d=>d.rows.forEach(r=>{const o={date:r[0]||"",time:r[1]||"",league:r[2]||"",home:dispTeam(r[3]||""),away:dispTeam(r[4]||""),hg:+r[5],ag:+r[6],giver:r[7]===1?"home":r[7]===2?"away":"",bE:r[8]||"",gE:r[9]||"",bT:r[10]||"",gT:r[11]||"",bS:r[12]||"",gS:r[13]||"",season:r[14]||"",src:"h"};
     o.body=o.bS||o.bT||o.bE;o.goal=o.gS||o.gT||o.gE;out.push(o);(teams[o.league]=teams[o.league]||new Set()).add(o.home).add(o.away);lg.add(o.league);if(o.season)se.add(o.season)}));
   out.sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||""));
-  HC={key,rows:out,teams,leagues:[...lg].sort(),seasons:[...se].sort().reverse()};return out;
+  HC={key,rows:out,teams,leagues:[...lg].sort(lgCmp),seasons:[...se].sort().reverse()};return out;
 }
 function histTeams(lg){H();if(lg&&HC.teams[lg])return [...HC.teams[lg]];if(lg)return [];return Object.values(HC.teams).flatMap(s=>[...s])}
 // all finished records: history + own finished matches (deduped)
@@ -1881,7 +1889,7 @@ function teamPanel(team,recs,key,curLeague){
   const grp=(fn,vf)=>{const m=new Map();list.forEach(r=>{const k=fn(r);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(vf(r))});return [...m.entries()].map(([k,v])=>[k,wpl(v),v.length]).sort((a,b)=>b[2]-a[2]||lineVal(a[0])-lineVal(b[0]))};
   const byGoal=grp(r=>r.goal,r=>goalF(r));
   const byBody=grp(r=>r.giver&&r.body?(r.giver===t.side(r)?"ပေး ":"ယူ ")+r.body:"",r=>tf(r));
-  const lgs=[...new Set(t.mine.map(r=>r.league))].sort();
+  const lgs=[...new Set(t.mine.map(r=>r.league))].sort(lgCmp);
   const th=(k,lab,cl="")=>`<th class="sortable ${cl}" data-tp-sort="${k}" data-tp="${key}">${lab}${st.sort===k?(st.dir<0?" ▼":" ▲"):""}</th>`;
   const sel=(name,opts,v)=>`<select data-tp="${key}" data-tp-set="${name}" style="width:auto">${opts.map(([a,b])=>`<option value="${esc(a)}"${a===v?" selected":""}>${esc(b)}</option>`).join("")}</select>`;
   return `<div class="panel" style="display:grid;gap:10px;min-width:0"><div class="row between"><h3 style="margin:0">${esc(team)}</h3><span class="small muted">မှတ်တမ်း ${t.all.n} ပွဲ</span></div>
@@ -1928,7 +1936,7 @@ function hcTeams(){const recs=allRecs();if(HC_T&&HC_T.n===recs.length)return HC_
   const name=k=>{const c=nm.get(k)||{};return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||k};
   HC_T={n:recs.length,cnt,name,lg,list:[...cnt.keys()].filter(k=>cnt.get(k)>=2).map(name).sort((a,b)=>a.localeCompare(b))};return HC_T}
 function hcFill(){const T=hcTeams();const dl=$("#hTeams");if(dl.childElementCount!==T.list.length)dl.innerHTML=T.list.map(t=>`<option value="${esc(t)}">`).join("");
-  const sel=$("#hcLg");if(!sel.options.length){const L=[...new Set(allRecs().slice(0,6000).map(r=>r.league))].filter(Boolean).sort();sel.innerHTML='<option value="">ပြိုင်ပွဲ (အလိုလို)</option>'+L.map(x=>`<option>${esc(x)}</option>`).join("")}}
+  const sel=$("#hcLg");if(!sel.options.length){const L=[...new Set(allRecs().slice(0,6000).map(r=>r.league))].filter(Boolean).sort(lgCmp);sel.innerHTML='<option value="">ပြိုင်ပွဲ (အလိုလို)</option>'+L.map(x=>`<option>${esc(x)}</option>`).join("")}}
 function hcSum(k,recs,n){const L=recs.filter(r=>teamKey(r.home)===k||teamKey(r.away)===k).slice(0,n);let w=0,d=0,l=0,gf=0,ga=0,bw=0,bn=0,ov=0,on=0;
   L.forEach(r=>{const h=teamKey(r.home)===k;const f=h?r.hg:r.ag,a=h?r.ag:r.hg;gf+=f;ga+=a;f>a?w++:f<a?l++:d++;
     if(r.giver&&r.body){const p=pml(r.body);if(p){const side=h?"home":"away";const fc=factorOf({market:"body",giver:r.giver,pick:side,ball:p.ball,price:p.price},r.hg,r.ag);bn++;if(fc>0)bw+=fc>=1?1:.5;else if(fc===0)bw+=.5}}
@@ -1963,7 +1971,7 @@ function renderHistory(){
   try{hcFill()}catch(e){}
   const rows=allRecs();H();
   const ls=$("#hLeague"),sv=$("#hSeason");const lv=ls.value,ssv=sv.value;
-  ls.innerHTML='<option value="">ပြိုင်ပွဲ အားလုံး</option>'+[...new Set(rows.map(r=>r.league))].sort().map(x=>`<option>${esc(x)}</option>`).join("");ls.value=lv;
+  ls.innerHTML='<option value="">ပြိုင်ပွဲ အားလုံး</option>'+[...new Set(rows.map(r=>r.league))].sort(lgCmp).map(x=>`<option>${esc(x)}</option>`).join("");ls.value=lv;
   sv.innerHTML='<option value="">ရာသီ အားလုံး</option>'+HC.seasons.map(x=>`<option>${esc(x)}</option>`).join("");sv.value=ssv;
   const q=$("#hQ").value.trim(),qk=q?normTeam(q):"",qa=q?teamKey(q):"",bl=$("#hLine").value.trim(),gl=$("#hGoal").value.trim();
   const blN=bl?(pml(bl)?fmtML(pml(bl).ball,pml(bl).price):bl):"",glN=gl?(pml(gl)?fmtML(pml(gl).ball,pml(gl).price):gl):"";
@@ -2615,7 +2623,7 @@ function rankLeague(lg){const all=allRecs().filter(r=>r.giver&&r.body);const rec
   const mean=ks.length?ks.reduce((a,k)=>a+R.get(k),0)/ks.length:0;
   return ks.map(k=>({k,name:name.get(k),r:R.get(k)-mean,g:n.get(k).length})).sort((a,b)=>b.r-a.r)}
 function renderRank(){const sel=$("#rkLg");if(!sel)return;const recs=allRecs();const cnt=new Map();recs.forEach(r=>{if(r.giver&&r.body)cnt.set(r.league,(cnt.get(r.league)||0)+1)});
-  const al=new Set(S.settings.find(x=>x.id==="main")?.allow||[]);const lgs=[...cnt.keys()].filter(l=>!al.size||al.has(l)).sort();
+  const al=new Set(S.settings.find(x=>x.id==="main")?.allow||[]);const lgs=[...cnt.keys()].filter(l=>!al.size||al.has(l)).sort(lgCmp);
   if(!RK.lg||!lgs.includes(RK.lg))RK.lg=lgs.includes("Premier League")?"Premier League":lgs[0]||"";
   sel.innerHTML=lgs.map(l=>`<option${l===RK.lg?" selected":""}>${esc(l)}</option>`).join("");
   const T=rankLeague(RK.lg)||[];const opts=T.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${esc(t.k)}">${esc(t.name)}</option>`).join("");
@@ -2944,10 +2952,10 @@ function renderLeagueCountries(){
   const el=$("#lgcList");if(!el)return;const bl=blocked();if($("#allowMode"))$("#allowMode").checked=!!allowList();
   const cnt={};S.matches.forEach(m=>{const k=m.league||"(မသိ)";cnt[k]=(cnt[k]||0)+1});H();(HC.leagues||[]).forEach(l=>{if(!(l in cnt))cnt[l]=0});bl.forEach(l=>{if(!(l in cnt))cnt[l]=0});
   const byC={};Object.keys(cnt).forEach(l=>{const c=lgCountry(l);(byC[c]=byC[c]||[]).push(l)});
-  const cs=Object.keys(byC).sort((a,b)=>byC[b].reduce((s,l)=>s+cnt[l],0)-byC[a].reduce((s,l)=>s+cnt[l],0));
+  const cr=c=>Math.min(...byC[c].map(lgRank));const cs=Object.keys(byC).sort((a,b)=>cr(a)-cr(b)||byC[b].reduce((s,l)=>s+cnt[l],0)-byC[a].reduce((s,l)=>s+cnt[l],0));
   const nb=bl.size;
   $("#lgcSum").textContent=`နိုင်ငံ ${cs.length} · ပြိုင်ပွဲ ${Object.keys(cnt).length}${nb?` · မလိုတဲ့ ပြိုင်ပွဲ ${nb}`:""}`;
-  el.innerHTML=cs.map(c=>{const ls=byC[c].sort((a,b)=>cnt[b]-cnt[a]);const tot=ls.reduce((s,l)=>s+cnt[l],0);const nbl=ls.filter(l=>bl.has(l)).length;
+  el.innerHTML=cs.map(c=>{const ls=byC[c].sort(lgCmp);const tot=ls.reduce((s,l)=>s+cnt[l],0);const nbl=ls.filter(l=>bl.has(l)).length;
     return `<details class="lgc"${LGC_OPEN.has(c)?" open":""} data-c="${esc(c)}"><summary><span class="box-arrow" aria-hidden="true"></span> <b>${esc(c)}</b> <span class="small muted">· ပြိုင်ပွဲ ${ls.length} · ပွဲစဉ် ${tot}</span>${nbl?` <span class="chip loss">မလို ${nbl}</span>`:""}</summary>
     <div class="lgc-body">${ls.map(l=>`<label class="chk lgc-row${bl.has(l)?" off":""}"><input type="checkbox" data-blk="${esc(l)}"${bl.has(l)?"":" checked"}><span>${lgTag(l)} <span class="small muted">${cnt[l]} ပွဲ</span></span>${bl.has(l)&&S.matches.some(m=>m.league===l&&!S.bets.some(b=>b.matchId===m.id))?`<button type="button" class="ghost small danger" data-purge="${esc(l)}">ပွဲစဉ်တွေ ဖျက်မည်</button>`:""}</label>`).join("")}</div></details>`}).join("");
 }
@@ -3001,8 +3009,8 @@ function mvApplyUI(){
   if($("#mvDate").value!==(MV.date||""))$("#mvDate").value=MV.date||"";if($("#mvQ").value!==(MV.q||""))$("#mvQ").value=MV.q||"";
   {const BLs=blocked();const inSc=l=>!BLs.has(l);const cnt={};S.matches.forEach(m=>{if(m.league&&inSc(m.league))cnt[m.league]=(cnt[m.league]||0)+1});
    const sel=new Set(MV.lgs||[]);const all=!sel.size;const byC={};Object.keys(cnt).forEach(l=>{const c=lgCountry(l);(byC[c]=byC[c]||[]).push(l)});
-   const cs=Object.keys(byC).sort((a,b)=>a.localeCompare(b));
-   if(!$("#mvLgPick").open||!$("#mvLgList").innerHTML)$("#mvLgList").innerHTML=cs.map(c=>`<div class="lgp-c"><label class="chk"><input type="checkbox" data-lgc="${esc(c)}"${byC[c].every(l=>all||sel.has(l))?" checked":""}><b>${esc(c)}</b></label>${byC[c].sort().map(l=>`<label class="chk lgp-l"><input type="checkbox" data-lg="${esc(l)}"${all||sel.has(l)?" checked":""}><span>${lgBadge(l)} ${esc(l)} <span class="small muted">${cnt[l]}</span></span></label>`).join("")}</div>`).join("");
+   const cr=c=>Math.min(...byC[c].map(lgRank));const cs=Object.keys(byC).sort((a,b)=>cr(a)-cr(b)||a.localeCompare(b));
+   if(!$("#mvLgPick").open||!$("#mvLgList").innerHTML)$("#mvLgList").innerHTML=cs.map(c=>`<div class="lgp-c"><label class="chk"><input type="checkbox" data-lgc="${esc(c)}"${byC[c].every(l=>all||sel.has(l))?" checked":""}><b>${esc(c)}</b></label>${byC[c].sort(lgCmp).map(l=>`<label class="chk lgp-l"><input type="checkbox" data-lg="${esc(l)}"${all||sel.has(l)?" checked":""}><span>${lgBadge(l)} ${esc(l)} <span class="small muted">${cnt[l]}</span></span></label>`).join("")}</div>`).join("");
    $("#mvLgSum").textContent=all?"ပြိုင်ပွဲ အားလုံး":`${sel.size} ပြိုင်ပွဲ ရွေးထား`}
   $$("#mvCols input[data-col]").forEach(i=>i.checked=!!MV.cols[i.dataset.col]);try{mvTgSync()}catch(e){}
 }
@@ -3103,7 +3111,7 @@ function renderMatches(){
   if(MV.q){const q=normTeam(MV.q);rows=rows.filter(r=>normTeam(r.m.home).includes(q)||normTeam(r.m.away).includes(q)||normTeam(r.m.league).includes(q))}
   const PL=new Map(rows.map(r=>[r.m.id,parseLine(r.m.line,r.m.home,r.m.away)]));
   const stOrd={live:0,await:1,up:2,done:3};
-  const K={time:r=>(r.m.date||"")+" "+(r.m.time||"99:99"),league:r=>(r.m.league||"").toLowerCase(),home:r=>r.m.home.toLowerCase(),away:r=>r.m.away.toLowerCase(),
+  const K={time:r=>(r.m.date||"")+" "+(r.m.time||"99:99"),league:r=>String(lgRank(r.m.league)).padStart(3,"0")+(r.m.league||"").toLowerCase(),home:r=>r.m.home.toLowerCase(),away:r=>r.m.away.toLowerCase(),
     body:r=>{const b=PL.get(r.m.id).body;return b?b.ball*1000+b.price:-1e9},goal:r=>{const g=PL.get(r.m.id).goal;return g?g.ball*1000+g.price:-1e9},
     bets:r=>betsOf(r.m.id).length,status:r=>stOrd[r.st],res:r=>r.m.hg==null?-1:r.m.hg+r.m.ag}[MV.sort]||(r=>r.m.date);
   rows.sort((a,b)=>{const x=K(a),y=K(b);return ((x<y?-1:x>y?1:0)*MV.dir)||(K==null?0:((a.m.date||"")+(a.m.time||"")).localeCompare((b.m.date||"")+(b.m.time||"")))});
@@ -3378,7 +3386,7 @@ function btRender(){const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class=
     <div class="row" style="margin-top:8px"><button type="button" class="primary" id="vbApply">✓ ရွေးထားတာ ထိုးစာရင်း သွင်းမည်</button><span class="small muted">${VB.filter(x=>x.ok).length}/${VB.length} ကြောင်း ဖတ်ရ · "ရှိပြီး" = ဒိုင်·ပွဲ·ဘက်·ကြေး·ပမာဏ တူတာ App ထဲ ရှိပြီး</span></div>`;
   VB.forEach((x,i)=>{const s=el.querySelector(`[data-vbm="${i}"]`);if(s&&x.m)s.value=x.m.id})}
 async function btApply(){let n=0;for(const [i,x] of VB.entries()){const cb=$("#vbPrev").querySelector(`[data-vbon="${i}"]`);if(!cb||!cb.checked||!x.ok)continue;await put("bets",btBet(x));n++}
-  toast(`ထိုးစာရင်း ${n} ခု သွင်းပြီး`);VB=btParse($("#vbText").value);btRender()}
+  toast(`ထိုးစာရင်း ${n} ခု သွင်းပြီး`);if(n)return vbDone(`ထိုးစာရင်း ${n} ခု`);VB=btParse($("#vbText").value);btRender()}
 
 /* ---- ပွဲပြီး ရလဒ် paste ---- */
 const isRes=()=>$("#vbTarget").value==="res";
@@ -3421,7 +3429,7 @@ async function rsApply(){let n=0,nb=0,tot=0;
     const nm2=Object.assign({},m,{hg:x.H,ag:x.A});delete nm2.noRes;await put("matches",nm2);n++;
     for(const b of S.bets.filter(b=>b.matchId===m.id&&!b.clearedId)){const o=Object.assign({},b,{hg:x.H,ag:x.A,settledAt:Date.now()});await put("bets",o);nb++;tot+=settle(o).net}}
   if(n&&!S.matches.some(m=>VB.some(x=>x.ok&&x.m&&x.m.id===m.id)&&m.hg!=null&&m.hg!==""))toast("⚠ ရလဒ် မသိမ်းမိပါ — စာမျက်နှာ ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ");else
-  toast(`ရလဒ် ${n} ပွဲ ထည့်ပြီး${nb?` · ထိုး ${nb} ခု တွက်ပြီး: ${fmtS(tot)}`:""}`);VB=rsParse($("#vbText").value);rsRender()}
+  toast(`ရလဒ် ${n} ပွဲ ထည့်ပြီး${nb?` · ထိုး ${nb} ခု တွက်ပြီး: ${fmtS(tot)}`:""}`);if(n){vbDone(`ရလဒ် ${n} ပွဲ`);rsMissNote();return}VB=rsParse($("#vbText").value);rsRender()}
 function vbCur(m,src){return (src||$("#vbTarget").value)==="net"?(m.line||""):dLine(m,ywsId())}
 function vbMake(m,x){let g=x.g;const cur=vbCur(m,vbTgt(x));const pl=parseLine(cur,m.home,m.away);if(!g&&pl.goal)g=fmtML(pl.goal.ball,pl.goal.price);
   const o={giver:x.side,body:x.b,goal:g};if(vbTgt(x)==="net"&&pl.btts){o.by=pl.btts.yes||"";o.bn=pl.btts.no||""}return composeLine(m.home,m.away,o)}
@@ -3447,6 +3455,7 @@ function vbAutoTarget(){const ta=$("#vbText");if(/^\s*`*\s*REC\s*\|/im.test(ta.v
 try{const t=localStorage.getItem("kyay-vbtgt");if(t&&$("#vbTarget").querySelector(`option[value="${t}"]`))$("#vbTarget").value=t}catch(e){}
 $("#vbBox").addEventListener("toggle",()=>btDealerFill());
 /* ---------- 🔮 ChatGPT prediction records ---------- */
+function vbDone(what){const left=VB.filter(x=>!x.ok).length;$("#vbText").value="";VB=[];$("#vbPrev").innerHTML=`<p class="small"><span class="pos">✓ ${what} ထည့်ပြီး — စာကို ရှင်းလိုက်ပါပြီ</span>${left?` <span class="muted">· ပွဲမတွေ့/မကိုက်လို့ မထည့်ရတဲ့ ${left} ကြောင်း ကျန်ခဲ့</span>`:""}</p>`}
 const isPred=()=>$("#vbTarget").value==="pred";
 function pdLines(m){const Y=ywsId();const py=parseLine((Y&&dLine(m,Y))||"",m.home,m.away),pn=parseLine(m.line||"",m.home,m.away);
   return {body:py.body?Object.assign({src:"YWS"},py.body):pn.body?Object.assign({src:"NET"},pn.body):null,goal:py.goal?Object.assign({src:"YWS"},py.goal):pn.goal?Object.assign({src:"NET"},pn.goal):null}}
@@ -3511,7 +3520,7 @@ async function pdApply(){let n=0;for(const [i,x] of VB.entries()){const cb=$("#v
       lb:x.bs&&l.body?{giver:l.body.giver,ball:l.body.ball,price:l.body.price,src:l.body.src}:null,lg:x.gs&&l.goal?{ball:l.goal.ball,price:l.goal.price,src:l.goal.src}:null,
       txt:x.txt||(m.pred&&m.pred.txt)||"",rec:x.raw};
     await put("matches",Object.assign({},m,{pred}));n++}
-  toast(`🔮 ခန့်မှန်းချက် ${n} ပွဲ မှတ်ပြီး`);VB=pdParse($("#vbText").value);pdRender();pdStatsRender()}
+  toast(`🔮 ခန့်မှန်းချက် ${n} ပွဲ မှတ်ပြီး`);pdStatsRender();if(n)return vbDone(`ခန့်မှန်းချက် ${n} ပွဲ`);VB=pdParse($("#vbText").value);pdRender()}
 /* evaluate one prediction: r = +1 win, -1 lose, fraction = half; clv in ပြား (+ = ChatGPT got a better line than the last line) */
 function pdEval(m){const p=m.pred;if(!p)return null;const L=pdLines(m);const o={};const done=m.hg!=null&&m.hg!=="";
   if(p.bs&&p.lb){const g=p.lb.giver;let r=null;if(done){const M=(g==="home"?m.hg-m.ag:m.ag-m.hg)-(+p.lb.ball);const rg=M>=1?1:M<=-1?-1:(+p.lb.price)/100;r=p.bs===g?rg:-rg}
@@ -3604,7 +3613,7 @@ $("#vbPrev").addEventListener("click",async e=>{if(e.target.closest("#rsMiss")){
     const cur=m.dl&&m.dl[Y]||{line:"",lines:[]};if(padL(cur.line||"")===padL(line))continue;
     const dl=Object.assign({},m.dl||{});dl[Y]={line,lines:[...(cur.lines||[]),{at:Date.now(),text:line}]};await put("matches",Object.assign({},m,{dl}));n++}
   if(nNew){const A=allowList();if(A){const add=VB.filter(x=>x.nw&&x.league&&!A.has(x.league)).map(x=>x.league);if(add.length){add.forEach(l=>A.add(l));await saveSettings({allow:[...A]})}}}
-  toast(`${nNew?`ပွဲသစ် ${nNew} ပွဲ · `:""}${nFix?`အချိန်ပြင် ${nFix} ပွဲ · `:""}ကြေး ${n} ပွဲ ထည့်ပြီး`);VB=vbParse($("#vbText").value);vbRender()});
+  toast(`${nNew?`ပွဲသစ် ${nNew} ပွဲ · `:""}${nFix?`အချိန်ပြင် ${nFix} ပွဲ · `:""}ကြေး ${n} ပွဲ ထည့်ပြီး`);if(n||nNew||nFix)return vbDone(`ကြေး ${n} ပွဲ${nNew?` · ပွဲသစ် ${nNew}`:""}`);VB=vbParse($("#vbText").value);vbRender()});
 async function netSaveRow(tr){
   const m=S.matches.find(x=>x.id===tr.dataset.id);if(!m)return;
   const gi=tr.querySelector('[data-nl="g"]'),bi=tr.querySelector('[data-nl="b"]'),oi=tr.querySelector('[data-nl="o"]');
