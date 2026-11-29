@@ -1021,7 +1021,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="28/11 22:45";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 10:30";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1040,7 +1040,7 @@ function applyLocal(op){const arr=S[op.col];if(op.op==="del"){S[op.col]=arr.filt
 async function sendOp(op){const ref=db.collection(op.col).doc(op.id);return withTimeout(op.op==="del"?ref.delete():ref.set(op.data),8000)}
 async function flushQ(){
   if(!db||flushing||!Q.length)return;flushing=true;
-  while(Q.length){const op=Q[0];try{await sendOp(op);Q.shift();qSave();lastOk=Date.now();offline=false}catch(e){offline=true;break}}
+  while(Q.length){const op=Q[0];try{await sendOp(op);Q.shift();qSave();lastOk=Date.now();offline=false}catch(e){const c=e&&e.code||"";if(/permission|invalid|not-found|already|failed-precondition|out-of-range|unimplemented|resource-exhausted|data-loss/.test(c)){Q.shift();qSave();toast("⚠ သိမ်းမရတဲ့ ပြင်ဆင်မှု ၁ ခု ("+c+") ကို ကျော်လိုက်ပါတယ်");continue}offline=true;break}}
   flushing=false;setSync();if(!Q.length&&lastOk)toast("ယာယီသိမ်းထားတာတွေ ပို့ပြီးပါပြီ");
 }
 function enqueue(op){Q=Q.filter(x=>!(x.col===op.col&&x.id===op.id));Q.push(op);qSave();setSync()}
@@ -3406,12 +3406,20 @@ function rsRender(){const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class=
       <td>${m?`<b class="num" style="font-size:16px">${x.H} - ${x.A}</b>${has?`<br><span class="small ${same?"muted":"neg"}">ယခု: ${m.hg} - ${m.ag}${same?" (တူ)":" (မတူ!)"}</span>`:""}`:""}</td>
       <td><input type="checkbox" data-vbon="${i}" ${x.ok&&!has?"checked":""} ${x.ok&&!same?"":"disabled"}></td></tr>`}).join("")}</tbody></table>
     <div class="row" style="margin-top:8px"><button type="button" class="primary" id="vbApply">✓ ရွေးထားတာ ရလဒ်ထည့်မည်</button><span class="small muted">${VB.filter(x=>x.ok).length}/${VB.length} ပွဲ ကိုက်</span></div>`;
-  VB.forEach((x,i)=>{const s=el.querySelector(`[data-vbm="${i}"]`);if(s&&x.m)s.value=x.m.id})}
+  VB.forEach((x,i)=>{const s=el.querySelector(`[data-vbm="${i}"]`);if(s&&x.m)s.value=x.m.id});rsMissNote()}
+function rsMissList(){let ids=[];try{ids=JSON.parse(localStorage.getItem("kyay-rslast")||"[]")||[]}catch(e){}
+  const got=new Set(VB.filter(x=>x.ok&&x.m).map(x=>x.m.id));
+  return ids.map(id=>S.matches.find(m=>m.id===id)).filter(m=>m&&(m.hg==null||m.hg==="")&&!m.noRes&&!got.has(m.id))}
+function rsMissNote(){const L=rsMissList();if(!L.length)return;const d=document.createElement("div");d.className="note";d.style.marginTop="10px";
+  d.innerHTML=`<b>⚠ ChatGPT အဖြေထဲ မပါတဲ့ပွဲ ${L.length} ပွဲ</b> — ဒီပွဲတွေက ရလဒ်မထည့်ရသေးလို့ နောက်တစ်ခါ Copy ထုတ်ရင် ပြန်ပါလာပါမယ်:<div class="small" style="margin:4px 0">${L.map(m=>`${esc(ddmm(m.date))} ${esc(m.time||"")} ${esc(m.home)} – ${esc(m.away)}${S.bets.some(b=>b.matchId===m.id)?' <span class="chip">ထိုး</span>':""}`).join("<br>")}</div>
+  <button type="button" id="rsMiss">🚫 ဒီပွဲတွေ "ရလဒ်မရ" မှတ်ပြီး နောက် Copy မှာ မပါစေနဲ့</button> <span class="small muted">(ထိုးထားတဲ့ပွဲ မပါ)</span>`;
+  $("#vbPrev").appendChild(d)}
 async function rsApply(){let n=0,nb=0,tot=0;
   for(const [i,x] of VB.entries()){const cb=$("#vbPrev").querySelector(`[data-vbon="${i}"]`);if(!cb||!cb.checked||!x.ok)continue;
     const m=S.matches.find(z=>z.id===x.m.id);if(!m)continue;if(m.hg!=null&&m.hg!==""&&S.bets.some(b=>b.matchId===m.id&&b.clearedId))continue;
     const nm2=Object.assign({},m,{hg:x.H,ag:x.A});delete nm2.noRes;await put("matches",nm2);n++;
     for(const b of S.bets.filter(b=>b.matchId===m.id&&!b.clearedId)){const o=Object.assign({},b,{hg:x.H,ag:x.A,settledAt:Date.now()});await put("bets",o);nb++;tot+=settle(o).net}}
+  if(n&&!S.matches.some(m=>VB.some(x=>x.ok&&x.m&&x.m.id===m.id)&&m.hg!=null&&m.hg!==""))toast("⚠ ရလဒ် မသိမ်းမိပါ — စာမျက်နှာ ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ");else
   toast(`ရလဒ် ${n} ပွဲ ထည့်ပြီး${nb?` · ထိုး ${nb} ခု တွက်ပြီး: ${fmtS(tot)}`:""}`);VB=rsParse($("#vbText").value);rsRender()}
 function vbCur(m,src){return (src||$("#vbTarget").value)==="net"?(m.line||""):dLine(m,ywsId())}
 function vbMake(m,x){let g=x.g;const cur=vbCur(m,vbTgt(x));const pl=parseLine(cur,m.home,m.away);if(!g&&pl.goal)g=fmtML(pl.goal.ball,pl.goal.price);
@@ -3459,6 +3467,7 @@ $("#vbPrev").addEventListener("click",async e=>{const b=e.target.closest("#rcSki
 $("#rsCopy").addEventListener("click",async()=>{const now=Date.now();
   const L=rsCands().filter(m=>(m.hg==null||m.hg==="")&&!m.noRes&&kickTs(m)<now-115*60e3).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   if(!L.length){toast("ရလဒ် လိုတဲ့ ကန်ပြီးပွဲ မရှိပါ");return}
+  try{localStorage.setItem("kyay-rslast",JSON.stringify(L.map(m=>m.id)))}catch(e){}
   const t="results\n"+L.map(m=>`${m.home} vs ${m.away} (${ddmm(m.date)} ${m.time||""} Myanmar time, ${m.league||""})`).join("\n");
   let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(!ok){$("#vbText").value=t;$("#vbText").select();try{ok=document.execCommand("copy")}catch(e){}}
@@ -3467,7 +3476,7 @@ $("#rsCopy").addEventListener("click",async()=>{const now=Date.now();
 $("#vbClear").addEventListener("click",()=>{$("#vbText").value="";VB=[];$("#vbPrev").innerHTML=""});
 $("#vbPrev").addEventListener("change",e=>{const sd=e.target.closest("[data-btd]");if(sd&&isBet()){const i=+sd.dataset.btd;const x=VB[i];const t=x.raw.split("|");t[0]="@"+sd.value+" ";VB[i]=btParse(t.join("|"))[0]||x;btRender();return}
   const s=e.target.closest("[data-vbm]");if(!s)return;const x=VB[+s.dataset.vbm];if(isBet()){const raw=x.raw;const m=S.matches.find(z=>z.id===s.value);if(m){const t=raw.split("|");t[1]=` ${m.time||""} ${m.home} vs ${m.away} `;VB[+s.dataset.vbm]=btParse(t.join("|"))[0]||x;}btRender();return}if(isRes()){x.m=S.matches.find(m=>m.id===s.value)||null;x.ok=!!x.m;rsRender();return}x.m=S.matches.find(m=>m.id===s.value)||null;x.side=x.m?(x.forceSide||(x.giver?vbGiverSide(x.m,x.giver):"home")):null;x.ok=!!x.m&&x.b!=null&&x.b!==""&&x.g!=null;vbRender()});
-$("#vbPrev").addEventListener("click",async e=>{if(!e.target.closest("#vbApply"))return;if(isBet())return btApply();if(isRes())return rsApply();const Y=ywsId();let n=0,nNew=0,nFix=0;
+$("#vbPrev").addEventListener("click",async e=>{if(e.target.closest("#rsMiss")){const L=rsMissList().filter(m=>!S.bets.some(b=>b.matchId===m.id));for(const m of L)await put("matches",Object.assign({},m,{noRes:true}));toast(`${L.length} ပွဲ "ရလဒ်မရ" မှတ်ပြီး`);rsRender();return}if(!e.target.closest("#vbApply"))return;if(isBet())return btApply();if(isRes())return rsApply();const Y=ywsId();let n=0,nNew=0,nFix=0;
   for(const [i,x] of VB.entries()){const cb=$("#vbPrev").querySelector(`[data-vbon="${i}"]`);if(!cb||!cb.checked||!x.ok)continue;
     let m=x.m?S.matches.find(z=>z.id===x.m.id):null;
     if(!m&&x.nw){m=S.matches.find(z=>z.date===x.date&&normTeam(z.home)===normTeam(x.home)&&normTeam(z.away)===normTeam(x.away));
