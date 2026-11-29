@@ -1023,7 +1023,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 21:30";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 21:45";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1233,7 +1233,7 @@ const LG_T2=/^(Eredivisie|Primeira Liga|Belgium (Pro League|First Division A)|Tu
 const LG_T3=/^(2\. Bundesliga|Bundesliga 2|Serie B|La Liga 2|Ligue 2|League One)$/i;
 const LG_LOW=/(\b2\b|\bII\b|second|serie b|liga 2|league one|league two|challenge|challenger|superettan|eerste|1st division|first league|primera b|3rd|third|federacion|\bj2\b|\bj3\b|u2\d|u1\d|women|reserve|youth|playoff|cup)/i;
 function lgRank(l){l=String(l||"");const i=LG_TOP.indexOf(l);if(i>=0)return i;if(/^UEFA/i.test(l))return 9;if(LG_T1.test(l))return 10;if(LG_T2.test(l))return 20;if(LG_T3.test(l))return 30;return LG_LOW.test(l)?50:40}
-const KEEP_LG=["Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1", "Championship", "UEFA Champions League", "UEFA Europa League", "UEFA Conference League", "FA Cup", "EFL Cup", "Community Shield", "DFB-Pokal", "DFL-Supercup", "Coppa Italia", "Copa del Rey", "Coupe de France", "Trophée des Champions", "Super Cup", "UEFA Nations League", "World Cup 2026", "Eredivisie", "Primeira Liga", "Belgium Pro League", "Belgium First Division A", "Turkey Super Lig", "Scottish Premiership", "Swiss Super League", "Austria Bundesliga", "Denmark Superliga", "Danish Superliga", "Eliteserien", "Allsvenskan"];
+const KEEP_LG=["Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1", "Championship", "UEFA Champions League", "UEFA Europa League", "UEFA Conference League", "FA Cup", "EFL Cup", "Community Shield", "DFB-Pokal", "DFL-Supercup", "Coppa Italia", "Copa del Rey", "Coupe de France", "Trophée des Champions", "Super Cup", "UEFA Nations League", "World Cup 2026"];
 function lgOK(l){const A=allowList();return !A||A.has(l)}
 const lgCmp=(a,b)=>lgRank(a)-lgRank(b)||String(a).localeCompare(String(b));
 const LEAGUES={},LEAGUE_COUNTRY={};
