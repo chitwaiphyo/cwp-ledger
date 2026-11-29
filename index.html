@@ -1026,7 +1026,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 23:30";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="29/11 23:45";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3146,7 +3146,7 @@ function renderMatches(){
   const th=(k,lab,cl="")=>`<th class="sortable ${cl}" data-msort="${k}">${lab}${MV.sort===k?(MV.dir<0?" ▼":" ▲"):""}</th>`;
   const YW=C.yws?ahaDealerDefault():"";const TZ=C.tzo!==false&&tzoId()&&tzoId()!==YW?tzoId():"";const ncol=3+["date","time","status","league","body","goal","btts","bets"].filter(k=>C[k]).length+1+(YW?1:0)+(TZ?1:0);
   el.innerHTML=`<div class="tbl-wrap ledger"><table class="mtable"><thead><tr>${C.date?th("time","ရက်"):""}${C.time?th("time","အချိန်"):""}${C.status?th("status","အခြေအနေ","c"):""}${C.league?th("league","ပြိုင်ပွဲ"):""}${th("home","အိမ်ကွင်း","r")}${th("res","ရလဒ်","c")}${th("away","အဝေးကွင်း")}${C.body?th("body","Internet ဘော်ဒီ","c"):""}${C.goal?th("goal","Internet ဂိုး","c"):""}${YW?`<th class="c">${esc(dealerName(YW))} ကြေး</th>`:""}${TZ?`<th class="c">${esc(dealerName(TZ))} ကြေး</th>`:""}${C.btts?'<th class="c">BTTS</th>':""}${C.bets?th("bets","ထိုး","c"):""}<th></th></tr></thead><tbody>${rows.map(({m,st})=>{
-    const bs=betsOf(m.id);const net=bs.map(settle).filter(Boolean).reduce((a,s)=>a+s.net,0);const YID=ywsId();const F=(y,mk)=>bs.some(b=>(y?b.dealerId===YID:b.dealerId!==YID)&&b.market===mk);const fNB=F(0,"body"),fNG=F(0,"goal"),fYB=F(1,"body"),fYG=F(1,"goal");
+    const bs=betsOf(m.id);const net=bs.map(settle).filter(Boolean).reduce((a,s)=>a+s.net,0);const YID=ywsId();const LOC=localIds();const F=(y,mk)=>bs.some(b=>(y?b.dealerId===YID:!LOC.has(b.dealerId))&&b.market===mk);const fNB=F(0,"body"),fNG=F(0,"goal"),fYB=F(1,"body"),fYG=F(1,"goal");
     const pl=PL.get(m.id);const gv=(()=>{const g=mGiver(m);return g||(pl.body?pl.body.giver:null)})();
     const nH=mLines(m).length;const bd=mBiz(m);const newDay=MV.sort==="time"&&bd!==lastDate;lastDate=bd;
     let dayRow="";if(newDay){const dr=rows.filter(x=>mBiz(x.m)===bd);const lv=dr.filter(x=>x.st==="live").length,aw=dr.filter(x=>x.st==="await").length;const col=!!(MV.collapsed||{})[bd];
@@ -3212,7 +3212,7 @@ $("#matchList").addEventListener("click",async e=>{
   if(a==="qb"){const k="b:"+id;if(openHist.has(k))openHist.delete(k);else{openHist.add(k);QB[id]=QB[id]||{d:ywsId(),mk:null,pick:null,stake:null}}renderMatches();return}
   if(a==="qbClose"){openHist.delete("b:"+id);renderMatches();return}
   if(a==="qbSave"){const st=QB[id];if(!st||!st.mk){toast("ဘယ်ဘက် ထိုးမလဲ ရွေးပါ");return}const s=qbSrc(m,st.d);const pl=parseLine(s.text,m.home,m.away);if((st.mk==="body"&&!pl.body)||(st.mk==="goal"&&!pl.goal)){toast("ကြေး မရှိပါ");return}
-    {const Y=ywsId(),isY=st.d===Y;const same=S.bets.find(b=>b.matchId===m.id&&b.market===st.mk&&b.pick===st.pick&&!b.clearedId&&(isY?b.dealerId!==Y:b.dealerId===Y));
+    {const Y=ywsId(),LOC=localIds(),isY=LOC.has(st.d);const same=S.bets.find(b=>b.matchId===m.id&&b.market===st.mk&&b.pick===st.pick&&!b.clearedId&&(isY?!LOC.has(b.dealerId):LOC.has(b.dealerId)));
      if(same&&(st.mk==="body"||st.mk==="goal")&&st.warn!==st.pick){st.warn=st.pick;const side=st.mk==="body"?(st.pick==="home"?m.home:m.away):(st.pick==="over"?"ဂိုးပေါ်":"ဂိုးအောက်");
        toast(`⚠️ ${isY?"iBet":"Yar"} မှာလည်း ${side} ဘက် ထိုးထားပြီး — တစ်ဘက်တည်း ဖြစ်နေ။ သေချာရင် ထပ်နှိပ်ပါ`);return}}
     const raw=btn.closest(".qb").querySelector("[data-qbs]").value;const L={m,mk:st.mk,pick:st.pick,src:s.src,pl};const LL=st.mk==="body"?pl.body:pl.goal;
