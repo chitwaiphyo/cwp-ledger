@@ -826,7 +826,7 @@ section.view svg{max-width:100%;height:auto}
       <div class="row"><button type="button" class="primary" id="opAdd">ကျန်ငွေ ထည့်မည်</button></div>
       <div class="tbl-wrap" id="opList"></div>
     </div>
-    <div class="panel"><h3>ဒိုင်အလိုက် ရှင်းရန်ကျန်</h3><div class="small muted" style="margin-bottom:6px">“ရှင်းပြီး” မမှတ်ရသေးတဲ့ ရလဒ်ထွက်ပြီးပွဲတွေကို ပေါင်းပြပါတယ်။ ဒိုင်နဲ့ ငွေရှင်းပြီးရင် “ရှင်းမည်” နှိပ်ပါ။</div><div class="tbl-wrap" id="owe"></div></div>
+    <div class="panel"><div class="row between" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">ဒိုင်အလိုက် ရှင်းရန်ကျန်</h3><button type="button" class="primary" id="clAll" hidden>✅ အားလုံး ရှင်းမည်</button></div><div class="small muted" style="margin-bottom:6px">“ရှင်းပြီး” မမှတ်ရသေးတဲ့ ရလဒ်ထွက်ပြီးပွဲတွေကို ပေါင်းပြပါတယ်။ ဒိုင်နဲ့ ငွေရှင်းပြီးရင် “ရှင်းမည်” နှိပ်ပါ။</div><div class="tbl-wrap" id="owe"></div></div>
     <div class="panel" id="clearPanel" hidden style="display:grid;gap:12px;border-color:var(--accent)">
       <div class="row between"><h3 id="clTitle" style="margin:0">ရှင်းမည်</h3><button type="button" class="ghost" id="clCancel">ပိတ်မည်</button></div>
       <div class="fields">
@@ -1040,7 +1040,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="30/11 14:45";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="30/11 15:15";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1635,7 +1635,7 @@ function renderStatement(){
   const cl=realPays().filter(p=>p.betIds).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
   $("#clearHist").innerHTML=cl.length?`<table><thead><tr><th>ဒိုင်</th><th>ရှင်းသည့်ရက်</th><th>ပွဲရက်</th><th>ပွဲ</th><th>ပမာဏ</th><th></th></tr></thead><tbody>${cl.map(p=>`<tr data-id="${esc(p.id)}"><td>${esc(dealerName(p.dealerId))}${p.note?`<br><span class="small muted">${esc(p.note)}</span>`:""}</td><td class="num">${esc(p.date)}</td><td class="num small">${esc(p.range||"")}</td><td class="num">${p.betIds.length}</td><td class="num ${cls(p.amount)}">${p.units!=null?`${fmtU(p.units)}<br><span class="small muted">${fmtS(p.amount)} ကျပ်</span>`:fmtS(p.amount)}</td><td><div class="acts"><button type="button" class="ghost" data-act="view">ကြည့်</button><button type="button" class="ghost danger" data-act="undo">ပြန်ဖျက်</button></div></td></tr>`).join("")}</tbody></table>`:'<span class="muted small">ရှင်းပြီး မှတ်တမ်း မရှိသေးပါ။</span>';
 }
-function renderClearPanel(rows){
+function renderClearPanel(rows){clAllBtn();
   const P=$("#clearPanel");const r=rows.find(x=>x.d.id===clearDealer);
   if(!r||!(r.done.length||r.adjN)){P.hidden=true;clearDealer=null;return}
   P.hidden=false;
@@ -1660,6 +1660,14 @@ function stmtTable(list,d){
 }
 $("#owe").addEventListener("click",e=>{const b=e.target.closest("button[data-act=clear]");if(!b)return;clearDealer=b.closest("tr").dataset.id;$("#clUpto").value="";$("#clDate").value=today();$("#clNote").value="";renderStatement();$("#clearPanel").scrollIntoView({block:"start",behavior:"smooth"})});
 $("#clUpto").addEventListener("input",()=>renderStatement());
+function clAllInfo(){const L=[];for(const d of S.dealers){const done=unclearedOf(d.id).filter(r=>r.s);const adjs=adjDocs(d.id).filter(p=>!p.clearedId);if(done.length||adjs.length)L.push({d,done,adjs})}return L}
+function clAllBtn(){const b=$("#clAll");if(!b||b.dataset.armed)return;const L=clAllInfo();b.hidden=L.length<1;b.textContent=`✅ အားလုံး ရှင်းမည် (ဒိုင် ${L.length} ခု)`}
+$("#clAll").addEventListener("click",e=>arm(e.currentTarget,async()=>{const L=clAllInfo();if(!L.length)return;const b=$("#clAll");b.disabled=true;let k=0,tot=0;const dt=today();
+  for(const {d,done,adjs} of L){const bets=done.map(r=>r.b);const net=done.reduce((a,r)=>a+r.s.net,0)+adjs.reduce((a,p)=>a+adjDiff(p),0);const dates=bets.map(x=>x.date).concat(adjs.map(p=>p.date)).sort();const unit=isUnitD(d)&&d.unitValue;const pid=uid("c_");
+    const fz=adjs.map(p=>[p,adjDiff(p)]);
+    await put("payments",{id:pid,dealerId:d.id,date:dt,amount:net,units:unit?+(net/d.unitValue).toFixed(2):null,betIds:bets.map(x=>x.id),range:dates.length?ddmm(dates[0])+(dates[0]!==dates[dates.length-1]?" – "+ddmm(dates[dates.length-1]):""):"",note:"အားလုံး တစ်ပြိုင်တည်း ရှင်း",createdAt:Date.now()});
+    for(const x of bets)await put("bets",Object.assign({},x,{clearedId:pid}));for(const [p,v] of fz)await put("payments",Object.assign({},p,{clearedId:pid,frozen:v}));k+=bets.length;tot+=net}
+  b.disabled=false;delete b.dataset.armed;b.classList.remove("armed");clearDealer=null;toast(`ဒိုင် ${L.length} ခု ရှင်းပြီး · ${k} ပွဲ · ${fmtS(tot)} ကျပ်`);renderStatement()}));
 $("#clCancel").addEventListener("click",()=>{clearDealer=null;renderStatement()});
 $("#clDo").addEventListener("click",e=>arm(e.currentTarget,async()=>{
   const P=$("#clearPanel");const ids=JSON.parse(P.dataset.ids||"[]");if(!ids.length&&!JSON.parse(P.dataset.adjids||"[]").length)return;
@@ -2416,17 +2424,21 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest("[d
 function recDate(){const el=$("#recDate");if(!el.value)el.value=dayOff(-1);return el.value}
 function uncByDay(){const m=new Map();const add=(d,v)=>m.set(d,(m.get(d)||0)+v);adjDocs().filter(p=>isDayAdj(p)&&!p.clearedId).forEach(p=>add(p.date,adjDiff(p)));S.bets.forEach(b=>{if(b.clearedId)return;const x=settle(b);if(x&&!x.byDay)add(b.date,x.net)});return [...m.entries()].filter(([,v])=>Math.abs(v)>=0.5).sort((a,b)=>a[0].localeCompare(b[0]))}
 function uncNet(){let n=adjSum(null,p=>isDayAdj(p)&&!p.clearedId);S.bets.forEach(b=>{if(b.clearedId)return;const s=settle(b);if(s&&!s.byDay)n+=s.net});return n}
-function renderRec(){
+function renderRec(){renderRec0();const el=$("#recBody");if(el&&el.dataset.hid)el.insertAdjacentHTML("beforeend",el.dataset.hid)}
+function renderRec0(){
   const el=$("#recBody");if(!el)return;const date=recDate();
   const act=new Set(S.bets.filter(b=>b.date===date).map(b=>b.dealerId).concat(adjDocs().filter(p=>isDayAdj(p)&&p.date===date).map(p=>p.dealerId)));
-  const ids=S.dealers.filter(d=>!d.example||act.has(d.id)).sort((x,y)=>(act.has(y.id)-act.has(x.id))||x.name.localeCompare(y.name)).map(d=>d.id);
-  if(!ids.length){el.innerHTML='<span class="small muted">ဒိုင်များ tab မှာ ဒိုင် အရင်ထည့်ပါ။</span>';return}
+  const HID=new Set((settingsDoc()||{}).recHide||[]);
+  const all=S.dealers.filter(d=>!d.example||act.has(d.id)).sort((x,y)=>(act.has(y.id)-act.has(x.id))||x.name.localeCompare(y.name)).map(d=>d.id);
+  const ids=all.filter(id=>!HID.has(id)),hidL=all.filter(id=>HID.has(id));el.dataset.hid="";
+  const hidHtml=hidL.length?`<div class="small" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="muted">🙈 ဖျောက်ထားတဲ့ ဒိုင်:</span>${hidL.map(id=>{const n=S.bets.filter(b=>b.dealerId===id&&b.date===date).length;return `<button type="button" class="ghost small" data-recshow="${esc(id)}" title="ပြန်ပြမယ်">${esc(dealerName(id))}${n?` <span class="neg">(${n} ပွဲ)</span>`:""} 👁</button>`}).join("")}</div>`:"";el.dataset.hid=hidHtml;
+  if(!all.length){el.innerHTML='<span class="small muted">ဒိုင်များ tab မှာ ဒိုင် အရင်ထည့်ပါ။</span>';return}
   let tSoft=0,tReal=0,missing=0;
   const rows=ids.map(id=>{const d=dealerOf(id);const u=isUnitD(d)&&d.unitValue;const bs=S.bets.filter(b=>b.dealerId===id&&b.date===date);const pend=bs.filter(b=>!settle(b)).length;const viaDay=bs.filter(b=>{const x=settle(b);return x&&x.byDay}).length;
     const soft=dayCalc(id,date);const a=adjDocs(id).find(p=>isDayAdj(p)&&p.date===date);const real=a?+a.actual:null;const done=(a&&a.clearedId)||(!a&&bs.length&&bs.every(b=>b.clearedId));if(done)return "";if(!done){tSoft+=soft;tReal+=real!=null?real:soft;if(real==null)missing++;}
     const perBet=!u&&!a;if(perBet&&!done){missing--;}
     const diff=real!=null?real-soft:null;const cv=v=>u?fmtU(v/d.unitValue)+`<br><span class="small muted">${fmtS(v)}</span>`:fmtS(v);
-    return `<tr data-rec="${esc(id)}"><td><b>${esc(d.name)}</b><br><span class="small muted">${bs.length?bs.length+" ပွဲ":"app ထဲ ပွဲမှတ်တမ်း မရှိ"}${pend?` · <span class="neg">ရလဒ်မထည့်ရသေး ${pend}</span><br><span class="small">ဒိုင်စာရင်း ထည့်ရင် ပေါင်းထဲ ပါသွားမယ်</span>`:""}${viaDay?` · <span class="chip adj">ရလဒ်မပါဘဲ ပေါင်းထဲ ${viaDay}</span>`:""}</span></td>
+    return `<tr data-rec="${esc(id)}"><td><b>${esc(d.name)}</b> <button type="button" class="ghost small" data-rechide title="ဒီဒိုင်ကို ဖျောက်ထားမယ်" style="padding:0 6px">🙈</button><br><span class="small muted">${bs.length?bs.length+" ပွဲ":"app ထဲ ပွဲမှတ်တမ်း မရှိ"}${pend?` · <span class="neg">ရလဒ်မထည့်ရသေး ${pend}</span><br><span class="small">ဒိုင်စာရင်း ထည့်ရင် ပေါင်းထဲ ပါသွားမယ်</span>`:""}${viaDay?` · <span class="chip adj">ရလဒ်မပါဘဲ ပေါင်းထဲ ${viaDay}</span>`:""}</span></td>
       <td class="num ${cls(soft)}" data-l="Software">${cv(soft)}</td>
       ${perBet?`<td colspan="3" class="small muted">ပွဲအလိုက် ရှင်း (ပေါင်း/နှုတ် မလို)</td></tr>`:`<td data-l="ဒိုင်စာရင်း"><div class="row" style="gap:4px;flex-wrap:nowrap"><input type="number" step="${u?"0.01":"1"}" data-recv placeholder="${u?"Unit":"ကျပ်"}" value="${real!=null?(u?(a.actualUnits!=null?+a.actualUnits:+(real/d.unitValue).toFixed(2)):real):""}" style="width:100px"><span class="small muted">${u?"U":"Ks"}</span></div></td>
       <td class="num ${diff!=null?cls(diff):""}" data-l="ကွာ">${diff==null?'<span class="muted small">—</span>':Math.abs(diff)<0.5?'<span class="chip win">ကိုက်</span>':cv(diff)}</td>
@@ -2438,7 +2450,7 @@ function renderRec(){
 $("#recDate").addEventListener("change",renderRec);
 $("#recYest").addEventListener("click",()=>{$("#recDate").value=dayOff(-1);renderRec()});
 $("#recToday").addEventListener("click",()=>{$("#recDate").value=today();renderRec()});
-$("#recBody").addEventListener("click",async e=>{const b=e.target.closest("[data-recok],[data-recrm]");if(!b)return;const tr=b.closest("tr");const id=tr.dataset.rec;const d=dealerOf(id);const date=recDate();
+$("#recBody").addEventListener("click",async e=>{{const h=e.target.closest("[data-rechide],[data-recshow]");if(h){const H=new Set((settingsDoc()||{}).recHide||[]);if(h.dataset.recshow)H.delete(h.dataset.recshow);else H.add(h.closest("tr").dataset.rec);await saveSettings({recHide:[...H]});renderRec();return}}const b=e.target.closest("[data-recok],[data-recrm]");if(!b)return;const tr=b.closest("tr");const id=tr.dataset.rec;const d=dealerOf(id);const date=recDate();
   const pid="a_"+id+"_"+date.replace(/-/g,"");const old=S.payments.find(p=>p.id===pid);
   if(b.hasAttribute("data-recrm")){if(old)arm(b,()=>del("payments",pid));return}
   const v=parseFloat(tr.querySelector("[data-recv]").value);if(!isFinite(v)){toast("ဒိုင်စာရင်းက ပမာဏ ထည့်ပါ");return}
