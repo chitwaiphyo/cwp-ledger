@@ -1050,7 +1050,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="30/11 16:00";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="02/12 22:15";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2066,7 +2066,7 @@ function renderMatchDetail(){
     <div class="small muted">${lgTag(m.league)} · <span class="num">${esc(m.date)}${m.time?" "+esc(m.time):""}</span>${m.date===today()?' <span class="chip pending">ယနေ့</span>':""}${m.example?' <span class="chip ex">နမူနာ</span>':""}</div>
     <div class="md-teams"><span class="${mGiver(m)==="home"?"giver":""}">${esc(m.home)}</span><span class="md-score">${m.hg!=null?`${m.hg}<i>–</i>${m.ag}`:"vs"}</span><span class="${mGiver(m)==="away"?"giver":""}">${esc(m.away)}</span></div>
     ${m.hg==null?`<div class="score-in" style="justify-content:center"><input type="number" min="0" inputmode="numeric" id="mdH" aria-label="${esc(m.home)} ဂိုး"><span>–</span><input type="number" min="0" inputmode="numeric" id="mdA" aria-label="${esc(m.away)} ဂိုး"><button type="button" class="primary" data-md="res">ရလဒ် မှတ်မည်</button></div>`:`<div style="text-align:center"><button type="button" class="ghost" data-md="reopen">ရလဒ် ပြန်ပြင်မည်</button></div>`}
-    <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${m.line?`<span class="small muted">Internet</span> <span class="line-tag">${esc(m.line)}</span>`:""}${(()=>{const y=ahaDealerDefault();const t=y?dLine(m,y):"";return t&&t!==m.line?` <span class="small muted">${esc(dealerName(y))}</span> <span class="line-tag">${esc(t)}</span>`:""})()}</div>
+    <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${m.line?`<span class="small muted">Internet</span> <span class="line-tag">${esc(m.line)}</span>`:""}${[ywsId(),tzoId()].filter(Boolean).map(y=>{const t=dLine(m,y);return t?` <span class="small muted">${esc(dealerName(y))}</span> <span class="line-tag">${esc(t)}</span>`:""}).join("")}</div>
     <div class="row" style="justify-content:center"><button type="button" class="primary" data-md="bet">+ ဒီပွဲကို ထိုးမည်</button><button type="button" data-md="edit">ပွဲပြင်</button>${m.hg==null?`<button type="button" class="ghost" data-pdone="1" title="ဒီပွဲတစ်ပွဲတည်း ChatGPT ခန့်မှန်းဖို့ Copy">🔮 ခန့်မှန်းဖို့ Copy</button>`:""}</div>
   </div>${pdDetailHtml(m)}
   ${bets.length?`  <div class="kpis bet-only">
@@ -2959,7 +2959,7 @@ function modelPanel(m,recs){
   const addGoal=(lab,goal)=>{if(!goal)return;const eo=c.ev({market:"goal",ball:goal.ball,price:goal.price,pick:"over"}),eu=c.ev({market:"goal",ball:goal.ball,price:goal.price,pick:"under"});
     lines.push(`<tr><td>${lab} ဂိုး <span class="line-tag">${esc(fmtML(goal.ball,goal.price))}</span></td><td>${evTxt(eo)} ဂိုးပေါ် (G+)<br>${evTxt(eu)} ဂိုးအောက် (G-)</td></tr>`)};
   addBody("Internet",pl.body);addGoal("Internet",pl.goal);
-  const yw=ahaDealerDefault();if(yw&&dLine(m,yw)){const yp=parseLine(dLine(m,yw),m.home,m.away);addBody(esc(dealerName(yw)),yp.body);addGoal(esc(dealerName(yw)),yp.goal)}
+  for(const yw of [ywsId(),tzoId()].filter(Boolean)){if(dLine(m,yw)){const yp=parseLine(dLine(m,yw),m.home,m.away);addBody(esc(dealerName(yw)),yp.body);addGoal(esc(dealerName(yw)),yp.goal)}}
   const thin=d.hn<5||d.an<5;
   return `<div class="panel model-p" style="display:grid;gap:10px">
    <div class="row between"><h3 style="margin:0">📐 ခန့်မှန်း Model <span class="small muted">(History ကနေ အလိုလို)</span></h3>
@@ -3189,7 +3189,7 @@ function renderMatches(){
   if(!rows.length){el.innerHTML='<div class="ledger"><div class="empty"><span class="muted">ဒီ filter နဲ့ ကိုက်တဲ့ပွဲ မရှိပါ။</span></div></div>';return}
   const C=MV.cols;C.btts=false;const td=betDay(Date.now());let lastDate=null;
   const th=(k,lab,cl="")=>`<th class="sortable ${cl}" data-msort="${k}">${lab}${MV.sort===k?(MV.dir<0?" ▼":" ▲"):""}</th>`;
-  const YW=C.yws?ahaDealerDefault():"";const TZ=C.tzo!==false&&tzoId()&&tzoId()!==YW?tzoId():"";const LORD=lordGet();lordCss(LORD);const ncol=3+["date","time","status","league","btts","bets"].filter(k=>C[k]).length+(C.body||C.goal?1:0)+1+(YW?1:0)+(TZ?1:0);
+  const YW=C.yws?ywsId():"";const TZ=C.tzo!==false&&tzoId()&&tzoId()!==YW?tzoId():"";const LORD=lordGet();lordCss(LORD);const ncol=3+["date","time","status","league","btts","bets"].filter(k=>C[k]).length+(C.body||C.goal?1:0)+1+(YW?1:0)+(TZ?1:0);
   el.innerHTML=`<div class="tbl-wrap ledger"><table class="mtable"><thead><tr>${C.date?th("time","ရက်"):""}${C.time?th("time","အချိန်"):""}${C.status?th("status","အခြေအနေ","c"):""}${C.league?th("league","ပြိုင်ပွဲ"):""}${th("home","အိမ်ကွင်း","r")}${th("res","ရလဒ်","c")}${th("away","အဝေးကွင်း")}${LORD.map(k=>k==="net"?(C.body||C.goal?th("body","Internet ကြေး","c"):""):k==="yws"?(YW?`<th class="c">${esc(dealerName(YW))} ကြေး</th>`:""):(TZ?`<th class="c">${esc(dealerName(TZ))} ကြေး</th>`:"")).join("")}${C.btts?'<th class="c">BTTS</th>':""}${C.bets?th("bets","ထိုး","c"):""}<th></th></tr></thead><tbody>${rows.map(({m,st})=>{
     const bs=betsOf(m.id);const net=bs.map(settle).filter(Boolean).reduce((a,s)=>a+s.net,0);const YID=ywsId();const LOC=localIds();const F=(y,mk)=>bs.some(b=>(y?b.dealerId===YID:!LOC.has(b.dealerId))&&b.market===mk);const fNB=F(0,"body"),fNG=F(0,"goal"),fYB=F(1,"body"),fYG=F(1,"goal");
     const pl=PL.get(m.id);const gv=(()=>{const g=mGiver(m);return g||(pl.body?pl.body.giver:null)})();
