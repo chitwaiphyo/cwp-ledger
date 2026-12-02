@@ -1,4 +1,4 @@
-// v2 — always ask the server for the newest files (bypass the 10-minute HTTP cache), fall back to cache offline
+// v3 — always ask the server for the newest files (bypass the 10-minute HTTP cache), fall back to cache offline
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;
