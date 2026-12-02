@@ -1054,7 +1054,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="02/12 23:15";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="02/12 23:30";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1767,7 +1767,8 @@ function parseLine(text,home,away){
     if(out.body)continue;
     const hit=t=>t&&name&&(t.includes(name)||name.includes(t)||t.split(" ")[0]===name.split(" ")[0]||teamKey(t)===teamKey(name));
     let giver="home";
-    if(name){if(hit(A)&&!hit(H))giver="away";else if(hit(H))giver="home";else if(/အဝေး|away/.test(name))giver="away"}
+    const sc=t=>!t||!name?0:t===name?5:(t.includes(name)||name.includes(t))?4:teamKey(t)===teamKey(name)?3:name.split(" ").every(w=>t.split(" ").some(x=>x.startsWith(w)))?2:t.split(" ")[0]===name.split(" ")[0]?1:0;
+    if(name){const sh=sc(H),sa=sc(A);if(sa>sh)giver="away";else if(sh>0)giver="home";else if(/အဝေး|away/.test(name))giver="away"}
     out.body={giver,ball:l.ball,price:l.price};
   }
   return out;
