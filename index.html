@@ -392,6 +392,7 @@ th{position:relative}
 .rz{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
 .rz::after{content:"";position:absolute;top:20%;bottom:20%;left:3px;width:1px;background:var(--line)}
 .rz:hover::after,.rz.on::after{background:var(--accent,#3b82f6);width:2px}
+#matchList .tbl-wrap{overflow-x:auto}#matchList .rz{width:11px;right:-5px}#matchList .rz::after{width:3px;left:4px;top:15%;bottom:15%;border-radius:2px;background:var(--line);opacity:.9}#matchList th:hover .rz::after{background:var(--accent,#3b82f6)}
 table.rzd{table-layout:fixed}
 table.rzd td,table.rzd th{overflow-wrap:anywhere;overflow:hidden}
 .lrow.head>span{position:relative}
@@ -550,6 +551,8 @@ section.view svg{max-width:100%;height:auto}
           <label class="chk"><input type="checkbox" data-col="bets"><span>ထိုး</span></label>
           <label class="chk"><input type="checkbox" data-col="btts"><span>BTTS</span></label>
           <label class="chk"><input type="checkbox" data-col="act"><span>ခလုတ်များ (ထိုးမည်/ပြင်/ဖျက်)</span></label>
+          <div class="small muted" style="grid-column:1/-1;margin-top:6px;line-height:1.5">↔ ကွန်ပျူတာမှာ ခေါင်းစဉ်ကြားက မျဉ်းလေးကို ဆွဲပြီး ကော်လံ ချဲ့/ချုံ့ပါ (မျဉ်းကို နှစ်ချက်နှိပ်ရင် မူလ)</div>
+          <button type="button" class="ghost small" id="mvColW" style="grid-column:1/-1">↔ ကော်လံ အကျယ် မူလအတိုင်း</button>
         </div></details><span class="muted">ကြေး ကော်လံ ပြ:</span><button type="button" class="tg" data-tg="net">Internet</button><button type="button" class="tg" data-tg="yws">Yar Win Soe</button><button type="button" class="tg" data-tg="tzo">Thin Zar Oo</button><span class="muted" style="margin-left:6px">အစီ:</span><span id="lordBox" style="display:inline-flex;gap:3px;align-items:center"></span><span class="muted"><span class="betfill-key"></span> = ထိုးထား</span></div>
     <div class="seg scope-seg" id="mvScope" hidden role="group" aria-label="ပွဲစဉ် အုပ်စု"><button type="button" data-sc="main" aria-pressed="true">⭐ Main ပွဲစဉ် <span class="sc-n" id="scMain"></span></button><button type="button" data-sc="other" aria-pressed="false">အခြား <span class="sc-n" id="scOther"></span></button></div>
     <details class="box" id="mFilterBox" open><summary class="box-h"><span>🔍 Filter / စီရန် · <span id="mFilterSum" class="small muted"></span></span><span class="box-arrow" aria-hidden="true"></span></summary>
@@ -1054,7 +1057,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="02/12 23:30";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="03/12 12:15";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3252,6 +3255,7 @@ function mvTgSync(){lordUi();const C=MV.cols;$$("#mvLineTg [data-tg]").forEach(b
 $("#matchList").addEventListener("click",e=>{const sw=e.target.closest("[data-gvsw]");if(!sw)return;e.stopPropagation();const td=sw.closest("td"),tr=sw.closest("tr[data-id]");if(!td||!tr)return;
   const g=td.querySelector('[data-ah="g"],[data-nl="g"]');if(!g)return;g.value=g.value==="away"?"home":"away";if(td.querySelector("[data-nl]"))netSaveRow(tr);else ahaSaveRow(tr,td.closest("td[data-dl]"))},true);
 $("#mvLineTg").addEventListener("click",e=>{{const w=e.target.closest("[data-lsw]");if(w){const o=lordGet();const i=+w.dataset.lsw;[o[i],o[i+1]]=[o[i+1],o[i]];MV.lord=o;mvSave();renderMatches();mvTgSync();return}}const b=e.target.closest("[data-tg]");if(!b)return;const C=MV.cols;if(b.dataset.tg==="net"){const on=!(C.body||C.goal);C.body=on;C.goal=on}else if(b.dataset.tg==="tzo")C.tzo=C.tzo===false;else C.yws=!C.yws;mvSave();$$("#mvCols input[data-col]").forEach(i=>{const k=i.dataset.col,C=MV.cols;i.checked=k==="net"?!!(C.body||C.goal):["tzo","res","act"].includes(k)?C[k]!==false:!!C[k]});renderMatches();mvTgSync()});
+$("#mvColW").addEventListener("click",()=>{window.colwReset&&window.colwReset("#matchList table");toast("ကော်လံ အကျယ် မူလအတိုင်း ပြန်ထားပြီး")});
 $("#mvCols").addEventListener("change",e=>{const i=e.target.closest("input[data-col]");if(!i)return;const k=i.dataset.col;if(k==="net"){MV.cols.body=i.checked;MV.cols.goal=i.checked}else MV.cols[k]=i.checked;mvSave();renderMatches();try{mvTgSync()}catch(_){}});
 $("#mvScope").addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b)return;MV.scope=b.dataset.sc;MV.lgs=[];$("#mvLgList").innerHTML="";mvSave();renderMatches()});
 $("#mvReset").addEventListener("click",()=>{MV=JSON.parse(JSON.stringify(MV_DEF));mvSave();renderMatches()});
@@ -3992,13 +3996,18 @@ initStore();route();resetDealerForm();
 
 /* ---------- ကော်လံ အကျယ် ညှိ ---------- */
 (function(){
-  const KEY="kyay-colw-v1";let W={};try{W=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(_){W={}}
+  const KEY="kyay-colw-v2";let W={};try{W=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(_){W={}}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(W))}catch(_){}};
   const tkey=t=>{const sec=t.closest("section[id],[id]");return (sec?sec.id:"x")+"|"+(t.className||"").replace(/\brzd\b/,"").trim().split(/\s+/)[0]};
   const lkey="ledger";
-  function applyTable(t){const k=tkey(t),w=W[k];const ths=t.tHead?[...t.tHead.rows[t.tHead.rows.length-1].cells]:[];
-    ths.forEach((th,i)=>{if(!th.querySelector(":scope>.rz")){const h=document.createElement("span");h.className="rz";h.dataset.i=i;th.appendChild(h)}th.style.width=w&&w[i]?w[i]+"px":""});
-    t.classList.toggle("rzd",!!(w&&Object.keys(w).length))}
+  /* widths are keyed by column name so hiding / reordering columns keeps each width with its column */
+  const cn=(th,i)=>((th.textContent||"").replace(/[▲▼↕⇅]/g,"").replace(/\s+/g," ").trim())||(!th.nextElementSibling?"#end":"#"+i);
+  function applyTable(t){const k=tkey(t),w=W[k];const ths=t.tHead?[...t.tHead.rows[t.tHead.rows.length-1].cells]:[];let any=false;
+    ths.forEach((th,i)=>{if(!th.querySelector(":scope>.rz")){const h=document.createElement("span");h.className="rz";th.appendChild(h)}th.querySelector(":scope>.rz").dataset.i=i;const v=w&&w[cn(th,i)];if(v)any=true;const nv=v?v+"px":"";if(th.style.width!==nv)th.style.width=nv});
+    t.classList.toggle("rzd",any);fitW(t)}
+  /* when every column has a saved width, give the table that exact total so it can grow past the screen (scrolls sideways) or shrink */
+  function fitW(t){const ths=t.tHead?[...t.tHead.rows[t.tHead.rows.length-1].cells]:[];const ok=t.classList.contains("rzd")&&ths.length&&ths.every(th=>th.style.width);
+    const tw=ok?ths.reduce((a,th)=>a+parseFloat(th.style.width),0)+"px":"";if(t.style.width!==tw){t.style.setProperty("width",tw,ok?"important":"");t.style.maxWidth=ok?"none":"";t.style.minWidth=ok?"0":""}}
   function applyLedger(){document.querySelectorAll(".lrow.head").forEach(h=>{[...h.children].forEach((sp,i)=>{if(!sp.querySelector(":scope>.rz")){const r=document.createElement("span");r.className="rz";r.dataset.i=i;sp.appendChild(r)}})});
     const v=W[lkey];document.querySelectorAll("#ledgerList").forEach(el=>{if(v&&v.length)el.style.setProperty("--lcols",v.map((x,i)=>i===v.length-1?`minmax(${x}px,1fr)`:x+"px").join(" "));else el.style.removeProperty("--lcols")})}
   function applyAll(){document.querySelectorAll("table").forEach(t=>{if(t.tHead)applyTable(t)});applyLedger()}
@@ -4009,19 +4018,20 @@ initStore();route();resetDealerForm();
     const i=+h.dataset.i,cell=h.parentElement,lh=cell.closest(".lrow.head");
     if(lh){const ws=[...lh.children].map(c=>Math.round(c.getBoundingClientRect().width));drag={kind:"l",i,ws,x:e.clientX,h}}
     else{const t=cell.closest("table");const ths=[...cell.parentElement.cells];const k=tkey(t);
-      const ws=ths.map(c=>Math.round(c.getBoundingClientRect().width));W[k]=W[k]||{};ths.forEach((c,j)=>{if(!W[k][j])W[k][j]=ws[j]});
-      t.classList.add("rzd");ths.forEach((c,j)=>c.style.width=W[k][j]+"px");drag={kind:"t",i,k,w0:W[k][i],x:e.clientX,h,t}}
+      const ws=ths.map(c=>Math.round(c.getBoundingClientRect().width));W[k]=W[k]||{};ths.forEach((c,j)=>{const n=cn(c,j);if(!W[k][n])W[k][n]=ws[j]});
+      t.classList.add("rzd");ths.forEach((c,j)=>c.style.width=W[k][cn(c,j)]+"px");drag={kind:"t",i,k,n:cn(cell,i),w0:W[k][cn(cell,i)],x:e.clientX,h,t}}
     h.classList.add("on");document.body.classList.add("rzing");try{h.setPointerCapture(e.pointerId)}catch(_){}},true);
   document.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x;
-    if(drag.kind==="t"){const w=Math.max(28,Math.round(drag.w0+dx));W[drag.k][drag.i]=w;const th=drag.t.tHead.rows[drag.t.tHead.rows.length-1].cells[drag.i];if(th)th.style.width=w+"px"}
+    if(drag.kind==="t"){const w=Math.max(28,Math.round(drag.w0+dx));W[drag.k][drag.n]=w;const th=drag.t.tHead.rows[drag.t.tHead.rows.length-1].cells[drag.i];if(th)th.style.width=w+"px";fitW(drag.t)}
     else{const ws=drag.ws.slice();ws[drag.i]=Math.max(28,drag.ws[drag.i]+dx);W[lkey]=ws;applyLedger()}});
   const end=()=>{if(!drag)return;drag.h.classList.remove("on");document.body.classList.remove("rzing");drag=null;save()};
   document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
   document.addEventListener("click",e=>{if(e.target.closest(".rz")){e.preventDefault();e.stopPropagation()}},true);
   document.addEventListener("dblclick",e=>{const h=e.target.closest(".rz");if(!h)return;e.preventDefault();const lh=h.closest(".lrow.head");
-    if(lh)delete W[lkey];else{const t=h.closest("table");delete W[tkey(t)];t.querySelectorAll("th").forEach(th=>th.style.width="");t.classList.remove("rzd")}
+    if(lh)delete W[lkey];else{const t=h.closest("table");delete W[tkey(t)];t.querySelectorAll("th").forEach(th=>th.style.width="");t.classList.remove("rzd");fitW(t)}
     save();applyAll()},true);
   applyAll();
+  window.colwReset=sel=>{const t=document.querySelector(sel);if(!t)return;delete W[tkey(t)];t.querySelectorAll("th").forEach(th=>th.style.width="");t.classList.remove("rzd");fitW(t);save()};
 })();
 </script>
 <style>@media (min-width:821px){.mob-date{display:none}}</style>
