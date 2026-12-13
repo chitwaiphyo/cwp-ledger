@@ -507,8 +507,9 @@ section.view svg{max-width:100%;height:auto}
 .xi-rank:has(.xi-player:nth-child(4)) .xi-player{font-family:Arial,sans-serif}
 .xi-rank:last-child .xi-number{background:#ffe08b;color:#533500}
 #matchList .result-live:not(:empty){display:flex;align-items:center;justify-content:center;gap:4px}
-#matchList .result-live:not(:empty)+.score-in:not(:focus-within):not(.show-entry){display:none!important}
+#matchList .result-live:has(.score)+.score-in:not(:focus-within):not(.show-entry){display:none!important}
 #matchList .result-live .chip,#matchList .saved-ft{font-size:11px;white-space:nowrap;padding:2px 5px}
+.live-wait{display:block;white-space:normal;line-height:1.5;font-size:11px;color:var(--muted);max-width:105px;margin:auto}
 #matchList .result-live .score{font-size:16px;font-variant-numeric:tabular-nums}
 #matchList .result-live button{padding:2px 5px}
 #matchList .fixture-check{grid-column:1/-1;white-space:normal;text-align:center;max-width:134px;overflow-wrap:anywhere}
@@ -535,7 +536,7 @@ button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;
 .summary-pair article>b{color:var(--accent)}
 .summary-pair article>div{margin-top:5px}
 #mdBody .result-live{text-align:center}
-#mdBody .result-live:not(:empty)+.score-in:not(.show-entry):not(:focus-within){display:none}
+#mdBody .result-live:has(.score)+.score-in:not(.show-entry):not(:focus-within){display:none}
 #mdBody .result-live .score{font-size:20px}
 .pick-compare{table-layout:fixed;width:100%;margin:8px 0}
 .pick-compare :is(td,th){white-space:normal;overflow-wrap:anywhere;text-align:center;padding:9px 4px}
@@ -1261,7 +1262,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.5";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.6";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -4028,8 +4029,8 @@ const pitchNeeds=x=>x?.xi?.length===11&&x.formation&&!shapeRows(x);
 // Use league-specific names only for live score and lineup matching.
 const pitchAliases=new Map([
   ["Serie A",new Map([["internazionale","inter milan"],["internazionale milano","inter milan"],["intermilan","inter milan"],["inter milano","inter milan"],["inter","inter milan"],["milan","ac milan"]])],
-  ["La Liga",new Map([["athletic club","athletic bilbao"],["deportivo","deportivo la coruna"],["atletico","atletico madrid"]])],
-  ["Bundesliga",new Map([["mainz","mainz 05"],["1 fsv mainz 05","mainz 05"]])],
+  ["La Liga",new Map([["athletic club","athletic bilbao"],["deportivo","deportivo la coruna"],["deportivo coruna","deportivo la coruna"],["depor","deportivo la coruna"],["bilbao","athletic bilbao"],["athletic club bilbao","athletic bilbao"],["ath bilbao","athletic bilbao"],["athletic","athletic bilbao"],["atletico","atletico madrid"]])],
+  ["Bundesliga",new Map([["mainz","mainz 05"],["mainz05","mainz 05"],["fsv mainz 05","mainz 05"],["sc freiburg","freiburg"],["1 fsv mainz 05","mainz 05"]])],
   ["Ligue 1",new Map([["stade rennais","rennes"],["as monaco","monaco"]])],
   ["Premier League",new Map([["nottm forest","nottingham forest"]])]
 ]);
@@ -4321,7 +4322,7 @@ if(!MV.colsV2){MV.cols.league=true;MV.cols.btts=false;MV.colsV2=1;try{localStora
 function mvSave(){try{localStorage.setItem("kyay-mview",JSON.stringify(MV))}catch(e){}}
 
 const liveCache=new Map();
-let liveBusy=false,liveLast=0;
+let liveBusy=false;
 const liveKey=m=>JSON.stringify([m.id,newsKey(m)]);
 const espnChecks=new Map();
 function fixtureCheckButton(m){
@@ -4348,18 +4349,17 @@ async function checkFixtureESPN(m){
     let board;
     if(!beforeKickoff(m)){
       try{
-        const day=new Date(newsAt(m)).toISOString().slice(0,10).replaceAll("-","");
-        board=await newsFetch(newsCode(m)+"/scoreboard?dates="+day);
+        board=await newsFetch(livePath(m)).catch(()=>null);
         if(!current())return;
-        const result=scoreboardResult(m,board.events);
+        const result=await resolveScore(m,board);
+        if(!current())return;
+        livePaint();
         if(result){
-          if(liveUnsettled(current()))liveCache.set(key,result);
           notes.push(result.ft?"FT "+result.score:"Live ရပြီ");
-          livePaint();
           batchRender();
           if(result.ft||completedScore(current()))return;
         }else{
-          notes.push(board.events.some(e=>pitchMatches(m,e))?"ရလဒ် မရသေးပါ":"အသင်းနှင့် ပွဲချိန် စစ်ပါ");
+          notes.push(liveIssues.get(key));
         }
       }catch{notes.push("ရလဒ် ချိတ်ဆက်မရပါ")}
     }
@@ -4385,15 +4385,47 @@ function liveCandidates(){
   const now=Date.now();
   return S.matches.filter(m=>!m.noRes&&(m.hg==null||m.hg==="")&&(m.ag==null||m.ag==="")&&m.time&&newsCode(m)&&newsAt(m)<=now&&now-newsAt(m)<180*60000);
 }
-function scoreboardResult(m,events){
+const liveIssues=new Map(),lastLeaguePoll=new Map();
+function livePath(m){
+  return newsCode(m)+"/scoreboard?dates="+new Date(newsAt(m)).toISOString().slice(0,10).replaceAll("-","");
+}
+function liveEvent(m,events){
   const matches=events.filter(e=>pitchMatches(m,e)&&(!/^espn_\d+$/.test(m.id)||"espn_"+e.id===m.id));
-  if(matches.length!==1)return null;
-  const e=matches[0],s=e.status,t=s?.type,ft=t?.completed===true&&t.name==="STATUS_FULL_TIME";
+  return matches.length===1?matches[0]:null;
+}
+function readScore(c,s){
+  const t=s?.type,ft=t?.completed===true&&t.name==="STATUS_FULL_TIME";
   if(!ft&&(t?.state!=="in"||t.completed!==false))return null;
-  const scores=["home","away"].map(k=>e.competitions[0].competitors.find(x=>x.homeAway===k)?.score);
+  const scores=["home","away"].map(k=>c?.competitors?.find(x=>x.homeAway===k)?.score);
   if(!scores.every(n=>/^\d{1,2}$/.test(String(n))))return null;
   const clock=ft?"FT":t.name==="STATUS_HALFTIME"?"HT":t.shortDetail||s.displayClock||"";
   return {score:scores.join(" – "),clock,ft,at:Date.now()};
+}
+function scoreboardResult(m,events){
+  const e=liveEvent(m,events),c=e?.competitions?.[0];
+  return readScore(c,e?.status)||readScore(c,c?.status);
+}
+async function resolveScore(m,board){
+  const key=liveKey(m),events=Array.isArray(board?.events)?board.events:null;
+  const event=events&&liveEvent(m,events);
+  let item=event&&scoreboardResult(m,[event]);
+  const id=event?.id||(!event?/^espn_(\d+)$/.exec(m.id)?.[1]:null);
+  if(!item&&/^\d+$/.test(id)&&!event?.status?.type?.completed){
+    try{
+      const data=await newsFetch(newsCode(m)+"/summary?event="+id);
+      const c=data.header?.competitions?.[0];
+      if(String(c?.id)===String(id)&&pitchMatches(m,c))item=readScore(c,c.status);
+    }catch{}
+  }
+  if(item){
+    liveIssues.delete(key);
+    if(liveUnsettled(m))liveCache.set(key,item);
+  }else{
+    const state=event?.status?.type;
+    const reason=!events?"ESPN ချိတ်မရ":!event?"ပွဲချိန် / အမည် စစ်ပါ":state?.name==="STATUS_SCHEDULED"?"ESPN · Scheduled":state?.shortDetail||"ESPN ရလဒ်စောင့်နေ";
+    liveIssues.set(key,reason);
+  }
+  return item;
 }
 function currentScore(m){
   const entry=liveCache.get(liveKey(m));
@@ -4402,7 +4434,12 @@ function currentScore(m){
 function liveUnsettled(m){return !m.noRes&&(m.hg==null||m.hg==="")&&(m.ag==null||m.ag==="")}
 function resultBadge(m){
   const v=currentScore(m);
-  if(!v)return "";
+  if(!v){
+    const age=Date.now()-newsAt(m);
+    if(!liveUnsettled(m)||!(age>=0&&age<180*60000))return "";
+    const msg=!newsCode(m)?"ESPN လိဂ်မပါ":liveIssues.get(liveKey(m))||(!$("#liveAuto").checked?"Auto ပိတ်ထား":"ESPN စောင့်နေ");
+    return `<small class="live-wait">${esc(msg)}</small>`;
+  }
   const tag=v.ft?"FT":v.clock==="HT"?"HT":"LIVE "+v.clock;
   const name=v.ft?"ပွဲပြီးရလဒ် ထည့်ရန်":"ESPN · "+newsTime(v.at);
   const caption=`<b class="score">${esc(v.score)}</b> <span class="chip ${v.ft?"push":"live"}">${esc(tag)}</span>`;
@@ -4426,35 +4463,38 @@ function livePaint(){
   $("#liveDetailTime").textContent=selected&&currentScore(selected)?"ESPN · "+newsTime(currentScore(selected).at):"";
 }
 async function refreshLive(manual=false){
-  if(liveBusy||!manual&&(!$("#liveAuto").checked||document.hidden||($("#v-matches").hidden&&$("#v-match").hidden)||Date.now()-liveLast<60000))return;
+  if(liveBusy||!manual&&(!$("#liveAuto").checked||document.hidden||($("#v-matches").hidden&&$("#v-match").hidden)))return;
   const games=liveCandidates(),status=$("#liveStatus");
   if(!games.length){livePaint();status.textContent="စစ်ရန် ပွဲမရှိပါ။";if(manual)toast(status.textContent);return}
   const groups=new Map();
   for(const m of games){
-    const day=new Date(newsAt(m)).toISOString().slice(0,10).replaceAll("-","");
-    const key=newsCode(m)+"/scoreboard?dates="+day;
+    const key=livePath(m);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(m);
   }
-  liveLast=Date.now();liveBusy=true;
+  if(!manual)for(const [key,ms] of groups){
+    const retry=ms.some(m=>Date.now()-newsAt(m)<5*60000&&!currentScore(m));
+    if(Date.now()-(lastLeaguePoll.get(key)||0)<(retry?15000:60000))groups.delete(key);
+  }
+  if(!groups.size)return;
+  liveBusy=true;
   $("#liveRefresh").disabled=$("#liveDetailRefresh").disabled=true;
   status.textContent="ESPN စစ်နေသည်…";
-  let failed=0,found=0;
+  let failed=0;
   try{
     await Promise.all([...groups].map(async ([path,ms])=>{
-      try{
-        const board=await newsFetch(path);
-        if(!Array.isArray(board.events))throw Error();
-        for(const m of ms){
-          const item=scoreboardResult(m,board.events);
-          if(item){liveCache.set(liveKey(m),item);found++}
-          else liveCache.delete(liveKey(m));
-        }
-      }catch{failed+=ms.length} // currentScore expires the previous response after 125 seconds.
+      lastLeaguePoll.set(path,Date.now());
+      const board=await newsFetch(path).catch(()=>null);
+      await Promise.all(ms.map(async m=>{
+        try{
+          if(!await resolveScore(m,board)&&!board)failed++;
+        }catch{failed++}
+      }));
+      livePaint();
     }));
-    status.textContent=`${feedTime(Date.now()).slice(11,16)} MMT · ရလဒ်ရ ${found}/${games.length} ပွဲ${failed?" · ချိတ်ဆက်မရ "+failed:""}`;
+    status.textContent=`${feedTime(Date.now()).slice(11,16)} MMT · ရလဒ်ရ ${games.filter(currentScore).length}/${games.length} ပွဲ${failed?" · ချိတ်ဆက်မရ "+failed:""}`;
     livePaint();
-    if(manual)toast(!$("#v-match").hidden&&!$("#mdBody .result-live")?.textContent?"ဒီပွဲအတွက် ESPN ရလဒ် မရသေးပါ။":status.textContent);
+    if(manual)toast(!$("#v-match").hidden&&!$("#mdBody .result-live .score")?"ဒီပွဲအတွက် ESPN ရလဒ် မရသေးပါ။":status.textContent);
   }finally{liveBusy=false;$("#liveRefresh").disabled=$("#liveDetailRefresh").disabled=false}
 }
 try{$("#liveAuto").checked=localStorage.getItem("cwp-live-score")!=="off"}catch{}
@@ -4492,7 +4532,8 @@ function mStatus(m){
 const ST_LAB={up:'<span class="chip ex">မကန်သေး</span>',live:'<span class="chip live">● ကန်နေဆဲ</span>',await:'<span class="chip push">ရလဒ်ထည့်ရန်</span>',skip:'<span class="chip ex" title="ရလဒ်မလိုလို့ မှတ်ထား">ရလဒ်မလို</span>',done:'<span class="chip win">ပြီး</span>'};
 function liveStatusLabel(m){
   const st=mStatus(m);
-  return ST_LAB[st]+(st==="live"&&!currentScore(m)?`<br><span class="small num" title="ခန့်မှန်းပွဲချိန်">≈ ${liveMinute(m)}</span>`:"");
+  if(st==="live"&&!currentScore(m))return '<span class="chip ex">အတည်ပြုရန်</span>';
+  return ST_LAB[st];
 }
 function liveMinute(m){const k=newsAt(m);if(k==null)return "";const mi=Math.floor((Date.now()-k)/60000);return mi<=45?mi+"'":mi<=60?"HT":Math.min(90,mi-15)+"'"}
 function dayOff(n){const d=new Date(today()+"T12:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
