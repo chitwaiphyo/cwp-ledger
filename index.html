@@ -576,7 +576,7 @@ section.view svg{max-width:100%;height:auto}
         <div class="small muted">မြန်မာအချိန်ဖြင့် မနေ့၊ ဒီနေ့၊ မနက်ဖြန် ပွဲများ။ FT ထည့်ပါက ချိတ်ထားသော စောင့်ဆဲစာရင်းများကို တွက်ပါမည်။</div>
         <div class="row"><button id="feedOnce">ယခု သွင်းရန်</button><label class="chk"><input id="feedAuto" type="checkbox"> ဒီစက်မှာ App ဖွင့်ချိန်နှင့် မိနစ် ၃၀ တိုင်း</label></div>
         <label class="chk"><input id="newsAuto" type="checkbox" checked> Team News · ပွဲမစမီ 60 / 45 / 30 / 15 မိနစ်အလို ESPN စစ်ရန်</label>
-<div class="small muted">App ဖွင့်ကြည့်နေချိန် · အထက်ပါလိဂ် ၅ ခု၏ ရှိပြီးသားပွဲများ · ဒဏ်ရာ၊ ပွဲပယ်နှင့် ရာသီဥတုကို ကိုယ်တိုင်ဖြည့်ပါ။</div>
+<div class="small muted">App ဖွင့်ကြည့်နေချိန် · အထက်ပါလိဂ် ၆ ခု၏ ရှိပြီးသားပွဲများ · ဒဏ်ရာ၊ ပွဲပယ်နှင့် ရာသီဥတုကို ကိုယ်တိုင်ဖြည့်ပါ။</div>
 <div id="newsStatus" class="small" role="status"></div>
 <div id="feedStatus" class="small" role="status"></div>
       </div>
@@ -1190,7 +1190,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.6.0";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.6.1";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2409,7 +2409,7 @@ document.addEventListener("click",async e=>{
 $("#recordDuplicates").onchange=()=>{histPage=1;renderHistory()};
 
 
-const feedSports={"eng.1":"Premier League","esp.1":"La Liga","ger.1":"Bundesliga","ita.1":"Serie A","fra.1":"Ligue 1"};
+const feedSports={"eng.1":"Premier League","eng.2":"Championship","esp.1":"La Liga","ger.1":"Bundesliga","ita.1":"Serie A","fra.1":"Ligue 1"};
 const feedKey="cwp-fixtures-v1";
 function excludedFixtures(){
   try{return JSON.parse(localStorage.getItem("cwp-excluded-fixtures"))||{}}catch{return {}}
@@ -2434,7 +2434,8 @@ try{
     $("#feedFT").checked=saved.results;
   }
 }catch{}
-$("#syncFixtures").onchange=()=>{
+$("#syncFixtures").onchange=e=>{
+  if(e.target.id==="newsAuto")return;
   const cfg=feedConfig();
   if(!cfg.leagues.length||!(cfg.fixtures||cfg.results)){
     $("#feedAuto").checked=false;
@@ -3581,7 +3582,7 @@ function luTeamPrev(m,k,n=3){return S.matches.filter(x=>x.id!==m.id&&x.lu&&x.dat
 const newsFields={xi:"Starting XI",bench:"အရန်",formation:"Formation",injured:"ဒဏ်ရာရ",suspended:"ပွဲပယ်",out:"မပါ",sub:"လဲ"};
 const newsAt=m=>Date.parse(`${m.date}T${m.time}+06:30`);
 const newsTime=t=>feedTime(t).slice(0,16).replace("T"," ")+" MMT";
-const newsCode=m=>Object.keys(feedSports).find(k=>feedSports[k]===m.league);
+const newsCode=m=>/^(England Championship|English League Championship|EFL Championship)$/i.test(m.league)?"eng.2":Object.keys(feedSports).find(k=>feedSports[k]===m.league);
 const newsKey=m=>JSON.stringify([m.date,m.time,m.home,m.away,m.league]);
 const newsLog=m=>Array.isArray(m.news)?m.news.filter(x=>x.key===newsKey(m)):[];
 const newsXI=x=>(x?.xi||[]).map(v=>v.trim().toLowerCase()).sort();
@@ -3706,7 +3707,7 @@ function newsPanel(m){
   return `<details class="panel md-sec" ${beforeKickoff(m)||lu?"open":""}><summary><b>👥 လူစာရင်း · Team News</b> <span class="chip ${newsReady(lu)?"win":"push"}">${count("h")}/11 · ${count("a")}/11</span></summary>
   <div style="display:grid;gap:10px;margin-top:10px;overflow-wrap:anywhere">
   ${lu?.conflict?'<b class="neg">⚠ ESPN နှင့် ကိုယ်တိုင်ဖြည့်ထားသော XI ကွဲနေသည်။ မှတ်တမ်းစစ်ပြီး ပြန်အတည်ပြုပါ။</b>':last?.changed?'<b class="neg">⚠ XI ပြောင်းထားသည်။ ခန့်မှန်းချက် ပြန်စစ်ပါ။</b>':""}
-  <div class="small muted">${last?esc(last.source+" · "+newsTime(last.at)):"မစစ်ရသေး"} · ${newsCode(m)?"ESPN · 60 / 45 / 30 / 15 min":"ဒီလိဂ်အတွက် ကိုယ်တိုင်ဖြည့်ပါ"}</div>
+  <div class="small muted">${last?esc(last.source+" · "+newsTime(last.at)):"မစစ်ရသေး"} · ${newsCode(m)?($("#newsAuto").checked?"ESPN · 60 / 45 / 30 / 15 min":"ESPN · Auto ပိတ်ထားသည် · ကိုယ်တိုင်စစ်နိုင်သည်"):"ဒီလိဂ်အတွက် ကိုယ်တိုင်ဖြည့်ပါ"}</div>
   <div class="row">${beforeKickoff(m)&&newsCode(m)?'<button type="button" data-md="news">↻ ESPN စစ်ရန်</button>':""}<button type="button" data-md="lu">ထည့် / ပြင်</button><button type="button" data-md="brief">Copy for ChatGPT</button></div>
   ${["h","a"].map(k=>`<div><b>${esc(k==="h"?m.home:m.away)}</b> · ${esc(lu?.[k]?.origin||"—")}<div class="small" style="white-space:pre-wrap">${esc(newsText(lu?.[k]))}</div></div>`).join("")}
   <div class="small">ရာသီဥတု · ${esc(lu?.weather||"မသိရသေး")} · ${esc(lu?.source||"")}</div>
