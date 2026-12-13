@@ -489,6 +489,10 @@ section.view svg{max-width:100%;height:auto}
 .recActions{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
 .recActions button{padding:3px 7px;font-size:12px}
 #syncFixtures .chk input{width:auto}
+.lineClock{display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin:8px 0}
+.lineClock input{width:auto;max-width:100%}
+.lineClock button{padding:7px 10px}
+.lineClock span{flex-basis:100%}
 </style>
 
 <header class="top">
@@ -1182,7 +1186,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.4.0";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.4.1";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2018,17 +2022,89 @@ function setLineFields(p,m){const box=$("#"+p+"Box");if(box)box.innerHTML=lineFi
 var MDLD=[];
 function mDlRender(m){const w=$("#mDlWrap");if(!w)return;MDLD=[ywsId(),tzoId()].filter(Boolean);
   w.innerHTML=MDLD.map((did,i)=>`<div class="small" style="margin:10px 0 4px"><b>🏪 ${esc(dealerName(did))} ကြေး</b></div><div class="nobtts">${lineFieldsHtml("mD"+i,{home:m&&m.home,away:m&&m.away,line:m?dLine(m,did):""})}</div>`).join("")}
+
+function lineClock(prefix){
+  return `<div class="lineClock" data-clock="${esc(prefix)}">
+    <label>ကြေးကြည့်ချိန် (မြန်မာ)<input id="${esc(prefix)}Observed" type="datetime-local"></label>
+    <button type="button" class="ghost small" data-hour="12">နေ့လယ် 12:00</button>
+    <button type="button" class="ghost small" data-hour="18">ညနေ 6:00</button>
+    <button type="button" class="ghost small" data-hour="">ယခု</button>
+    <span class="small muted">အလွတ်ထားရင် သိမ်းချိန်ကို သုံးမယ်။</span>
+  </div>`;
+}
+function observation(prefix){
+  const el=document.getElementById(prefix+"Observed");
+  if(!el)return {at:Date.now(),manual:false};
+  el.max=feedTime(Date.now()).slice(0,16);
+  if(!el.reportValidity())return null;
+  return el.value?{at:Date.parse(el.value+"+06:30"),manual:true}:{at:Date.now(),manual:false};
+}
+document.addEventListener("click",e=>{
+  const btn=e.target.closest(".lineClock [data-hour]");
+  if(!btn)return;
+  const el=btn.closest(".lineClock").querySelector("input");
+  const day=(el.value||feedTime(Date.now())).slice(0,10);
+  el.value=btn.dataset.hour?day+"T"+btn.dataset.hour+":00":"";
+  el.removeAttribute("max");
+  el.dispatchEvent(new Event("input",{bubbles:true}));
+});
+function lineHistory(m,did){
+  if(!did)return mLines(m);
+  const source=m.dl?.[did];
+  if(source?.lines?.length)return source.lines;
+  return source?.line?[{at:m.createdAt||0,text:source.line}]:[];
+}
+function withObservation(m,did,text,stamp){
+  const history=lineHistory(m,did);
+  const current=did?dLine(m,did):m.line;
+  if(!stamp.manual&&padL(current||"")===padL(text))return null;
+  if(stamp.manual&&history.some(h=>Math.floor(h.at/60000)===Math.floor(stamp.at/60000)&&padL(h.text)===padL(text)))return null;
+  const entry={at:stamp.at,text};
+  if(stamp.manual)entry.recordedAt=Date.now();
+  const lines=[...history,entry].sort((a,b)=>(a.at||0)-(b.at||0));
+  const line=lines.at(-1).text;
+  if(!did)return {...m,lines,line};
+  return {...m,dl:{...m.dl,[did]:{...m.dl?.[did],lines,line}}};
+}
+function lineLog(m){
+  const ids=Object.keys(m.dl||{}).filter(id=>lineHistory(m,id).length);
+  const options=S.dealers.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
+  const history=["",...ids].map(id=>{
+    const rows=lineHistory(m,id);
+    const label=id?dealerName(id):"Internet";
+    return `<div><b>${esc(label)}</b> <span class="small muted">· ${rows.length} ကြိမ်</span>${rows.length?histHtml(rows,"text"):""}</div>`;
+  }).join("");
+  return `<details class="panel md-sec" open><summary><b>ကြေး မှတ်တမ်း / ကြေးအသစ် မှတ်ရန်</b> · မြန်မာအချိန်</summary>
+    <div style="display:grid;gap:12px;margin-top:10px">
+      ${lhHtml(m)}${history}
+      ${m.hg==null?`<label>ကြေးရင်းမြစ်<select id="mdSource"><option value="">Internet · iBet 789</option>${options}</select></label>
+      ${lineClock("md")}
+      <div class="lineup" style="max-width:none"><div id="mdQuoteBox" style="min-width:0;width:100%">${lineFieldsHtml("mdQuote",m)}</div>
+      <button type="button" class="primary" data-md="line">ကြေးအသစ် မှတ်မည်</button></div>`:""}
+    </div></details>`;
+}
+$("#mdBody").addEventListener("change",e=>{
+  if(e.target.id!=="mdSource")return;
+  const m=S.matches.find(x=>x.id===viewMatch);
+  if(m)setLineFields("mdQuote",{...m,line:e.target.value?dLine(m,e.target.value):m.line});
+});
 async function saveMatchLine(m,p){
-  const r=readLineFields(p,m.home,m.away);if(r.err){toast(r.err);return false}
-  if(!r.line){toast("ကြေး တစ်ခုခု ထည့်ပါ");return false}
-  const h=mLines(m).slice();if(h.length&&h[h.length-1].text===r.line){toast("ကြေး မပြောင်းပါ");return false}
-  h.push({at:Date.now(),text:r.line});await put("matches",Object.assign({},m,{line:r.line,lines:h}));toast("ကြေးအသစ် မှတ်ပြီး · အဟောင်းကို မှတ်တမ်းထဲ သိမ်းထားပါတယ်");return true;
+  const stamp=observation(p);
+  if(!stamp)return false;
+  const r=readLineFields(p==="md"?"mdQuote":p,m.home,m.away);
+  if(r.err||!r.line){toast(r.err||"ကြေး တစ်ခုခု ထည့်ပါ");return false}
+  const did=p==="md"?$("#mdSource").value:"";
+  const updated=withObservation(m,did,r.line,stamp);
+  if(!updated){toast("ဒီကြေးကို မှတ်ထားပြီးပါပြီ");return false}
+  await put("matches",updated);
+  toast("ကြေးမှတ်တမ်း သိမ်းပြီးပါပြီ");
+  return true;
 }
 
 /* ---------- line history ---------- */
 const hm=t=>{const d=new Date(t);const p=n=>String(n).padStart(2,"0");return `${p(d.getDate())}/${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`};
 function mLines(m){if(Array.isArray(m.lines)&&m.lines.length)return m.lines;return m.line?[{at:m.createdAt||Date.now(),text:m.line}]:[]}
-function histHtml(list,key){return `<ol class="hist">${list.map((h,i)=>`<li class="${i===list.length-1?"cur":""}"><span class="num small muted">${esc(hm(h.at))}</span> <span class="line-tag">${esc(h[key])}</span>${h.dealer?` <span class="small muted">${esc(h.dealer)}</span>`:""}${i===list.length-1?' <span class="chip win">လက်ရှိ</span>':""}</li>`).join("")}</ol>`}
+function histHtml(list,key){return `<ol class="hist">${list.map((h,i)=>`<li class="${i===list.length-1?"cur":""}"><span class="num small muted">${esc(h.at&&Number.isFinite(+h.at)?feedTime(+h.at).slice(0,16).replace("T"," "):"—")}</span> <span class="line-tag">${esc(h[key])}</span>${h.dealer?` <span class="small muted">${esc(h.dealer)}</span>`:""}${i===list.length-1?' <span class="chip win">လက်ရှိ</span>':""}</li>`).join("")}</ol>`}
 const openHist=new Set();
 function betLabel(b){return `${MKT[b.market]} ${lineLabel(b)} · ${pickLabel(b)}`}
 
@@ -2675,14 +2751,11 @@ function renderMatchDetail(){
     <div class="kpi"><span>ထိုးထားသည်</span><div class="big">${bets.length} <span class="muted" style="font-size:16px">ပွဲ</span></div></div>
     <div class="kpi"><span>စုစုပေါင်း ထိုးကြေး</span><div class="big">${fmt(stake)}</div></div>
     <div class="kpi"><span>အသားတင်</span><div class="big ${cls(net)}">${done.length?fmtS(net):"—"}</div></div>
-    <div class="kpi"><span>ကြေး ပြောင်းခဲ့</span><div class="big">${Math.max(0,lines.length-1)} <span class="muted" style="font-size:16px">ကြိမ်</span></div></div>
+    <div class="kpi"><span>ကြေး ပြောင်းခဲ့</span><div class="big">${Math.max(0,changedLines(lines).length-1)} <span class="muted" style="font-size:16px">ကြိမ်</span></div></div>
   </div>
-  <div class="panel bet-only"><h3>ဒီပွဲမှာ ထိုးထားသည်များ</h3>${bets.length?`<div class="tbl-wrap"><table><thead><tr><th>ဒိုင်</th><th>ထိုးကွက်</th><th>ထိုးကြေး</th><th>ရလဒ်</th><th>အသားတင်</th></tr></thead><tbody>${bets.map(({b,s})=>`<tr><td>${esc(dealerName(b.dealerId))}<br><span class="small muted">ကော် ${b.comm||0}%${b.note?" · "+esc(b.note):""}</span></td><td><span class="line-tag">${esc(lineLabel(b))}</span> <span class="small muted">${MKT[b.market]}</span> ${liveTag(b)}${betTime(b)?` <span class="small muted num">${esc(betTime(b))}</span>`:""}<br>${pickHtml(b)}${(b.lineHist||[]).length>1?`<ol class="hist">${b.lineHist.map((h,i)=>`<li class="${i===b.lineHist.length-1?"cur":""}"><span class="num small muted">${esc(hm(h.at))}</span> ${esc(h.label)} <span class="num small">${esc(h.stake||"")}</span></li>`).join("")}</ol>`:""}</td><td class="num">${b.stakeUnits!=null?+b.stakeUnits+" U<br><span class='small muted'>"+fmt(b.stake)+"</span>":fmt(b.stake)}</td><td>${outcomeChip(b,s)}${b.clearedId?' <span class="chip ex">ရှင်းပြီး</span>':""}</td><td class="num ${s?cls(s.net):""}" data-netcell="${esc(b.id)}">${s?(uOf(b,s.net)!=null?fmtU(uOf(b,s.net)):fmtS(s.net)):"—"}${adjTag(b,s)}${adjBtn(b,s)?"<br>"+adjBtn(b,s):""}</td></tr>`).join("")}</tbody></table></div>`:'<span class="small muted">ဒီပွဲမှာ မထိုးရသေးပါ။ “ဒီပွဲကို ထိုးမည်” နှိပ်ပြီး ထိုးလို့ရပါတယ်။</span>'}</div>
+  <div class="panel bet-only"><h3>ဒီပွဲမှာ ထိုးထားသည်များ</h3>${bets.length?`<div class="tbl-wrap"><table><thead><tr><th>ဒိုင်</th><th>ထိုးကွက်</th><th>ထိုးကြေး</th><th>ရလဒ်</th><th>အသားတင်</th></tr></thead><tbody>${bets.map(({b,s})=>`<tr><td>${esc(dealerName(b.dealerId))}<br><span class="small muted">ကော် ${b.comm||0}%${b.note?" · "+esc(b.note):""}</span></td><td><span class="line-tag">${esc(lineLabel(b))}</span> <span class="small muted">${MKT[b.market]}</span> ${liveTag(b)}${betTime(b)?` <span class="small muted num">${esc(betTime(b))}</span>`:""}<br>${pickHtml(b)}${(b.lineHist||[]).length>1?`<ol class="hist">${b.lineHist.map((h,i)=>`<li class="${i===b.lineHist.length-1?"cur":""}"><span class="num small muted">${esc(h.at&&Number.isFinite(+h.at)?feedTime(+h.at).slice(0,16).replace("T"," "):"—")}</span> ${esc(h.label)} <span class="num small">${esc(h.stake||"")}</span></li>`).join("")}</ol>`:""}</td><td class="num">${b.stakeUnits!=null?+b.stakeUnits+" U<br><span class='small muted'>"+fmt(b.stake)+"</span>":fmt(b.stake)}</td><td>${outcomeChip(b,s)}${b.clearedId?' <span class="chip ex">ရှင်းပြီး</span>':""}</td><td class="num ${s?cls(s.net):""}" data-netcell="${esc(b.id)}">${s?(uOf(b,s.net)!=null?fmtU(uOf(b,s.net)):fmtS(s.net)):"—"}${adjTag(b,s)}${adjBtn(b,s)?"<br>"+adjBtn(b,s):""}</td></tr>`).join("")}</tbody></table></div>`:'<span class="small muted">ဒီပွဲမှာ မထိုးရသေးပါ။ “ဒီပွဲကို ထိုးမည်” နှိပ်ပြီး ထိုးလို့ရပါတယ်။</span>'}</div>
 `:""}
-  <details class="panel md-sec" open><summary><b>ကြေး မှတ်တမ်း / ကြေးအသစ် မှတ်ရန်</b> <span class="small muted">(${Math.max(0,lines.length-1)} ကြိမ် ပြောင်း)</span></summary><div style="display:grid;gap:8px;margin-top:8px">
-      ${lhHtml(m)}<div class="small muted" style="margin-top:6px">🌐 Internet ကြေး ပြောင်းပုံ</div>${lines.length?histHtml(lines,"text"):'<span class="small muted">ကြေး မမှတ်ရသေးပါ</span>'}${(()=>{const y=ywsId();const L=y&&m.dl&&m.dl[y]&&m.dl[y].lines;return L&&L.length?`<div class="small muted" style="margin-top:6px">🏠 ${esc(dealerName(y))} ကြေး ပြောင်းပုံ</div>${histHtml(L,"text")}`:""})()}
-      ${m.hg==null?`<div class="lineup" style="max-width:none">${lineFieldsHtml("md",m)}<button type="button" class="primary" data-md="line">ကြေးအသစ် မှတ်မည်</button></div>`:""}
-    </div></details>
+  ${lineLog(m)}
   ${(()=>{try{return fairPanel(m,recs)}catch(e){return ""}})()}
   ${luPanel(m)}
   <div class="md-teams-grid">${teamPanel(m.home,recs,"h:"+m.id,m.league)}${teamPanel(m.away,recs,"a:"+m.id,m.league)}</div>
@@ -3757,8 +3830,11 @@ function lhDiff(a,b,m){const x=lhLv(a,m),y=lhLv(b,m);const o=[];
   if(x.b!=null&&y.b!=null&&Math.abs(y.b-x.b)>=1){const d=y.b-x.b;o.push(`<span class="${d>0?"":""}">ဘော်ဒီ ${esc(d>0?m.home:m.away)} ဘက် ${Math.abs(Math.round(d))} ပြား တက်</span>`)}
   if(x.g!=null&&y.g!=null&&Math.abs(y.g-x.g)>=1){const d=y.g-x.g;o.push(`ဂိုး ${d>0?"↑":"↓"}${Math.abs(Math.round(d))}`)}
   return o.join(" · ")}
+function changedLines(lines){
+  return lines.filter((row,i)=>i===0||padL(row.text)!==padL(lines[i-1].text));
+}
 function lhHtml(m){const yw=ywsId();const out=[];
-  const one=(lab,arr)=>{if(!arr.length)return;const f=padL(arr[0].text),c=padL(arr[arr.length-1].text);
+  const one=(lab,arr)=>{arr=changedLines(arr);if(!arr.length)return;const f=padL(arr[0].text),c=padL(arr[arr.length-1].text);
     out.push(`<span class="lh-i"><b>${lab}</b> ${arr.length>1&&f!==c?`စ <span class="line-tag plain">${esc(f)}</span> → ယခု <span class="line-tag">${esc(c)}</span> <span class="small lh-d">(${lhDiff(f,c,m)||"ပြောင်း"} · ${arr.length-1} ကြိမ်)</span>`:`<span class="line-tag">${esc(c)}</span>${arr.length>1?' <span class="small muted">(မပြောင်း)</span>':""}`}</span>`)};
   const net=realLines(m,mLines(m));const ys=yw&&m.dl&&m.dl[yw]?realLines(m,m.dl[yw].lines&&m.dl[yw].lines.length?m.dl[yw].lines:[{text:m.dl[yw].line}]):[];
   const sameNet=ys.length&&net.length&&net.every((x,i)=>ys[i]&&ys[i].text===x.text)&&net.length===ys.length;
@@ -4121,15 +4197,24 @@ function vbCur(m,src){const t=src||$("#vbTarget").value;return t==="net"?(m.line
 function vbMake(m,x){let g=x.g;const cur=vbCur(m,vbTgt(x));const pl=parseLine(cur,m.home,m.away);if(!g&&pl.goal)g=fmtML(pl.goal.ball,pl.goal.price);
   const o={giver:x.side,body:x.b,goal:g};if(vbTgt(x)==="net"&&pl.btts){o.by=pl.btts.yes||"";o.bn=pl.btts.no||""}return composeLine(m.home,m.away,o)}
 function vbRender(){const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class="small muted">ကြေး မတွေ့ပါ — ဥပမာ "Racing vs Sociedad" နောက်တစ်ကြောင်း "Sociedad -80/3-90"</p>';return}
+  const observed=$("#vbObserved")?.value||"";
   const Y=ywsId();const opts=vbCands().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(m=>`<option value="${esc(m.id)}">${esc(ddmm(m.date))} ${esc(m.time||"")} ${esc(m.home)} – ${esc(m.away)}</option>`).join("");
-  el.innerHTML=`<table class="mini hedge" style="width:100%"><thead><tr><th>Viber စာ</th><th>ပွဲ</th><th>ကြေး</th><th></th></tr></thead><tbody>${VB.map((x,i)=>{
+  el.innerHTML=`${lineClock("vb")}<table class="mini hedge" style="width:100%"><thead><tr><th>Viber စာ</th><th>ပွဲ</th><th>ကြေး</th><th></th></tr></thead><tbody>${VB.map((x,i)=>{
     let m=x.m;const nm=!m&&x.nw?vbNewM(x):null;if(nm)x.side=x.forceSide||(x.giver?vbGiverSide(nm,x.giver):"home");const mm=m||nm;
     const line=mm&&x.ok?vbMake(mm,x):"";const cur=m&&vbCur(m,vbTgt(x));const T=vbTgt(x);
     const fx=vbFix(m,x);
     return `<tr><td class="small"><span class="chip ${T==="net"?"":"ex"}">${T==="net"?"Internet":T==="tzo"?"TZO":"Yar"}</span> ${esc(x.raw)}</td><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,x.side||mGiver(m))}</b>${fx?`<br><span class="chip warn">🕒 ပြင်မည်: ${fx.date?esc(ddmm(fx.date))+" ":""}${fx.time?esc(m.time||"?")+" → "+esc(fx.time):""}${fx.league?" · "+esc(fx.league):""}</span>`:""}`:nm?`<span class="chip win">➕ ပွဲသစ်</span>${x.guess?' <span class="chip warn" title="Yar စာမှာ ရက်စွဲ/League မပါလို့ ခန့်မှန်းထားတာ — မှားရင် ပွဲစဉ်မှာ ပြင်ပါ">ရက်·အချိန်·League ခန့်မှန်း</span>':""} ${esc(ddmm(nm.date))} ${esc(nm.time)} ${nm.league?`<span class="small muted">${esc(nm.league)}</span> `:""}<b>${vsH(nm.home,nm.away,x.side)}</b>`:'<span class="chip loss">${x.lgOff?"ပြိုင်ပွဲ ဖြုတ်ထား ("+esc(x.league||"League မသိ")+")":"ပွဲ မတွေ့"}</span>'}<br><select data-vbm="${i}" style="width:auto;max-width:100%;padding:3px 6px;margin-top:3px"><option value="">— ပွဲ ရွေးရန် —</option>${opts}</select></td>
       <td>${line?`<span class="line-tag">${esc(padL(line))}</span>${cur?`<br><span class="small muted">ယခု: ${esc(padL(cur))}${padL(cur)===padL(line)?" (တူ)":""}</span>`:""}`:(x.b==null||x.b===""||x.g==null?'<span class="chip loss">ကြေး ပုံစံ မှား</span>':"")}</td>
-      <td><input type="checkbox" data-vbon="${i}" ${x.ok&&(padL(cur)!==padL(line)||fx)?"checked":""} ${x.ok?"":"disabled"}></td></tr>`}).join("")}</tbody></table>
+      <td><input type="checkbox" data-vbon="${i}" ${x.ok&&(observed||padL(cur)!==padL(line)||fx)?"checked":""} ${x.ok?"":"disabled"}></td></tr>`}).join("")}</tbody></table>
     <div class="row" style="margin-top:8px"><button type="button" class="primary" id="vbApply">✓ ရွေးထားတာ ထည့်မည်</button><span class="small muted">${VB.filter(x=>x.ok).length}/${VB.length} ကြောင်း · Yar ${VB.filter(x=>vbTgt(x)==="yws").length} · Internet ${VB.filter(x=>vbTgt(x)==="net").length}${VB.some(x=>x.nw&&!x.m)?` · ➕ ပွဲသစ် ${VB.filter(x=>x.nw&&!x.m).length}`:""}</span></div>`;
+  $("#vbObserved").value=observed;
+  $("#vbObserved").oninput=()=>{
+    VB.forEach((x,i)=>{
+      const cb=el.querySelector(`[data-vbon="${i}"]`);
+      if(!cb||!x.ok||!x.m||vbFix(x.m,x))return;
+      if(padL(vbCur(x.m,vbTgt(x)))===padL(vbMake(x.m,x)))cb.checked=!!$("#vbObserved").value;
+    });
+  };
   VB.forEach((x,i)=>{const s=el.querySelector(`[data-vbm="${i}"]`);if(s&&x.m)s.value=x.m.id})}
 const RS_LINE=/^\s*(?:\d{1,2}[.)]\s*)?(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s+)?(?:\d{1,2}[:.]\d{2}\s+)?(?:\[[^\]]*\]\s*)?[^|\/\d][^|\/]*?\s+(?:vs\.?|v|VS|Vs)\s+[^|\/]+?\s+\d{1,2}\s*[-:–]\s*\d{1,2}\s*(?:\([^)]*\)|FT|AET|pens?)?\s*$/i;
 function vbLooksRes(t){const L=String(t||"").split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^results?$/i.test(x)&&!/^```/.test(x));if(!L.length||L.some(x=>x.replace(/^\s*(?:NET|YWS)?\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s+/i,"").includes("/")))return false;return L.filter(x=>RS_LINE.test(x)).length>=Math.max(1,Math.ceil(L.length*0.6))}
@@ -4345,7 +4430,7 @@ $("#rsCopy").addEventListener("click",async()=>{const now=Date.now();
 $("#vbClear").addEventListener("click",()=>{$("#vbText").value="";VB=[];$("#vbPrev").innerHTML=""});
 $("#vbPrev").addEventListener("change",e=>{const sd=e.target.closest("[data-btd]");if(sd&&isBet()){const i=+sd.dataset.btd;const x=VB[i];const t=x.raw.split("|");t[0]="@"+sd.value+" ";VB[i]=btParse(t.join("|"))[0]||x;btRender();return}
   const s=e.target.closest("[data-vbm]");if(!s)return;const x=VB[+s.dataset.vbm];if(isBet()){const raw=x.raw;const m=S.matches.find(z=>z.id===s.value);if(m){const t=raw.split("|");t[1]=` ${m.time||""} ${m.home} vs ${m.away} `;VB[+s.dataset.vbm]=btParse(t.join("|"))[0]||x;}btRender();return}if(isRes()){x.m=S.matches.find(m=>m.id===s.value)||null;x.ok=!!x.m;rsRender();return}x.m=S.matches.find(m=>m.id===s.value)||null;x.side=x.m?(x.forceSide||(x.giver?vbGiverSide(x.m,x.giver):"home")):null;x.ok=!!x.m&&x.b!=null&&x.b!==""&&x.g!=null;vbRender()});
-$("#vbPrev").addEventListener("click",async e=>{if(e.target.closest("#rsMiss")){const L=rsMissList().filter(m=>!S.bets.some(b=>b.matchId===m.id));for(const m of L)await put("matches",Object.assign({},m,{noRes:true}));toast(`${L.length} ပွဲ "ရလဒ်မရ" မှတ်ပြီး`);rsRender();return}if(!e.target.closest("#vbApply"))return;if(isPred())return pdApply();if(isBet())return btApply();if(isRes())return rsApply();const Y=ywsId();let n=0,nNew=0,nFix=0;
+$("#vbPrev").addEventListener("click",async e=>{if(e.target.closest("#rsMiss")){const L=rsMissList().filter(m=>!S.bets.some(b=>b.matchId===m.id));for(const m of L)await put("matches",Object.assign({},m,{noRes:true}));toast(`${L.length} ပွဲ "ရလဒ်မရ" မှတ်ပြီး`);rsRender();return}if(!e.target.closest("#vbApply"))return;if(isPred())return pdApply();if(isBet())return btApply();if(isRes())return rsApply();const stamp=observation("vb");if(!stamp)return;const Y=ywsId();let n=0,nNew=0,nFix=0;
   for(const [i,x] of VB.entries()){const cb=$("#vbPrev").querySelector(`[data-vbon="${i}"]`);if(!cb||!cb.checked||!x.ok)continue;
     let m=x.m?S.matches.find(z=>z.id===x.m.id):null;
     if(!m&&x.nw){m=S.matches.find(z=>z.date===x.date&&normTeam(z.home)===normTeam(x.home)&&normTeam(z.away)===normTeam(x.away));
@@ -4353,10 +4438,14 @@ $("#vbPrev").addEventListener("click",async e=>{if(e.target.closest("#rsMiss")){
     if(!m)continue;m=S.matches.find(z=>z.id===m.id)||m;
     const fx=vbFix(m,x);if(fx){m=Object.assign({},m,fx);await put("matches",m);nFix++}
     const line=vbMake(m,x);
-    if(vbTgt(x)==="net"){if(padL(m.line||"")===padL(line))continue;await put("matches",Object.assign({},m,{line,lines:[...mLines(m),{at:Date.now(),text:line}]}));n++;continue}
-    const DY=vbTgt(x)==="tzo"?(tzoId()||await ensureTzo()):Y;if(!DY)break;
-    const cur=m.dl&&m.dl[DY]||{line:"",lines:[]};if(padL(cur.line||"")===padL(line))continue;
-    const dl=Object.assign({},m.dl||{});dl[DY]={line,lines:[...(cur.lines||[]),{at:Date.now(),text:line}]};await put("matches",Object.assign({},m,{dl}));n++}
+    const target=vbTgt(x);
+    const did=target==="net"?"":target==="tzo"?(tzoId()||await ensureTzo()):Y;
+    if(target!=="net"&&!did)break;
+    const updated=withObservation(m,did,line,stamp);
+    if(!updated)continue;
+    await put("matches",updated);
+    n++;
+  }
   toast(`${nNew?`ပွဲသစ် ${nNew} ပွဲ · `:""}${nFix?`အချိန်ပြင် ${nFix} ပွဲ · `:""}ကြေး ${n} ပွဲ ထည့်ပြီး`);if(n||nNew||nFix)return vbDone(`ကြေး ${n} ပွဲ${nNew?` · ပွဲသစ် ${nNew}`:""}`);VB=vbParse($("#vbText").value);vbRender()});
 async function netSaveRow(tr){
   const m=S.matches.find(x=>x.id===tr.dataset.id);if(!m)return;
