@@ -515,6 +515,15 @@ section.view svg{max-width:100%;height:auto}
 @media(max-width:500px){#matchList .result-live:not(:empty){flex-wrap:wrap;max-width:96px;gap:2px}}
 button.chat-copy:enabled{background:#087747;color:white;border-color:#066c41;font-weight:700}
 button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;opacity:.55;cursor:not-allowed}
+#vbBox .box-body{grid-template-columns:minmax(0,1fr)}
+#vbPrev{min-width:0;overflow-x:auto;scroll-margin-top:clamp(96px,20vh,160px)}
+#vbPrev:focus{outline:2px solid #168457;outline-offset:2px}
+#vbPrev>strong{display:block;padding:8px}
+@media(max-width:700px){
+ #vbPrev .hedge:has([data-report]) tr{grid-template-columns:minmax(0,1fr)}
+ #vbPrev .hedge:has([data-report]),#vbPrev .hedge:has([data-report]) tbody{display:block}
+ #vbPrev [data-report]{max-width:100%}
+}
 </style>
 
 <header class="top">
@@ -636,7 +645,7 @@ button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;
     <div class="box-body" style="display:grid;gap:10px">
       <textarea id="vbText" rows="6" placeholder="Yar Win Soe ဆီက Viber စာကို ဒီမှာ Paste ချပါ&#10;ဥပမာ:&#10;9:45&#10;Racing vs Sociedad&#10;Sociedad -80/3-90&#10;Bilbao vs Espanyol Bilbao 1-30/3+20&#10;Change A Villa 1+50/3+40 Spur 1-10/3-20&#10;Hull vs Brighton 1(-32)A 3(50)u"></textarea>
       <div class="row"><select id="vbTarget" style="width:auto"><option value="yws">Yar Win Soe ကြေး</option><option value="net">Internet ကြေး</option><option value="tzo">Thin Zar Oo ကြေး</option><option value="res">⚽ ပွဲပြီး ရလဒ်</option><option value="bet">🎯 ထိုးစာရင်း</option><option value="pred">🔮 ChatGPT ခန့်မှန်း</option></select><select id="vbDealer" style="width:auto" hidden title="ဒိုင်နာမည် မပါတဲ့ ထိုးစာ (ဥပမာ Racing 30000) အတွက် ဒိုင်"></select><button type="button" class="primary" id="vbCheck">စစ်မည်</button><button type="button" class="ghost" id="vbClear">ရှင်းမည်</button><label class="chk small" title="ကြေး/ရလဒ် မထည့်မိခဲ့တဲ့ ရက်ဟောင်းပွဲတွေပါ ရှာမယ်"><input type="checkbox" id="vbOld"> ရက် ၃၀ အတွင်း ပွဲဟောင်းပါ</label><button type="button" class="ghost" id="rsClean" title="ChatGPT ရလဒ်မပေးတဲ့ ပွဲတွေကို ရလဒ်မလို လို့ မှတ်/ဖျက်">🧹 ရလဒ်မရ ပွဲ</button><button type="button" class="ghost" id="rsCopy" title="ရလဒ် မထည့်ရသေးတဲ့ ကန်ပြီးပွဲတွေကို ChatGPT အတွက် Copy ကူး">📤 ရလဒ်လိုတဲ့ပွဲ Copy</button><span class="small muted">ပွဲနာမည် ကိုက်တာကို စစ်ပြီးမှ ထည့်ပါမယ်</span></div>
-      <div id="vbPrev"></div>
+      <div id="vbPrev" tabindex="-1" role="region" aria-label="စစ်ဆေးချက်" aria-live="polite"></div>
     </div></details>
     <details class="box" data-fold="pd" id="pdBox"><summary class="box-h"><span>🔮 ChatGPT ခန့်မှန်း မှတ်တမ်း · App တွက်ချက် နှိုင်းယှဉ်</span><span class="box-arrow" aria-hidden="true"></span></summary><div class="box-body" id="pdBody"></div></details>
     <div class="row small" id="mvLineTg" style="gap:6px;align-items:center;margin:0 0 8px;flex-wrap:wrap"><details class="colpick" style="position:relative"><summary class="tg" style="list-style:none;cursor:pointer">👁 Column ပေါ်/ဖျောက်</summary><div id="mvCols" class="chk-grid">
@@ -1233,7 +1242,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.8.6";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.8.7";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -4754,7 +4763,7 @@ function vbRender(){const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class=
   VB.forEach((x,i)=>{const s=el.querySelector(`[data-vbm="${i}"]`);if(s&&x.m)s.value=x.m.id})}
 const RS_LINE=/^\s*(?:\d{1,2}[.)]\s*)?(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s+)?(?:\d{1,2}[:.]\d{2}\s+)?(?:\[[^\]]*\]\s*)?[^|\/\d][^|\/]*?\s+(?:vs\.?|v|VS|Vs)\s+[^|\/]+?\s+\d{1,2}\s*[-:–]\s*\d{1,2}\s*(?:\([^)]*\)|FT|AET|pens?)?\s*$/i;
 function vbLooksRes(t){const L=String(t||"").split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^results?$/i.test(x)&&!/^```/.test(x));if(!L.length||L.some(x=>x.replace(/^\s*(?:NET|YWS)?\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s+/i,"").includes("/")))return false;return L.filter(x=>RS_LINE.test(x)).length>=Math.max(1,Math.ceil(L.length*0.6))}
-function vbAutoTarget(){const ta=$("#vbText");if(/^\s*`*\s*REC\s*\|/im.test(ta.value)||predictionReports(ta.value).length){const sel=$("#vbTarget");if(sel.value!=="pred"){sel.value="pred";try{localStorage.setItem("kyay-vbtgt","pred")}catch(e){}btDealerFill&&btDealerFill();toast("ChatGPT ခန့်မှန်းစာလို့ သိလို့ 🔮 ChatGPT ခန့်မှန်း ကို ရွေးပေးလိုက်ပါတယ်")}return}{const sel=$("#vbTarget");if(sel.value!=="bet"&&vbLooksRes(ta.value)&&sel.value!=="res"){sel.value="res";try{localStorage.setItem("kyay-vbtgt","res")}catch(e){}btDealerFill&&btDealerFill();toast("ရလဒ်စာလို့ သိလို့ ⚽ ပွဲပြီး ရလဒ် ကို ရွေးပေးလိုက်ပါတယ်");return}}const ls=ta.value.split(/\r?\n/);let y=0,n=0;
+function vbAutoTarget(){const ta=$("#vbText");if(/^\s*`*\s*REC\s*\|/im.test(ta.value)||predictionReports(ta.value).length||(/\bvs\.?\s/i.test(ta.value)&&/\bMMT\b/i.test(ta.value)&&/\bMarket\b/i.test(ta.value))){const sel=$("#vbTarget");if(sel.value!=="pred"){sel.value="pred";try{localStorage.setItem("kyay-vbtgt","pred")}catch(e){}btDealerFill&&btDealerFill();toast("ChatGPT ခန့်မှန်းစာလို့ သိလို့ 🔮 ChatGPT ခန့်မှန်း ကို ရွေးပေးလိုက်ပါတယ်")}return}{const sel=$("#vbTarget");if(sel.value!=="bet"&&vbLooksRes(ta.value)&&sel.value!=="res"){sel.value="res";try{localStorage.setItem("kyay-vbtgt","res")}catch(e){}btDealerFill&&btDealerFill();toast("ရလဒ်စာလို့ သိလို့ ⚽ ပွဲပြီး ရလဒ် ကို ရွေးပေးလိုက်ပါတယ်");return}}const ls=ta.value.split(/\r?\n/);let y=0,n=0;
   const out=ls.map(l=>{const r=l.match(/^\s*(NET|Internet|108sode|iBet|YWS|Yar(?:\s*Win\s*Soe)?)\s*[:|\-]?\s+(?=\d{1,2}[:.]\d{2}|\D)/i);if(!r)return l;
     if(/^(yws|yar)/i.test(r[1]))y++;else n++;return l.slice(r[0].length)});
   if(!y&&!n&&/close\s*time/i.test(ta.value)){const sel=$("#vbTarget");if(sel.value==="net"){sel.value="yws";try{localStorage.setItem("kyay-vbtgt","yws")}catch(e){}}return}
@@ -5208,8 +5217,10 @@ function newsBlocked(m){
 }
 let reviewedText="";
 function predictionReports(text){
-  const lines=String(text).split(/\r?\n/),reports=[];
-  const clean=s=>s.replace(/[*`]/g,"").trim();
+  const lines=String(text).replace(/[\u200b\ufeff]/g,"").replace(/｜/g,"|")
+    .replace(/[ \t]+(?=\**\d{1,2}\/\d{1,2}\/\d{4}\s*[|·]\s*\d{1,2}:\d{2}\s*MMT)/gi,"\n")
+    .split(/\r?\n/),reports=[];
+  const clean=s=>s.replace(/[*`]/g,"").trim().replace(/^>\s*/,"");
   for(let i=0;i<lines.length;i++){
     const pair=clean(lines[i]).replace(/^#+\s*|^🏟️?\s*/g,"").match(/^([^|]+?)\s+vs\.?\s+([^|]+)$/i);
     if(!pair)continue;
@@ -5464,10 +5475,40 @@ $("#trDo").addEventListener("click",e=>{const b=e.currentTarget;arm(b,async()=>{
   {const mt=histMeta();if(mt&&mt.id){const al=Object.assign({},mt.alias||{});al[normTeam(o)]=normTeam(n);await put("history",Object.assign({},mt,{alias:al}))}}
   toast(`"${o}" → "${n}" ပြင်ပြီး · ပွဲ ${km} · ထိုး ${kb} · History ${kh}`);$("#trFrom").value="";$("#trTo").value="";trInfo();b.disabled=false})});
 
-$("#vbCheck").addEventListener("click",()=>{vbAutoTarget();btDealerFill();if(isPred()){VB=pdParse($("#vbText").value);pdRender();return}if(isBet()){VB=btParse($("#vbText").value);btRender();return}if(isRes()){VB=rsParse($("#vbText").value);rsRender();return}VB=vbParse($("#vbText").value);vbRender()});
+function checkPaste(auto){
+  const preview=$("#vbPrev"),text=$("#vbText").value;
+  preview.replaceChildren();
+  VB=[];
+  if(!text.trim()){
+    if(!auto)return;
+    preview.textContent="စစ်မည့်စာကို အရင် ကူးထည့်ပါ။";
+  }else try{
+    if(auto)vbAutoTarget();
+    btDealerFill();
+    if(isPred()){VB=pdParse(text);pdRender()}
+    else if(isBet()){VB=btParse(text);btRender()}
+    else if(isRes()){VB=rsParse(text);rsRender()}
+    else{VB=vbParse($("#vbText").value);vbRender()}
+    if(isPred()&&VB.length){
+      const info=document.createElement("strong");
+      info.className=VB.some(x=>x.ok)?"pos":"neg";
+      info.textContent=`ChatGPT · ${VB.length} ပွဲ ဖတ်ပြီး · ${VB.filter(x=>x.ok).length} ပွဲ သိမ်းနိုင်သည်`;
+      preview.prepend(info);
+    }
+  }catch(error){
+    console.error("Paste preview failed",error);
+    VB=[];
+    preview.textContent="စာဖတ်မရပါ။ စာအမျိုးအစားနဲ့ ပွဲအမည်၊ ရက်စွဲ၊ ပွဲချိန်ကို စစ်ပြီး ပြန်စမ်းပါ။ ("+error.name+")";
+  }
+  if(auto){
+    preview.focus({preventScroll:true});
+    preview.scrollIntoView({block:"start",behavior:"instant"});
+  }
+}
+$("#vbCheck").addEventListener("click",()=>checkPaste(true));
 $("#vbOld").addEventListener("change",()=>$("#vbTarget").dispatchEvent(new Event("change")));
 $("#vbDealer").addEventListener("change",()=>{try{localStorage.setItem("kyay-vbdealer",$("#vbDealer").value)}catch(e){}if(isBet()&&$("#vbText").value.trim()){VB=btParse($("#vbText").value);btRender()}});
-$("#vbTarget").addEventListener("change",()=>{btDealerFill();try{localStorage.setItem("kyay-vbtgt",$("#vbTarget").value)}catch(e){}$("#vbPrev").innerHTML="";if(!$("#vbText").value.trim()){VB=[];return}if(isBet()){VB=btParse($("#vbText").value);btRender()}else if(isRes()){VB=rsParse($("#vbText").value);rsRender()}else if(isPred()){VB=pdParse($("#vbText").value);pdRender()}else{VB=vbParse($("#vbText").value);vbRender()}});
+$("#vbTarget").addEventListener("change",()=>{try{localStorage.setItem("kyay-vbtgt",$("#vbTarget").value)}catch(e){}btDealerFill();checkPaste(false)});
 
 /* ---- ရလဒ်မရ ပွဲ ရှင်း ---- */
 let RC=[];
