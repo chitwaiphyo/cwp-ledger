@@ -493,6 +493,19 @@ section.view svg{max-width:100%;height:auto}
 .lineClock input{width:auto;max-width:100%}
 .lineClock button{padding:7px 10px}
 .lineClock span{flex-basis:100%}
+.xi-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:14px;min-width:0}
+.xi-card{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:5px}
+.xi-pitch{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-around;gap:14px;margin:5px 0;padding:16px 4px;color:white;border-radius:12px;background:repeating-linear-gradient(#ffffff08 0 10%,transparent 10% 20%),linear-gradient(145deg,#136449,#084335);box-shadow:inset 0 0 0 1px #074436}
+.xi-lines{position:absolute;inset:7px;z-index:-1;border:1px solid #ffffff47;background:radial-gradient(circle at center,transparent 34px,#ffffff47 35px,transparent 36px),linear-gradient(transparent calc(50% - .5px),#ffffff47 50%,transparent calc(50% + .5px))}
+.xi-lines:before,.xi-lines:after{content:"";position:absolute;left:27%;width:46%;height:13%;border:1px solid #ffffff47}
+.xi-lines:before{top:0;border-top:0}.xi-lines:after{bottom:0;border-bottom:0}
+.xi-rank{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:2px}
+.xi-player{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;line-height:1.24;font-size:12px;font-weight:600;text-shadow:0 1px 3px #001c16;min-width:0}
+.xi-player>span:last-child{max-width:min(100%,125px);white-space:normal;overflow-wrap:anywhere;text-wrap:balance;letter-spacing:-.25px}
+.xi-number{display:grid;place-items:center;border:2px solid #fffc;border-radius:50%;min-width:30px;height:30px;padding:0 3px;background:#bce7ff;color:#093856;font:bold 13px system-ui;text-shadow:none;box-shadow:0 2px 5px #002b2880}
+.xi-away .xi-number{background:#ffe0d9;color:#772513}
+.xi-rank:has(.xi-player:nth-child(4)) .xi-player{font-family:Arial,sans-serif}
+.xi-rank:last-child .xi-number{background:#ffe08b;color:#533500}
 </style>
 
 <header class="top">
@@ -1204,7 +1217,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.7.0";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.7.1";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3633,7 +3646,7 @@ function newsParse(m,j,id){
       seen.add(key);
     }
     const names=start=>(r?.roster||[]).filter(p=>p.starter===start).map(p=>p.athlete?.displayName).filter(Boolean);
-    data[side[0]]={xi:names(true),bench:names(false),formation:r?.formation||""};
+    data[side[0]]={xi:names(true),bench:names(false),formation:r?.formation||"",shape:espnRows(r)};
   }
   return data;
 }
@@ -3666,6 +3679,8 @@ function newsMerge(m,incoming){
         else lu[side].bench=[];
       }
     }
+    if(fresh.shape&&shapeRows({...lu[side],shape:fresh.shape})&&!lu[side].manualShape)lu[side].shape=fresh.shape;
+    else if(!shapeRows(lu[side])||(!prior.manualShape&&newsFull(fresh)&&!fresh.shape))delete lu[side].shape;
   }
   lu.incomplete=["h","a"].some(k=>lu[k].origin==="ESPN"&&!lu[k].manualXI&&!newsFull(incoming[k]));
   return lu;
@@ -3674,7 +3689,7 @@ function newsOnline(){return feedReady&&FS&&db&&!offline&&!Q.length&&!restoring&
 async function newsCommit(m,lu,source,slot,raw){
   if(!newsOnline()||m.news!=null&&!Array.isArray(m.news))throw Error();
   lu.fixture=newsKey(m);
-  const changed=newsChanged(m.lu,lu)||!!lu.conflict||["h","a"].some(k=>m.lu?.[k]?.formation&&m.lu[k].formation!==lu[k].formation);
+  const changed=newsChanged(m.lu,lu)||!!lu.conflict||["h","a"].some(k=>shapeRows(m.lu?.[k])&&shapeRows(lu[k])&&JSON.stringify(m.lu[k].shape.map(rowNames))!==JSON.stringify(lu[k].shape.map(rowNames)))||["h","a"].some(k=>m.lu?.[k]?.formation&&m.lu[k].formation!==lu[k].formation);
   const item={key:newsKey(m),at:Date.now(),slot,source,changed,lu,raw,quote:pdFmt([m])};
   const news=[...(m.news||[]),item].slice(-24);
   const ref=FS.collection("matches").doc(m.id);
@@ -3722,6 +3737,61 @@ setInterval(newsAuto,5000);
 document.addEventListener("visibilitychange",newsAuto);
 
 
+
+// ESPN's roster order and formationPlace numbers are not pitch coordinates.
+// Accept only complete role patterns, in keeper-to-forward, left-to-right order.
+const rolePatterns=[
+ "G/LB CD-L CD-R RB/LM RM/AM-L AM AM-R/F",
+ "G/LB CD-L CD-R RB/DM-L DM-R/AM-L AM AM-R/F",
+ "G/LB CD-L CD-R RB/LM CM RM/LF F RF",
+ "G/LB CD-L CD-R RB/CM-L CM CM-R/LF F RF",
+ "G/LB CD-L CD-R RB/LM CM-L CM-R RM/CF-L CF-R",
+ "G/LB CD-L CD-R RB/DM/LM CM-L CM-R RM/F",
+ "G/LB CD-L CD-R RB/DM/CM-L CM-R/AM/CF-L CF-R",
+ "G/LB CD-L CD-R RB/LM CM-L CM-R RM/AM/F",
+ "G/CD-L CD CD-R/LM CM-L CM-R RM/CF-L CF-R/F",
+ "G/CD-L CD CD-R/LM CM-L CM-R RM/AM/CF-L CF-R",
+ "G/CD-L CD CD-R/LM CM-L CM-R RM/LF F RF",
+ "G/CD-L CD CD-R/LM CM-L CM CM-R RM/CF-L CF-R",
+ "G/LB CD-L CD CD-R RB/CM-L CM CM-R/CF-L CF-R",
+ "G/LB CD-L CD CD-R RB/LM CM-L CM-R RM/F",
+ "G/LB CD-L CD CD-R RB/LM CM RM/CF-L CF-R"
+].map(v=>v.split("/").map(row=>row.split(" ")));
+function validShape(rows,formation){
+  return rows?.length>=3&&rows[0].length===1&&rows.flat().length===11&&rows.slice(1).map(row=>row.length).join("-")===String(formation||"").replace(/\s+/g,"");
+}
+function espnRows(r){
+  const starters=(r?.roster||[]).filter(p=>p.starter===true);
+  const roles=new Map(starters.map(p=>[p.position?.abbreviation,p]));
+  if(starters.length!==11||roles.size!==11)return null;
+  const pattern=rolePatterns.find(rows=>validShape(rows,r.formation)&&rows.flat().every(role=>roles.has(role)));
+  return pattern?pattern.map(row=>row.map(role=>{
+    const p=roles.get(role);
+    return {name:p.athlete.displayName,no:p.jersey||"",role};
+  })):null;
+}
+function shapeRows(x){
+  const rows=x?.shape;
+  if(!newsFull(x)||!Array.isArray(rows)||!rows.every(r=>Array.isArray(r)&&r.every(p=>p?.name))||!validShape(rows,x.formation))return null;
+  const names=rows.flat().map(p=>p.name).sort();
+  return JSON.stringify(names)===JSON.stringify([...x.xi].sort())?rows:null;
+}
+const rowNames=row=>row.map(p=>p.name).join(", ");
+function shapeSummary(x){
+  const rows=shapeRows(x);
+  return rows?rows.map((row,i)=>`<div><b>${i?i===1?"DEF":i===rows.length-1?"FWD":"MID":"GK"}</b> · ${esc(rowNames(row))}</div>`).join(""):esc(x?.xi?.join(", ")||"—");
+}
+function pitchCard(team,x,side){
+  const rows=shapeRows(x);
+  const board=rows?`<div class="xi-pitch" aria-label="${esc(team)}">
+    <div class="xi-lines" aria-hidden="true"></div>
+    ${rows.map((row,i)=>`<div class="xi-rank" style="--count:${row.length}">${row.map(p=>`<div class="xi-player"><span class="xi-number">${esc(String(p.no||p.role||(i===0?"GK":"•")))}</span><span>${esc(p.name)}</span></div>`).join("")}</div>`).reverse().join("")}
+  </div>`:`<div class="small muted">${x?.xi?.length?"နေရာမသေချာသေးပါ။ ထည့် / ပြင် မှာ အတန်းလိုက် ဖြည့်နိုင်ပါတယ်။":"ပွဲထွက်စာရင်း မရသေးပါ။"}</div><div class="small">${esc(x?.xi?.join("၊ ")||"")}</div>`;
+  const details=Object.entries(newsFields).filter(([k])=>k!=="xi"&&k!=="formation").map(([k,label])=>`<div class="small"><b>${label}</b> · ${esc(x?.[k]?.join("၊ ")||"မသိရသေး")}</div>`).join("");
+  return `<section class="xi-card ${side==="a"?"xi-away":""}"><div><b>${esc(team)}</b> · <strong>${esc(x?.formation||"Formation ?")}</strong></div><div class="small muted">${side==="h"?"အိမ်":"အဝေး"} · ${esc(x?.origin||"—")}${x?.at?" · "+newsTime(x.at):""}</div>${board}${details}</section>`;
+}
+
+
 function newsText(x){
   return Object.entries(newsFields).map(([k,label])=>`${label}: ${Array.isArray(x?.[k])?x[k].join(", ")||"မသိရသေး":x?.[k]||"မသိရသေး"}`).join("\n");
 }
@@ -3741,17 +3811,18 @@ function newsPanel(m){
   ${lu?.conflict?'<b class="neg">⚠ ESPN နှင့် ကိုယ်တိုင်ဖြည့်ထားသော XI ကွဲနေသည်။ မှတ်တမ်းစစ်ပြီး ပြန်အတည်ပြုပါ။</b>':last?.changed?'<b class="neg">⚠ XI / Formation ပြောင်းထားသည်။ ခန့်မှန်းချက် ပြန်စစ်ပါ။</b>':""}
   <div class="small muted">${last?esc(last.source+" · "+newsTime(last.at)):"မစစ်ရသေး"} · ${newsCode(m)?($("#newsAuto").checked?"ESPN · 60 / 45 / 30 / 15 min":"ESPN · Auto ပိတ်ထားသည် · ကိုယ်တိုင်စစ်နိုင်သည်"):"ဒီလိဂ်အတွက် ကိုယ်တိုင်ဖြည့်ပါ"}</div>
   <div class="row">${beforeKickoff(m)&&newsCode(m)?'<button type="button" data-md="news">↻ ESPN စစ်ရန်</button>':""}<button type="button" data-md="lu">ထည့် / ပြင်</button><button type="button" data-md="brief">Copy for ChatGPT</button></div>
-  ${["h","a"].map(k=>`<div><b>${esc(k==="h"?m.home:m.away)}</b> · ${esc(lu?.[k]?.origin||"—")}<div class="small" style="white-space:pre-wrap">${esc(newsText(lu?.[k]))}</div></div>`).join("")}
+  <div class="xi-cards">${pitchCard(m.home,lu?.h,"h")}${pitchCard(m.away,lu?.a,"a")}</div>
   <div class="small">ရာသီဥတု · ${esc(lu?.weather||"မသိရသေး")} · ${esc(lu?.source||"")}</div>
   <details><summary>စစ်ဆေးမှုမှတ်တမ်း (${rows.length})</summary>${rows.map(x=>`<details><summary class="small">${x.changed?"⚠ ":""}${esc(newsTime(x.at))} · ${x.slot?x.slot+" min · ":""}${esc(x.source)}</summary><div class="small" style="white-space:pre-wrap">${esc([x.quote,m.home,newsText((x.raw||x.lu).h),m.away,newsText((x.raw||x.lu).a),x.lu.weather].join("\n"))}</div></details>`).join("")}</details>
   <details><summary>ယခင်ပွဲနှင့် နှိုင်းယှဉ်</summary>${luTeamBlock(m,"h",m.home)}${luTeamBlock(m,"a",m.away)}</details></div></details>`;
 }
 function newsEdit(m){
   const d=$("#newsEditor");
-  d.innerHTML=`<form><h3>👥 Team News</h3><p class="small muted">အမည်များကို ကော်မာနဲ့ ခွဲပါ။ မသိရင် အလွတ်ထားပါ။ အတည်ပြုထားတဲ့ XI ကိုသာ ထည့်ပါ။</p>
+  d.innerHTML=`<form><h3>👥 Team News</h3><p class="small muted">အမည်များကို ကော်မာနဲ့ ခွဲပါ။ မသိရင် အလွတ်ထားပါ။ အတည်ပြုထားတဲ့ XI ကိုသာ ထည့်ပါ။ ကစားကွက်အတွက် ဂိုးသမားမှစပြီး တစ်တန်းစီ စာကြောင်းခွဲပါ။ ဥပမာ 4-2-3-1 ဆို ၁ / ၄ / ၂ / ၃ / ၁ ယောက်စီ ဘယ်မှညာ ဖြည့်ပါ။</p>
     ${["h","a"].map(k=>`<h4>${esc(k==="h"?m.home:m.away)}</h4>${Object.entries(newsFields).map(([f,label])=>{
-      const v=m.lu?.[k]?.[f];
-      return `<label style="display:block;margin:8px 0">${label}<textarea style="width:100%" name="${k+f}" rows="${["xi","bench"].includes(f)?3:1}" maxlength="650">${esc(Array.isArray(v)?v.join(", "):v||"")}</textarea></label>`
+      const shape=f==="xi"&&shapeRows(m.lu?.[k]);
+      const v=shape?shape.map(rowNames).join("\n"):m.lu?.[k]?.[f];
+      return `<label style="display:block;margin:8px 0">${label}<textarea style="width:100%" name="${k+f}" rows="${f==="xi"?7:f==="bench"?3:1}" maxlength="650">${esc(Array.isArray(v)?v.join(", "):v||"")}</textarea></label>`
     }).join("")}`).join("")}
     <label>ရာသီဥတု<input name="weather" maxlength="160" value="${esc(m.lu?.weather||"")}"></label>
     <label>ရင်းမြစ်<input name="source" maxlength="120" required placeholder="Official / Screenshot" value="${esc(m.lu?.source||"")}"></label>
@@ -3768,6 +3839,15 @@ function newsEdit(m){
       for(const field in newsFields)x[field]=field==="formation"?v(k+field):v(k+field).split(/[,၊\n]/).map(s=>s.trim()).filter(Boolean);
       const all=x.xi.concat(x.bench).map(n=>n.toLowerCase());
       if(x.xi.length>11||new Set(all).size!==all.length){error.textContent="XI ၁၁ ယောက်ထက်ပိုခြင်း၊ အမည်ထပ်ခြင်း စစ်ပါ";return}
+      const oldRows=shapeRows(m.lu?.[k]);
+      const rows=v(k+"xi").split(/\n/).filter(t=>t.trim()).map(t=>t.split(/[,၊]/).map(name=>name.trim()).filter(Boolean).map(name=>({name})));
+      if(oldRows&&v(k+"xi")===oldRows.map(rowNames).join("\n")&&x.formation===m.lu[k].formation){
+        x.shape=oldRows;x.xi=m.lu[k].xi;x.manualShape=!!m.lu[k].manualShape;
+      }else if(rows.length>1&&validShape(rows,x.formation)){
+        x.shape=rows;x.manualShape=true;
+      }else if(rows.length>1&&x.xi.length===11&&x.formation&&rows.length!==11){
+        error.textContent="အတန်းအလိုက် လူအရေအတွက်နဲ့ Formation မကိုက်ပါ။ ဂိုးသမားကို ပထမတန်းမှာ ထည့်ပါ။";return
+      }
       const same=!m.lu?.conflict&&!m.lu?.incomplete&&JSON.stringify(x.xi)===JSON.stringify(m.lu?.[k]?.xi);
       x.origin=same&&m.lu[k].origin||lu.source;x.at=same&&m.lu[k].at||lu.manualAt;
       for(const f of ["bench","formation"]){
@@ -4574,7 +4654,7 @@ function compactBrief(games){
   return blocks.join("\n\n────────\n\n")+"\n\nမူလနည်းစနစ်အတိုင်း သုံးသပ်ပါ။ နှစ်သင်းလုံး XI အတည်ပြုပြီးမှ တစ်ပွဲတစ်ကြောင်း ပြန်ပေးပါ။ မရွေးတဲ့ဘက်မှာ - ထည့်ပါ။\nREC | DD/MM | Home vs Away | λ H-A | Fair ... | Pick Team, Over | XI CONFIRMED | Source ...";
 }
 function squadStamp(m){
-  return JSON.stringify([newsKey(m),...["h","a"].map(k=>[newsXI(m.lu?.[k]),m.lu?.[k]?.formation||""])]);
+  return JSON.stringify([newsKey(m),...["h","a"].map(k=>[newsXI(m.lu?.[k]),m.lu?.[k]?.formation||"",shapeRows(m.lu?.[k])?.map(rowNames)])]);
 }
 const sentSquads=new Map();
 function rememberSquads(games){
@@ -4764,7 +4844,7 @@ function pdParse(text){const raw=String(text||"").replace(/`/g,"");const lines=r
 function pdRender(){reviewedText=$("#vbText").value;const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class="small muted">REC စာကြောင်း မတွေ့ပါ — ChatGPT ခန့်မှန်း အဖြေ တစ်ခုလုံး (သို့) "REC | ..." စာကြောင်းတွေကို ကူးထည့်ပါ</p>';return}
   el.innerHTML=`<table class="mini hedge" style="width:100%"><thead><tr><th>ပွဲ</th><th>ChatGPT ရွေးချယ်ချက်</th><th>App ထဲ ကြေး (Yar → Internet)</th><th></th></tr></thead><tbody>${VB.map((x,i)=>{const m=x.m;const l=m?pdLines(m):{};
     const bp=x.bs&&m?(x.bs==="home"?m.home:m.away):"",has=m&&m.pred;
-    const verification=has?"ပွဲကြိုမှတ်တမ်း ရှိပြီး":!m?"ရက်နှင့် အသင်းအမည်ကို စစ်ပါ":!beforeKickoff(m)?"ပွဲမစမီသာ သိမ်းနိုင်သည်။ အချိန်စစ်ပါ။":newsBlocked(m)?"Team News မှာ XI နှစ်သင်းလုံး ပြန်စစ်ပါ":x.duplicate?"REC ထပ်နေသည်":x.invalid?"Pick ကို စစ်ပါ":!x.ok?"လူစာရင်း အတည်ပြုရန်လိုသည်":`<div class="small">${esc(x.xi+" "+x.source)}<br>${squadStale(m)?'<strong class="neg">⚠ Copy ကူးပြီးနောက် XI / Formation ပြောင်းထားသည်။ ChatGPT နဲ့ ပြန်စစ်ပါ။</strong><br>':""}${esc(m.home)} · ${esc(m.lu.h.formation||"Formation ?")} · ${esc(m.lu.h.xi.join(", "))}<br>${esc(m.away)} · ${esc(m.lu.a.formation||"Formation ?")} · ${esc(m.lu.a.xi.join(", "))}</div><label class="chk"><input type="checkbox" data-xi="${i}">နှစ်သင်း XI နှင့် Formation ကို တိုက်စစ်ပြီး</label>`;
+    const verification=has?"ပွဲကြိုမှတ်တမ်း ရှိပြီး":!m?"ရက်နှင့် အသင်းအမည်ကို စစ်ပါ":!beforeKickoff(m)?"ပွဲမစမီသာ သိမ်းနိုင်သည်။ အချိန်စစ်ပါ။":newsBlocked(m)?"Team News မှာ XI နှစ်သင်းလုံး ပြန်စစ်ပါ":x.duplicate?"REC ထပ်နေသည်":x.invalid?"Pick ကို စစ်ပါ":!x.ok?"လူစာရင်း အတည်ပြုရန်လိုသည်":`<div class="small">${esc(x.xi+" "+x.source)}<br>${squadStale(m)?'<strong class="neg">⚠ Copy ကူးပြီးနောက် XI / Formation ပြောင်းထားသည်။ ChatGPT နဲ့ ပြန်စစ်ပါ။</strong><br>':""}${esc(m.home)} · ${esc(m.lu.h.formation||"Formation ?")} · ${shapeSummary(m.lu.h)}<br>${esc(m.away)} · ${esc(m.lu.a.formation||"Formation ?")} · ${shapeSummary(m.lu.a)}</div><label class="chk"><input type="checkbox" data-xi="${i}">နှစ်သင်း XI နှင့် Formation ကို တိုက်စစ်ပြီး</label>`;
     return `<tr><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,mGiver(m))}</b>`:`<span class="chip loss">ပွဲ မတွေ့</span><br><span class="small">${esc(x.h)} vs ${esc(x.a)}</span>`}${x.txt?'<br><span class="chip">📝 အသေးစိတ်ပါ</span>':""}<br>${verification}</td>
       <td class="small">${x.lh!=null?`λ ${x.lh}-${x.la}<br>`:""}${x.fair?`ပေါက်သင့် ${esc(x.fair)}<br>`:""}${bp?`ဘော်ဒီ <b>${esc(bp)}</b> ${x.vb!=null?x.vb+"%":""} ${pdVerd(x.vb)}<br>`:""}${x.gs?`ဂိုး <b>${x.gs==="over"?"ပေါ်":"အောက်"}</b> ${x.vg!=null?x.vg+"%":""} ${pdVerd(x.vg)}`:""}${!bp&&!x.gs?"No Bet":""}</td>
       <td class="small">${l.body?`${l.body.src} ${esc(l.body.giver==="away"?m.away:m.home)} ${fmtML(l.body.ball,l.body.price)}`:"ဘော်ဒီ —"}<br>${l.goal?`${l.goal.src} ဂိုး ${fmtML(l.goal.ball,l.goal.price)}`:"ဂိုး —"}</td>
