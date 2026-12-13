@@ -1262,7 +1262,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.6";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.7";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2927,7 +2927,7 @@ function analysisInfo(txt){
     if(/^(confidence|final decision|official rec)$/i.test(cells[0])&&cells[1])fields[cells[0].toLowerCase()]=cells[1];
   }
   const body=plain.split(/^[ \t]*(?:#+[ \t]*)?(?:\d+\.\s*)?Analysis Conclusion[ \t]*:?[ \t]*$/im)[1];
-  const conclusion=body?.trim().split(/\n(?:\s*\n|#+\s|REC\s*\||REPORT STATUS:)/i)[0].replace(/\s+/g," ");
+  const conclusion=body?.trim().split(/\n[ \t]*(?:#+\s|REC\s*\||REPORT STATUS:|---+[ \t]*(?:\n|$))/i)[0].trim();
   return {confidence:fields.confidence,decision:fields["final decision"],approval:fields["official rec"],conclusion};
 }
 function matchSummary(m,c){
@@ -2946,7 +2946,7 @@ function matchSummary(m,c){
     const same=pick&&ai;
     return `<tr><th scope="row">${body?"ဘော်ဒီ":"ဂိုးပေါင်း"}</th>
       <td><b>${signal?esc(label(pick)):"—"}</b></td>
-      <td><b>${p?esc(p.originalPicks?(p.originalPicks[body?"bs":"gs"]||"မဖော်ပြထားပါ"):label(ai)):"—"}</b>${p?.provisional&&ai?" (ယာယီ)":""}</td>
+      <td><b>${p?esc(p.originalPicks?(p.originalPicks[body?"bs":"gs"]||"မဖော်ပြထားပါ"):label(ai)):"—"}</b></td>
       <td>${same?`<span class="chip ${pick===ai?"win":"loss"}">${pick===ai?"တူ":"ကွဲ"}</span>`:"—"}</td></tr>
       <tr><td colspan="4" class="small">${signal?`<b>${strength} · ${Math.round(Math.abs(diff))} ပြားကွာ</b> · `:""}ပေါက်သင့် ${esc(expected)} · ${esc(actual)}</td></tr>`;
   };
@@ -2954,8 +2954,8 @@ function matchSummary(m,c){
     <table class="pick-compare"><thead><tr><th>ကြေး</th><th>Database</th><th>ChatGPT</th><th>နှိုင်းယှဉ်</th></tr></thead>
     <tbody>${row(true)}${row(false)}</tbody></table>
     <div class="small muted">Database · လက်ရှိကြေး · ပြိုင်ဘက်တူ ${c?.rows.length||0} သင်း · ၂၀ ပြားအောက် ကွာလျှင် ဘက်မရွေးပါ။</div>
-    ${p?`<div class="small"><b>ChatGPT</b> · ${esc(reportLabel(p))} ${confidence?"Confidence · "+esc(confidence):""} ${decision?" · "+esc(decision):""}</div>
-    ${conclusion?`<div class="small">${esc(conclusion.slice(0,320))}</div>`:""}`:"<div>ChatGPT ခန့်မှန်းချက် မထည့်ရသေးပါ</div>"}
+    ${p?`<div class="small"><b>ChatGPT</b> · ${esc(reportLabel(p))} ${confidence?"Confidence · "+esc(confidence):""} ${decision?" · Final Decision · "+esc(decision):""}</div>
+    ${conclusion?`<div class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(conclusion)}</div>`:""}`:"<div>ChatGPT ခန့်မှန်းချက် မထည့်ရသေးပါ</div>"}
     <h4>အဓိက ကစားသမား ပါဝင်မှု</h4><div class="summary-pair">${keySquad(m,"h",txt)}${keySquad(m,"a",txt)}</div>
     <div class="small muted">ChatGPT ဖော်ပြသူများနှင့် ★ ယခင် XI မှတ်တမ်း ၅ ပွဲအတွင်း အနည်းဆုံး ၃ ပွဲ ပွဲထွက်သူများ။ အရန်ကို ပွဲထွက်ထဲ မတွက်ပါ။</div></section>`;
 }
@@ -5343,10 +5343,11 @@ function reportWindow(m){
   return liveUnsettled(m)&&(beforeKickoff(m)||mStatus(m)==="live");
 }
 function reportLabel(p){
-  return [p.late?"နောက်ကျထည့်":"",p.provisional?"ယာယီ · Official REC မဟုတ်ပါ":"",p.candidate||""].filter(Boolean).join(" · ");
+  const {approval}=analysisInfo(p.txt||"");
+  return [p.late?"နောက်ကျထည့်":"",approval?"Official REC · "+approval:"",p.candidate||""].filter(Boolean).join(" · ");
 }
 async function saveForecast(m,pred){
-  const archive=pred.late||pred.provisional;
+  const archive=pred.late;
   const valid=()=>!m.pred&&reportWindow(m)&&(archive?!m.predReport:true)&&!!pred.late===!beforeKickoff(m);
   if(!valid()||offline||Q.length||restoring||!db||!FS)return false;
   const ref=FS.collection("matches").doc(m.id);
@@ -5496,7 +5497,7 @@ function newsBlocked(m){
 }
 let reviewedText="";
 function predictionReports(text){
-  const lines=String(text).replace(/[\u200b\ufeff]/g,"").replace(/｜/g,"|")
+  const lines=String(text).replace(/\\([#|])/g,"$1").replace(/\\[ \t]*$/gm,"").replace(/[\u200b\ufeff]/g,"").replace(/｜/g,"|")
     .replace(/[ \t]+(?=\**\d{1,2}\/\d{1,2}\/\d{4}\s*[|·]\s*\d{1,2}:\d{2}\s*MMT)/gi,"\n")
     .split(/\r?\n/),reports=[];
   const clean=s=>s.replace(/[*`]/g,"").trim().replace(/^>\s*/,"");
@@ -5528,8 +5529,7 @@ function predictionReports(text){
   for(const [i,x] of reports.entries()){
     x.txt=lines.slice(x.start,reports[i+1]?.start).join("\n").trim();
     x.raw=lines[x.start].trim();
-    const {approval,decision}=analysisInfo(x.txt);
-    x.provisional=/^(?:wait|hold|pending|provisional)\b/i.test(decision||"")||!!approval&&!/^approved$/i.test(approval)||/REPORT STATUS:\s*PROVISIONAL|Official REC\s*\|\s*Not Approved|REC ကို မထုတ်သေး/i.test(x.txt);
+    
     x.candidate=x.txt.match(/Goal Candidate\s*\|\s*([^|\n]+)/i)?.[1].trim()||"";
   }
   return reports;
@@ -5583,7 +5583,6 @@ function reportPicks(x){
     }
     x[key]=first.side==="skip"?null:first.side;
     x.originalPicks[key]=first.value;
-    if(first.rank<3&&x[key])x.provisional=true;
   }
   if(!Object.keys(x.originalPicks).length)x.invalid=true;
 }
@@ -5593,8 +5592,8 @@ function reportChoices(x){
     <div>ဘော်ဒီ · <b>${esc(x.originalPicks.bs||"မဖော်ပြထားပါ")}</b></div>
     <div>ဂိုးပေါင်း · <b>${esc(x.originalPicks.gs||"မဖော်ပြထားပါ")}</b></div>
     ${confidence?`<div>Confidence · ${esc(confidence)}</div>`:""}
-    ${decision?`<b>${esc(decision)}</b>`:""}
-    ${conclusion?`<div>${esc(conclusion.slice(0,320))}</div>`:""}
+    ${decision?`<b>Final Decision · ${esc(decision)}</b>`:""}
+    ${conclusion?`<div>${esc(conclusion)}</div>`:""}
     ${x.invalid?'<span class="neg">ရွေးချယ်ချက် မရှင်းလင်းပါ။ မူရင်းစာကို စစ်ပါ။</span>':""}
     <details><summary>မူရင်းစာ ကြည့်ရန်</summary><div style="white-space:pre-wrap;max-height:260px;overflow:auto;max-width:320px">${esc(x.txt)}</div></details></div>`;
 }
@@ -5622,7 +5621,7 @@ function pdParse(text){const raw=String(text||"").replace(/[`*]/g,"");const line
         auditName(m.home)===auditName(x.h)&&auditName(m.away)===auditName(x.a));
       x.m=candidates.length===1?candidates[0]:null;
       if(x.m){
-        x.ok=!newsBlocked(x.m)&&reportWindow(x.m)&&!x.m.pred&&(!x.xi||["CONFIRMED","OWNER CONFIRMED"].includes(x.xi));
+        x.ok=reportWindow(x.m)&&!x.m.pred;
         if(vbTeamScore(x.h,x.m.away)>vbTeamScore(x.h,x.m.home)){[x.lh,x.la]=[x.la,x.lh]}
         const bs=x.pb?pickSide(x,"bs",x.pb):"skip",gs=x.pg?pickSide(x,"gs",x.pg):"skip";
         x.bs=bs==="skip"?null:bs;x.gs=gs==="skip"?null:gs;
@@ -5642,7 +5641,7 @@ function pdParse(text){const raw=String(text||"").replace(/[`*]/g,"");const line
     const rec=out.find(t=>!t.report&&same(t));
     if(rec){
       if(rec.m&&(rec.m.date!==x.date||rec.m.time!==x.time)){rec.m=null;rec.ok=false}
-      rec.txt=x.txt;rec.provisional=x.provisional;rec.candidate=x.candidate;
+      rec.txt=x.txt;rec.candidate=x.candidate;
       if(Object.keys(x.originalPicks).length){
         for(const key of Object.keys(x.originalPicks)){
           if(x.invalid||x[key]!==rec[key]){rec.invalid=true;rec.ok=false}
@@ -5652,20 +5651,23 @@ function pdParse(text){const raw=String(text||"").replace(/[`*]/g,"");const line
     }
     const matches=S.matches.filter(m=>m.date===x.date&&m.time===x.time&&auditName(m.home)===auditName(x.h)&&auditName(m.away)===auditName(x.a));
     x.m=matches.length===1?matches[0]:null;
-    x.ok=!x.invalid&&!!x.m&&!x.m.pred&&reportWindow(x.m)&&(!newsBlocked(x.m)||x.provisional);
+    x.ok=!x.invalid&&!!x.m&&!x.m.pred&&reportWindow(x.m);
     x.xi=x.source="";
     out.push(x);
   }
   for(const x of out)if(x.m){
     x.late=!beforeKickoff(x.m);
-    if((x.late||x.provisional)&&x.m.predReport)x.ok=false;
+    if(hasForecast(x.m,x))x.ok=false;
   }
   for(const x of out)if(x.m&&out.some(y=>y!==x&&y.m?.id===x.m.id)){x.ok=false;x.duplicate=true}
   return out}
+function hasForecast(m,x){
+  return !!(m.pred||m.predReport&&(x.late||x.txt&&m.predReport.txt===x.txt));
+}
 function pdRender(){reviewedText=$("#vbText").value;const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class="small muted">ပွဲအမည်၊ ရက်စွဲ၊ အချိန်ပါတဲ့ ChatGPT အဖြေ သို့မဟုတ် REC | ... စာကြောင်း ကူးထည့်ပါ</p>';return}
   el.innerHTML=`<table class="mini hedge" style="width:100%"><thead><tr><th>ပွဲ</th><th>ChatGPT ရွေးချယ်ချက်</th><th>App ထဲ ကြေး (Yar → Internet)</th><th></th></tr></thead><tbody>${VB.map((x,i)=>{const m=x.m;const l=m?pdLines(m):{};
-    const has=m&&(m.pred||((x.late||x.provisional)&&m.predReport));
-    const verification=has?"မှတ်တမ်း ရှိပြီး":!m?"ရက်၊ ပွဲချိန်နှင့် အသင်းအမည်ကို စစ်ပါ":!reportWindow(m)?"ပွဲပြီး သို့မဟုတ် ပွဲချိန် မကိုက်ပါ":newsBlocked(m)&&!x.provisional?"Team News မှာ XI နှစ်သင်းလုံး ပြန်စစ်ပါ":x.duplicate?"ပွဲထပ်နေသည်":x.invalid?"မူရင်း Pick ကို စစ်ပါ":!x.ok?"လူစာရင်း အတည်ပြုရန်လိုသည်":x.provisional?`<label class="chk"><input type="checkbox" data-xi="${i}">ပွဲကိုက်ညီပါသည်။ ယာယီမှတ်တမ်းအဖြစ် သိမ်းမည်</label>`:`<div class="small">${esc(x.xi+" "+x.source)}<br>${squadStale(m)?'<strong class="neg">⚠ Copy ကူးပြီးနောက် ပွဲစဉ် သို့မဟုတ် XI ပြောင်းထားသည်။ ChatGPT နဲ့ ပြန်စစ်ပါ။</strong><br>':""}${esc(m.home)} · ${esc(m.lu.h.formation||"Formation ?")} · ${shapeSummary(m.lu.h)}<br>${esc(m.away)} · ${esc(m.lu.a.formation||"Formation ?")} · ${shapeSummary(m.lu.a)}</div><label class="chk"><input type="checkbox" data-xi="${i}">နှစ်သင်းလုံး ပွဲထွက် ၁၁ ယောက်စီ တိုက်စစ်ပြီး</label>`;
+    const has=m&&hasForecast(m,x);
+    const verification=has?"မှတ်တမ်း ရှိပြီး":!m?"ရက်၊ ပွဲချိန်နှင့် အသင်းအမည်ကို စစ်ပါ":!reportWindow(m)?"ပွဲပြီး သို့မဟုတ် ပွဲချိန် မကိုက်ပါ":x.duplicate?"ပွဲထပ်နေသည်":x.invalid?"မူရင်း Pick ကို စစ်ပါ":!x.ok?"ပွဲအချက်အလက် ပြန်စစ်ပါ":newsBlocked(m)?'<span class="small">XI အတည်မပြုရသေးပါ။ ပွဲမှတ်တမ်း သိမ်းနိုင်သည်။</span>':`<div class="small">${esc(x.xi+" "+x.source)}<br>${squadStale(m)?'<strong class="neg">⚠ ပွဲစဉ် သို့မဟုတ် XI ပြောင်းထားသည်။</strong><br>':""}${esc(m.home)} · ${esc(m.lu.h.formation||"Formation ?")} · ${shapeSummary(m.lu.h)}<br>${esc(m.away)} · ${esc(m.lu.a.formation||"Formation ?")} · ${shapeSummary(m.lu.a)}</div><label class="chk"><input type="checkbox" data-xi="${i}">XI တိုက်စစ်ပြီး (ရွေးချယ်နိုင်သည်)</label>`;
     return `<tr><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,mGiver(m))}</b>`:`<span class="chip loss">ပွဲ မတွေ့</span><br><span class="small">${esc(x.h)} vs ${esc(x.a)}</span>`}${x.txt?'<br><span class="chip">📝 အသေးစိတ်ပါ</span>':""}<br><strong>${esc(reportLabel(x))}</strong><br>${verification}</td>
       <td class="small">${x.report?reportChoices(x):`${x.lh!=null?`λ ${x.lh}-${x.la}<br>`:""}${x.fair?`ပေါက်သင့် ${esc(x.fair)}<br>`:""}ဘော်ဒီ · <b>${esc(x.pb||"—")}</b> ${x.bs&&x.vb!=null?x.vb+"% "+pdVerd(x.vb):""}<br>ဂိုးပေါင်း · <b>${esc(x.pg||"—")}</b> ${x.gs&&x.vg!=null?x.vg+"% "+pdVerd(x.vg):""}`}</td>
       <td class="small">${l.body?`${l.body.src} ${esc(l.body.giver==="away"?m.away:m.home)} ${fmtML(l.body.ball,l.body.price)}`:"ဘော်ဒီ —"}<br>${l.goal?`${l.goal.src} ဂိုး ${fmtML(l.goal.ball,l.goal.price)}`:"ဂိုး —"}</td>
@@ -5676,18 +5678,16 @@ async function pdApply(){
   if(reviewedText!==$("#vbText").value){VB=pdParse($("#vbText").value);pdRender();toast("စာပြောင်းထား၍ ထပ်စစ်ပါ");return}
   const checked=VB.filter((x,i)=>x.ok&&$('#vbPrev [data-vbon="'+i+'"]')?.checked);
   if(!checked.length){toast("သိမ်းနိုင်တဲ့ ပွဲကို ရွေးပါ။");return}
-  if(checked.some(x=>!$('#vbPrev [data-xi="'+VB.indexOf(x)+'"]')?.checked)){
-    $("#vbPrev [data-xi]:not(:checked)")?.focus();toast("ရွေးထားသော ပွဲတိုင်းကို အမှန်ခြစ် အတည်ပြုပါ။");return
-  }
   $("#vbApply").disabled=true;
   const saved=new Set();
   let n=0;
   try{for(const x of checked){
     const m=S.matches.find(z=>z.id===x.m.id);
-    if(!m||m.pred||(!x.provisional&&newsBlocked(m))||squadStamp(m)!==squadStamp(x.m)||!reportWindow(m)||JSON.stringify(pdLines(m))!==JSON.stringify(pdLines(x.m)))continue;
+    if(!m||hasForecast(m,x)||squadStamp(m)!==squadStamp(x.m)||!reportWindow(m)||JSON.stringify(pdLines(m))!==JSON.stringify(pdLines(x.m)))continue;
     const l=pdLines(m);
-    const late=!beforeKickoff(m),provisional=!!x.provisional;
-    const pred={t:Date.now(),late,provisional,originalPicks:x.originalPicks||null,candidate:x.candidate||"",xi:x.xi||(provisional?"":"OWNER CONFIRMED"),source:x.source,ownerCheckedXI:!provisional,teamNews:m.lu||null,comparison:late||provisional?null:savedComparison(m,l),lh:x.lh??null,la:x.la??null,fair:x.fair||"",dealer:x.dealer||"",bs:x.bs||null,gs:x.gs||null,vb:x.vb??null,vg:x.vg??null,
+    const late=!beforeKickoff(m);
+    const ownerCheckedXI=!!$('#vbPrev [data-xi="'+VB.indexOf(x)+'"]')?.checked;
+    const pred={t:Date.now(),late,originalPicks:x.originalPicks||null,candidate:x.candidate||"",xi:x.xi||(ownerCheckedXI?"OWNER CONFIRMED":""),source:x.source,ownerCheckedXI,teamNews:m.lu||null,comparison:late?null:savedComparison(m,l),lh:x.lh??null,la:x.la??null,fair:x.fair||"",dealer:x.dealer||"",bs:x.bs||null,gs:x.gs||null,vb:x.vb??null,vg:x.vg??null,
       lb:x.bs&&l.body?{giver:l.body.giver,ball:l.body.ball,price:l.body.price,src:l.body.src}:null,lg:x.gs&&l.goal?{ball:l.goal.ball,price:l.goal.price,src:l.goal.src}:null,
       txt:x.txt||(m.pred&&m.pred.txt)||"",rec:x.report?"":x.raw};
     if(await saveForecast(m,pred)){n++;saved.add(x)}}
@@ -5727,7 +5727,7 @@ function pdStatsRender(){const el=$("#pdBody");if(!el||!$("#pdBox").open)return;
   const V=k=>rows.filter(x=>pdVerd(x.v)===k);
   const A=pdAppRows();const aagg=(R,lab)=>{const w=R.filter(x=>x.r>0).length;return `<tr><td>${lab}</td><td class="num">${R.length}</td><td class="num">${R.length?Math.round(100*w/R.length)+"%":"—"}</td><td class="num">${R.length?(R.reduce((a,x)=>a+x.r,0)/R.length*100).toFixed(0)+"%":"—"}</td></tr>`};
   const notes=S.matches.filter(m=>m.predReport).sort((a,b)=>b.predReport.t-a.predReport.t);
-  const archive=notes.length?`<h4>နောက်ကျထည့် / ယာယီ · ပွဲကြိုမှန်နှုန်းတွင် မပါ</h4>${notes.map(m=>`<p><button type="button" data-open="${esc(m.id)}">${esc(m.home+" vs "+m.away)}</button> ${esc(reportLabel(m.predReport))} · ${newsTime(m.predReport.t)}</p>`).join("")}`:"";
+  const archive=notes.length?`<h4>နောက်ကျထည့် / ယခင်မှတ်တမ်း · ပွဲကြိုမှန်နှုန်းတွင် မပါ</h4>${notes.map(m=>`<p><button type="button" data-open="${esc(m.id)}">${esc(m.home+" vs "+m.away)}</button> ${esc(reportLabel(m.predReport))} · ${newsTime(m.predReport.t)}</p>`).join("")}`:"";
   el.innerHTML=`${archive}${comparisonStats(P)}<p class="small muted">ပွဲရလဒ် ထည့်တာနဲ့ အလိုလို စစ်ပါတယ်။ <b>ပျမ်းမျှ</b> = ပွဲတစ်ပွဲ ၁၀၀ ထိုးရင် ရ/ရှုံးမယ့် ပျမ်းမျှ (ရေ မပါ)။ <b>ကြေးကောင်းတုန်း ရွေးနိုင်</b> = ChatGPT ရွေးချိန်ကြေးက ပွဲမစခင် နောက်ဆုံးကြေးထက် ကောင်းတဲ့ % (CLV)။ ပွဲ ၁၀၀ မပြည့်ခင် ကံ ပါနိုင်ပါတယ်။</p>
   <h4 style="margin:6px 0">🔮 ChatGPT ခန့်မှန်းချက်</h4>
   <div class="tbl-wrap"><table class="mini"><thead><tr><th></th><th>ခန့်မှန်း</th><th>ပွဲပြီး</th><th>မှန်</th><th>ပျမ်းမျှ</th><th>ကြေးကောင်းတုန်း ရွေးနိုင်</th></tr></thead><tbody>
