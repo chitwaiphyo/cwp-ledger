@@ -482,6 +482,7 @@ section.view svg{max-width:100%;height:auto}
 
 #v-stats .big .pos{color:var(--win)}
 #v-stats .big .neg{color:var(--loss)}
+#audit{min-width:0}#audit input[type=checkbox]{width:auto}#audit input[type=file]{width:100%}#audit .row label{max-width:100%}#auditInfo{overflow-wrap:anywhere}
 </style>
 
 <header class="top">
@@ -633,6 +634,25 @@ section.view svg{max-width:100%;height:auto}
 
   <!-- HISTORY -->
   <section class="view" id="v-history" hidden>
+    <details class="panel" id="audit">
+      <summary style="cursor:pointer;font-weight:700">History စစ်ဆေးရန် · ရလဒ်နှင့် နိုင်ငံတကာကြေး</summary>
+      <div style="display:grid;gap:12px;margin-top:12px;min-width:0">
+        <label>ကိုယ့် History ထဲက ပြိုင်ပွဲ<select id="auditLeague"></select></label>
+        <div class="row">
+          <label>OpenFootball ပြိုင်ပွဲ<select id="auditCode">
+            <option value="en.1">Premier League</option><option value="de.1">Bundesliga</option>
+            <option value="es.1">La Liga</option><option value="it.1">Serie A</option><option value="fr.1">Ligue 1</option>
+          </select></label>
+          <label>ရာသီအစနှစ်<input type="number" id="auditYear" min="1990" max="2099" value="2024" style="width:110px"></label>
+          <button id="auditOnline">အွန်လိုင်းရလဒ် စစ်ရန်</button>
+        </div>
+        <label>ရလဒ်နဲ့ ကြေးပါစစ်ဖို့ Football-Data CSV ရွေးပါ<input id="auditCsv" type="file" accept=".csv,text/csv"></label>
+        <div class="small muted"><a href="https://www.football-data.co.uk/data.php" target="_blank" rel="noopener">CSV ရယူရန်</a> · လိဂ်တစ်ခု၊ ရာသီတစ်ခုစီ စစ်ပါ။ နိုင်ငံတကာကြေးကို နှိုင်းယှဉ်ကြည့်ရန်သာ ပြထားပါတယ်။</div>
+        <div id="auditInfo" role="status"></div>
+        <div class="row"><label><input type="checkbox" id="auditAll"> တူတဲ့ပွဲပါ ပြရန်</label><button id="auditApply" disabled>ရွေးထားသော ရလဒ် ပြင်ရန်</button></div>
+        <div class="tbl-wrap" style="max-height:440px" id="auditRows"></div>
+      </div>
+    </details>
     <div class="panel" id="hcBox" style="display:grid;gap:10px;margin-bottom:14px;min-width:0">
       <h3 style="margin:0">⚔️ နှစ်သင်း ယှဉ်ကြည့် — ပေါက်သင့်ကြေး</h3>
       <div class="row" style="gap:6px;align-items:center">
@@ -1135,7 +1155,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.2.0";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.3.0";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1191,6 +1211,7 @@ function dbStart(){
   const got={};
   COLS.forEach(c=>{
     db.collection(c).onSnapshot(snap=>{
+      if(c==="history"){historyRevision++;HC_T=null;if(!auditBusy && auditSource.length)clearAudit()}
       S[c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
       Q.filter(op=>op.col===c).forEach(applyLocal);
       if(!snap.metadata||!snap.metadata.fromCache){got[c]=1;if(COLS.every(k=>got[k])){clearTimeout(timer);offline=false;showStoreNote("");flushQ()}}
@@ -2041,9 +2062,168 @@ function teamKey0(x){const k=normTeam(x);const a=histMeta().alias||{};const k1=a
   let r=k1;const k2=k1.replace(TK_STRIP," ").replace(/\s+/g," ").trim();const c2=a[k2]||k2;
   if(k2&&k2!==k1&&st.has(c2))r=c2;
   TK_MEMO.set(k1,r);return r}
+
+let auditSource=[],auditLabel="",auditDiff=[],auditBusy=false,historyRevision=0;
+function auditLeagues(){
+  const select=$("#auditLeague"),prev=select.value;
+  const leagues=[...new Set(S.history.flatMap(d=>d.rows?.map(r=>r[2])||[]).filter(Boolean))].sort();
+  select.replaceChildren(new Option("ပြိုင်ပွဲရွေးပါ",""),...leagues.map(name=>new Option(name,name)));
+  select.value=leagues.includes(prev)?prev:"";
+  if(prev!==select.value && !auditBusy)clearAudit();
+}
+const auditAliases=new Map([["man united","manchester united"],["man city","manchester city"],["brighton","brighton & hove albion"],["ipswich","ipswich town"],["leicester","leicester city"],["newcastle","newcastle united"],["nott m forest","nottingham forest"],["tottenham","tottenham hotspur"],["west ham","west ham united"],["wolves","wolverhampton wanderers"]]);
+function auditName(name){
+  const key=teamKey(name);
+  return auditAliases.get(key)||key;
+}
+function csvGames(text){
+  const lines=text.trim().split(/\r?\n/);
+  function fields(line){
+    return line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(v=>v.trim().replace(/^"|"$/g,"").replaceAll('""','"'));
+  }
+  const headers=fields(lines.shift());
+  if(!["Date","HomeTeam","AwayTeam","FTHG","FTAG"].every(k=>headers.includes(k)))throw Error("CSV ခေါင်းစဉ် မမှန်ပါ။");
+  const games=[],divisions=new Set();
+  for(const line of lines){
+    if(!line.replaceAll(",","").trim())continue;
+    if(line.length>16000)throw Error("CSV စာကြောင်း အရှည် စစ်ပါ။");
+    const cells=fields(line);
+    const get=k=>cells[headers.indexOf(k)]||"";
+    divisions.add(get("Div"));
+    const parts=get("Date").match(/^(\d\d?)\/(\d\d?)\/(\d{2}|\d{4})$/);
+    if(!parts)throw Error("CSV ရက်စွဲ စစ်ပါ။");
+    const [,day,month,y]=parts,year=y.length===4?y:(+y>80?"19":"20")+y;
+    const date=[year,month.padStart(2,"0"),day.padStart(2,"0")].join("-");
+    const odds=[];
+    for(const [label,keys] of [["1X2",["AvgH","AvgD","AvgA"]],["AH (Home)",["AHh","AvgAHH","AvgAHA"]],["O/U 2.5",["Avg>2.5","Avg<2.5"]]]){
+      const values=keys.map(get);
+      if(values.every(v=>v!==""&&Number.isFinite(+v)))odds.push(label+" "+values.join(" / "));
+    }
+    games.push({date,home:get("HomeTeam"),away:get("AwayTeam"),hg:get("FTHG"),ag:get("FTAG"),odds:odds.join(" · ")});
+  }
+  if(divisions.size!==1)throw Error("လိဂ်တစ်ခုစာ CSV ရွေးပါ။");
+  return games;
+}
+function compareHistory(){
+  const league=$("#auditLeague").value;
+  const key=(date,home,away)=>JSON.stringify([date,auditName(home),auditName(away)]);
+  const local=new Map(),source=new Map();
+  function add(map,k,value){
+    if(!map.has(k))map.set(k,[]);
+    map.get(k).push(value);
+  }
+  for(const doc of S.history)for(const [i,row] of (doc.rows||[]).entries()){
+    if(row[2]===league)add(local,key(row[0],row[3],row[4]),{doc,i,row});
+  }
+  for(const game of auditSource)add(source,key(game.date,game.home,game.away),game);
+  auditDiff=[];
+  const lines=[];
+  let equal=0,unmatched=0;
+  for(const [k,games] of source){
+    const matches=local.get(k)||[];
+    const game=games[0];
+    let status="",control="";
+    if(matches.length!==1||games.length!==1){
+      unmatched+=games.length;
+      status=matches.length===0?"ရှာမတွေ့":"ထပ်နေ";
+    }else{
+      const entry=matches[0],row=entry.row;
+      status=String(row[5]??"–")+" : "+String(row[6]??"–");
+      if([5,6].every(i=>row[i]!=null&&String(row[i]).trim())&&+row[5]===+game.hg&&+row[6]===+game.ag){
+        equal++;
+        if(!$("#auditAll").checked)continue;
+        status+=" ✓";
+      }else{
+        control=`<input type="checkbox" aria-label="ရလဒ်ရွေးရန်" data-fix="${auditDiff.length}">`;
+        auditDiff.push({...entry,game});
+      }
+    }
+    lines.push(`<tr><td>${control} ${esc(game.date)}</td><td>${esc(game.home)} – ${esc(game.away)}</td><td>${esc(status)}</td><td>${+game.hg} : ${+game.ag}</td><td>${esc(game.odds||"—")}</td></tr>`);
+  }
+  $("#auditInfo").textContent=`${auditLabel} · ${league} · ${auditSource.length} ပွဲ · တူ ${equal} · ကွာ ${auditDiff.length} · မတွဲနိုင် ${unmatched}`;
+  $("#auditRows").innerHTML=lines.length?`<table><thead><tr><th>ရက်စွဲ</th><th>အိမ် – အဝေး</th><th>History</th><th>ရင်းမြစ်</th><th>နိုင်ငံတကာကြေး (ပျမ်းမျှ)</th></tr></thead><tbody>${lines.join("")}</tbody></table>`:"";
+  $("#auditApply").disabled=true;
+}
+function clearAudit(){
+  auditSource=[];auditDiff=[];
+  $("#auditRows").textContent="";
+  $("#auditInfo").textContent="";
+  $("#auditApply").disabled=true;
+}
+for(const id of ["#auditLeague","#auditYear","#auditCode"])$(id).oninput=clearAudit;
+$("#auditAll").onchange=()=>{if(auditSource.length)compareHistory()};
+$("#auditRows").onchange=()=>$("#auditApply").disabled=!$("#auditRows input:checked");
+function auditLock(value){
+  auditBusy=value;
+  $$("#audit input,#audit select,#audit button").forEach(el=>el.disabled=value);
+  $("#auditApply").disabled=value||!$("#auditRows input:checked");
+}
+async function readAudit(file){
+  if(auditBusy)return;
+  clearAudit();
+  if(!$("#auditLeague").value){$("#auditInfo").textContent="ကိုယ့် History လိဂ်ကို အရင်ရွေးပါ။";return}
+  auditLock(true);
+  $("#auditInfo").textContent="စစ်ဆေးနေပါတယ်…";
+  try{
+    let games;
+    if(file){
+      if(file.size>5000000)throw Error("CSV 5 MB အောက်သာ ရွေးပါ။");
+      games=csvGames(await file.text());
+      auditLabel=file.name;
+    }else{
+      const year=+$("#auditYear").value;
+      if(!Number.isInteger(year)||year<1990||year>2099)throw Error("ရာသီအစနှစ် စစ်ပါ။");
+      const season=year+"-"+String(year+1).slice(-2);
+      const code=$("#auditCode").value;
+      auditLabel=`OpenFootball ${season} ${code}`;
+      const response=await fetch(`https://raw.githubusercontent.com/openfootball/football.json/master/${season}/${code}.json`,{signal:AbortSignal.timeout(20000)});
+      if(!response.ok)throw Error("ဒီရာသီအတွက် ဒေတာမရပါ။ CSV သုံးနိုင်ပါတယ်။");
+      games=(await response.json()).matches.map(m=>({date:m.date,home:m.team1,away:m.team2,hg:m.score?.ft?.[0],ag:m.score?.ft?.[1]}));
+    }
+    auditSource=games.filter(g=>g.home&&g.away&&/^\d{4}-\d\d-\d\d$/.test(g.date)&&[g.hg,g.ag].every(n=>/^\d{1,2}$/.test(String(n))));
+    if(!auditSource.length)throw Error("ပြီးပွဲ မရှိပါ။");
+    compareHistory();
+  }catch(e){clearAudit();$("#auditInfo").textContent="စစ်မရပါ။ "+e.message}
+  finally{auditLock(false)}
+}
+$("#auditOnline").onclick=()=>readAudit();
+$("#auditCsv").onchange=e=>{
+  const file=e.target.files[0];e.target.value="";
+  if(file)readAudit(file);
+};
+$("#auditApply").onclick=async()=>{
+  const selected=$$("#auditRows input:checked").map(el=>auditDiff[+el.dataset.fix]);
+  if(auditBusy||!selected.length)return;
+  if(!FS||!db||offline||Q.length||restoring){toast("Login နဲ့ Sync စစ်ပါ။");return}
+  if(!confirm(`History မှာ ${selected.length} ပွဲရဲ့ ဂိုးရလဒ်ကို ${auditLabel} အတိုင်း ပြင်မလား။`))return;
+  auditLock(true);
+  try{
+    const ids=[...new Set(selected.map(x=>x.doc.id))];
+    await FS.runTransaction(async tx=>{
+      const refs=ids.map(id=>FS.collection("history").doc(id));
+      const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
+      snapshots.forEach((snap,i)=>{
+        if(!snap.exists||Q.length||offline)throw Error();
+        const data=fbDec(snap);
+        for(const {doc,row,game,i:index} of selected){
+          if(doc.id!==ids[i])continue;
+          const target=data.rows[index];
+          if(JSON.stringify(target)!==JSON.stringify(row))throw Error();
+          target[5]=+game.hg;target[6]=+game.ag;
+        }
+        tx.set(refs[i],fbEnc(data));
+      });
+    });
+    clearAudit();
+    $("#auditInfo").textContent=selected.length+" ပွဲ ပြင်ပြီးပါပြီ။";
+  }catch(e){clearAudit();$("#auditInfo").textContent="ပြင်ဆင်မှု မအောင်မြင်ပါ။ Sync ပြီးမှ ပြန်စစ်ပါ။"}
+  finally{auditLock(false)}
+};
+
+
 let HC={key:"",rows:[],teams:{},leagues:[],seasons:[]};
 function H(){
-  const ds=S.history.filter(d=>Array.isArray(d.rows));const key=ds.map(d=>d.id+":"+d.rows.length).join(",")+"|"+Object.keys(histMeta().alias||{}).length;
+  const ds=S.history.filter(d=>Array.isArray(d.rows));const key=historyRevision+"|"+ds.map(d=>d.id+":"+d.rows.length).join(",")+"|"+Object.keys(histMeta().alias||{}).length;
   if(key===HC.key)return HC.rows;
   const out=[],teams={},lg=new Set(),se=new Set();
   ds.forEach(d=>d.rows.forEach(r=>{const o={date:r[0]||"",time:r[1]||"",league:r[2]||"",home:dispTeam(r[3]||""),away:dispTeam(r[4]||""),hg:+r[5],ag:+r[6],giver:r[7]===1?"home":r[7]===2?"away":"",bE:r[8]||"",gE:r[9]||"",bT:r[10]||"",gT:r[11]||"",bS:r[12]||"",gS:r[13]||"",season:r[14]||"",src:"h"};
@@ -2054,7 +2234,7 @@ function H(){
 function histTeams(lg){H();if(lg&&HC.teams[lg])return [...HC.teams[lg]];if(lg)return [];return Object.values(HC.teams).flatMap(s=>[...s])}
 // all finished records: history + own finished matches (deduped)
 let AR_C=null,AR_SIG="";
-function dataSig(){let f=0,hl=0;for(const m of S.matches)if(m.hg!=null&&m.hg!=="")f+=1+(+m.hg||0)*7+(+m.ag||0)*13;for(const h of S.history)hl+=(h.rows&&h.rows.length)||0;return S.history.length+":"+hl+":"+S.matches.length+":"+f+":"+(histMeta().updatedAt||"")+":"+Object.keys(histMeta().alias||{}).length}
+function dataSig(){let f=0,hl=0;for(const m of S.matches)if(m.hg!=null&&m.hg!=="")f+=1+(+m.hg||0)*7+(+m.ag||0)*13;for(const h of S.history)hl+=(h.rows&&h.rows.length)||0;return historyRevision+":"+S.history.length+":"+hl+":"+S.matches.length+":"+f+":"+(histMeta().updatedAt||"")+":"+Object.keys(histMeta().alias||{}).length}
 function allRecs(){const sg=dataSig();if(AR_C&&AR_SIG===sg)return AR_C;AR_SIG=sg;AR_C=allRecs0();return AR_C}
 function allRecs0(){
   const out=H().slice();const seen=new Set(out.map(r=>r.date+"|"+teamKey(r.home)+"|"+teamKey(r.away)));
@@ -2185,6 +2365,7 @@ try{const v=JSON.parse(localStorage.getItem("kyay-hc")||"null");if(v){$("#hcH").
 
 $("#hClear").addEventListener("click",()=>{["#hQ","#hLeague","#hSeason","#hLine","#hGoal"].forEach(x=>$(x).value="");histPage=1;renderHistory()});
 function renderHistory(){
+  auditLeagues();
   try{hcFill()}catch(e){}
   const rows=allRecs();H();
   const ls=$("#hLeague"),sv=$("#hSeason");const lv=ls.value,ssv=sv.value;
@@ -3002,7 +3183,7 @@ function flGoalMethods(m,recs){const A=teamKey(m.home),B=teamKey(m.away);
   const ad=flAttDef(recs,m.date);let lamH=null,lamA=null,adv=null;if(ad.at.has(A)&&ad.at.has(B)){const lh=ad.LH.get(m.league)??ad.LH.get(""),la=ad.LA.get(m.league)??ad.LA.get("");lamH=lh*ad.at.get(A)*ad.df.get(B);lamA=la*ad.at.get(B)*ad.df.get(A);adv=flLamLine(lamH+lamA)}
   return {mkt,adv,lamH,lamA,gA:gr.g.get(A),gB:gr.g.get(B),mu:gr.mu.get(m.league)??gr.base,nA:(gr.n.get(A)||[]).length,nB:(gr.n.get(B)||[]).length,atA:ad.at.get(A),dfA:ad.df.get(A),atB:ad.at.get(B),dfB:ad.df.get(B)}}
 let FLGB={key:"",b:null};
-function flGoalBack(recs){const key=recs.length+"|"+(recs[0]?recs[0].date:"");if(FLGB.key===key)return FLGB.b;
+function flGoalBack(recs){const key=historyRevision+"|"+recs.length+"|"+(recs[0]?recs[0].date:"");if(FLGB.key===key)return FLGB.b;
   const R={mkt:{hi:[],mid:[],lo:[],err:[]},adv:{hi:[],mid:[],lo:[],err:[]},comb:{hi:[],mid:[],lo:[],err:[]},dealer:{err:[]}};
   const list=recs.filter(r=>lvOf(r.goal)!=null&&r.hg!=null).slice(0,200);
   for(const r of list){const gm=flGoalMethods({home:r.home,away:r.away,date:r.date,league:r.league},recs);const cur=lvOf(r.goal);const f=goalF(r);const tot=r.hg+r.ag;
@@ -3017,7 +3198,7 @@ function flBodyFromGoals(eH,eA){const pp=l=>{const P=[];let q=Math.exp(-l);for(l
     for(let i=0;i<=10;i++)for(let j=0;j<=10;j++)ev+=PH[i]*PA[j]*factorOf({market:"body",giver,pick:giver,ball,price},i,j);
     if(Math.abs(ev)<best){best=Math.abs(ev);bv=v}}return bv}
 let FLBT={key:"",b:null};
-function flBack(recs){const key=recs.length+"|"+(recs[0]?recs[0].date:"");if(FLBT.key===key)return FLBT.b;
+function flBack(recs){const key=historyRevision+"|"+recs.length+"|"+(recs[0]?recs[0].date:"");if(FLBT.key===key)return FLBT.b;
   const B={hi:[],mid:[],lo:[]},G={hi:[],mid:[],lo:[]};const list=recs.filter(r=>r.giver&&r.body&&lvOf(r.body)!=null).slice(0,300);
   const byT=new Map();recs.forEach(r=>[teamKey(r.home),teamKey(r.away)].forEach(k=>{if(!byT.has(k))byT.set(k,[]);byT.get(k).push(r)}));
   for(const r of list){const A=teamKey(r.home),Bk=teamKey(r.away);const {R}=flRate(recs,r.date);
@@ -3254,7 +3435,7 @@ const FLQ=new Map(),FLQM=new Map();let FLQR=null,FLQRK="";
 function flqLine(m){const y=ahaDealerDefault();return (y&&dLine(m,y))||m.line||""}
 /* Yar ကြေး ဦးစား · Yar မှာ ဘော်ဒီ/ဂိုး မပါမှ Internet ကြေး */
 function flqPL(m){const y=ahaDealerDefault();const py=parseLine((y&&dLine(m,y))||"",m.home,m.away),pn=parseLine(m.line||"",m.home,m.away);return {body:py.body||pn.body,goal:py.goal||pn.goal}}
-function flQuick(m){const y=ahaDealerDefault();const t=((y&&dLine(m,y))||"")+"§"+(m.line||"");if(t==="§")return null;const rk=HC.key+"|"+S.matches.filter(x=>x.hg!=null).length+"|"+FLN;
+function flQuick(m){const y=ahaDealerDefault();const t=((y&&dLine(m,y))||"")+"§"+(m.line||"");if(t==="§")return null;const rk=historyRevision+"|"+HC.key+"|"+S.matches.filter(x=>x.hg!=null).length+"|"+FLN;
   const k=m.id+"|"+t+"|"+rk+"|"+m.hg+"-"+m.ag;if(FLQ.has(k)){FLQM.set(m.id,FLQ.get(k));return FLQ.get(k)}
   if(FLQRK!==rk){FLQR=allRecs();FLQRK=rk}
   const recs=FLQR.filter(r=>!(r.src==="m"&&r.id===m.id));const pl=flqPL(m);let o=null;
