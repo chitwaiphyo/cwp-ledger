@@ -1225,7 +1225,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.8.0";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.8.1";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2795,9 +2795,9 @@ function renderMatchDetail(){
   </div>
   <div class="panel bet-only"><h3>ဒီပွဲမှာ ထိုးထားသည်များ</h3>${bets.length?`<div class="tbl-wrap"><table><thead><tr><th>ဒိုင်</th><th>ထိုးကွက်</th><th>ထိုးကြေး</th><th>ရလဒ်</th><th>အသားတင်</th></tr></thead><tbody>${bets.map(({b,s})=>`<tr><td>${esc(dealerName(b.dealerId))}<br><span class="small muted">ကော် ${b.comm||0}%${b.note?" · "+esc(b.note):""}</span></td><td><span class="line-tag">${esc(lineLabel(b))}</span> <span class="small muted">${MKT[b.market]}</span> ${liveTag(b)}${betTime(b)?` <span class="small muted num">${esc(betTime(b))}</span>`:""}<br>${pickHtml(b)}${(b.lineHist||[]).length>1?`<ol class="hist">${b.lineHist.map((h,i)=>`<li class="${i===b.lineHist.length-1?"cur":""}"><span class="num small muted">${esc(h.at&&Number.isFinite(+h.at)?feedTime(+h.at).slice(0,16).replace("T"," "):"—")}</span> ${esc(h.label)} <span class="num small">${esc(h.stake||"")}</span></li>`).join("")}</ol>`:""}</td><td class="num">${b.stakeUnits!=null?+b.stakeUnits+" U<br><span class='small muted'>"+fmt(b.stake)+"</span>":fmt(b.stake)}</td><td>${outcomeChip(b,s)}${b.clearedId?' <span class="chip ex">ရှင်းပြီး</span>':""}</td><td class="num ${s?cls(s.net):""}" data-netcell="${esc(b.id)}">${s?(uOf(b,s.net)!=null?fmtU(uOf(b,s.net)):fmtS(s.net)):"—"}${adjTag(b,s)}${adjBtn(b,s)?"<br>"+adjBtn(b,s):""}</td></tr>`).join("")}</tbody></table></div>`:'<span class="small muted">ဒီပွဲမှာ မထိုးရသေးပါ။ “ဒီပွဲကို ထိုးမည်” နှိပ်ပြီး ထိုးလို့ရပါတယ်။</span>'}</div>
 `:""}
+  ${newsPanel(m)}
   ${lineLog(m)}
   ${(()=>{try{return fairPanel(m,recs)}catch(e){return ""}})()}
-  ${newsPanel(m)}
   <div class="md-teams-grid">${teamPanel(m.home,recs,"h:"+m.id,m.league)}${teamPanel(m.away,recs,"a:"+m.id,m.league)}</div>
   <div class="panel"><h3>နှစ်သင်း ယခင်တွေ့ဆုံမှု</h3>${h2h.length?`<div class="tbl-wrap"><table class="mini"><tbody>${h2h.map(r=>`<tr><td class="num">${esc(r.date)}</td><td style="text-align:left"><span class="${r.giver==="home"?"giver":""}">${esc(r.home)}</span> <b class="num">${r.hg}–${r.ag}</b> <span class="${r.giver==="away"?"giver":""}">${esc(r.away)}</span><br><span class="small muted">${esc(r.league)}</span></td><td>${r.body?`<span class="small ${r.giver?"giver":""}">${esc(r.giver==="home"?r.home:r.giver==="away"?r.away:"")}</span><br><span class="line-tag">${esc(r.body)}</span>`:'<span class="muted small">—</span>'}</td><td>${r.goal?`<span class="line-tag">${esc(r.goal)}</span>`:'<span class="muted small">—</span>'}<br><span class="small muted num">ဂိုး ${r.hg+r.ag}</span></td></tr>`).join("")}</tbody></table></div>`:'<span class="small muted">မှတ်တမ်းထဲမှာ ယခင်တွေ့ဆုံမှု မရှိသေးပါ။</span>'}</div>
   <details class="panel md-sec"${m.note?" open":""}><summary><b>မှတ်ချက်</b>${m.note?' <span class="small muted">✎</span>':""}</summary><div style="display:grid;gap:8px;margin-top:8px">
@@ -3882,7 +3882,7 @@ function pitchDisplay(m){
 function newsPanel(m){
   const rows=newsLog(m).slice().reverse(),last=rows[0],lu=m.lu;
   const count=k=>lu?.[k]?.xi?.length||0;
-  return `<details class="panel md-sec" ${beforeKickoff(m)||lu?"open":""}><summary><b>👥 လူစာရင်း · Team News</b> <span class="chip ${!newsBlocked(m)?"win":"push"}">${count("h")}/11 · ${count("a")}/11</span></summary>
+  return `<details class="panel md-sec" ${beforeKickoff(m)||lu?"open":""}><summary><b>👥 Confirm Lineup</b> <span class="chip ${!newsBlocked(m)?"win":"push"}">${count("h")}/11 · ${count("a")}/11</span></summary>
   <div style="display:grid;gap:10px;margin-top:10px;overflow-wrap:anywhere">
   ${!beforeKickoff(m)?'<div class="small muted">သိမ်းထားသော ပွဲထွက်စာရင်း · ကစားကွက် ပြန်စစ်ခြင်းက ပွဲကြိုမှတ်တမ်းကို မပြောင်းပါ။</div>':newsBlocked(m)?'<div class="small neg">XI မပြည့်စုံ သို့မဟုတ် ပြန်စစ်ရန်လိုသည်။ အတည်ပြုပြီးမှ ခန့်မှန်းချက် သိမ်းပါ။</div>':'<div class="small">11/11 · တရားဝင် ပွဲထွက်စာရင်းနှင့် ထပ်တိုက်စစ်ပါ။</div>'}
   ${lu?.conflict?'<b class="neg">⚠ ESPN နှင့် ကိုယ်တိုင်ဖြည့်ထားသော XI ကွဲနေသည်။ မှတ်တမ်းစစ်ပြီး ပြန်အတည်ပြုပါ။</b>':last?.changed?'<b class="neg">⚠ XI / Formation ပြောင်းထားသည်။ ခန့်မှန်းချက် ပြန်စစ်ပါ။</b>':""}
@@ -3961,8 +3961,13 @@ function fairPanel(m,recs){
   const c=fairCalc(m,recs,FLN);const yid=ahaDealerDefault();const yl=yid?dLine(m,yid):"";
   const sel=`<select id="flN" style="width:auto">${[10,20,40].map(v=>`<option value="${v}"${FLN===v?" selected":""}>အသင်းတစ်သင်း နောက်ဆုံး ${v} ပွဲ</option>`).join("")}</select>`;
   const cmp=(yl?flCompare(m,yl,dealerName(yid)+" ကြေး",c):"")+(m.line!==yl?flCompare(m,m.line,"Internet ကြေး",c):"");
-  return `<div class="panel" style="display:grid;gap:10px;min-width:0">
-   <h3 style="margin:0">တွက်ကြေး — ပေါက်သင့်ကြေးနဲ့ လက်ရှိကြေး</h3>
+  const key=JSON.stringify([m.id,m.home,m.away,m.league]);
+  const previous=$(m.id==="_cmp"?"#hcFair .fair-box":"#mdBody .fair-box");
+  const same=previous?.dataset.match===key;
+  const expanded=section=>same&&previous.querySelector(section)?.open?" open":"";
+  return `<details class="panel md-sec fair-box" data-match="${esc(key)}"${same&&previous.open?" open":""}>
+   <summary><b>တွက်ကြေး — ပေါက်သင့်ကြေးနဲ့ လက်ရှိကြေး</b></summary>
+   <div style="display:grid;gap:10px;min-width:0;margin-top:10px">
    <div class="kpis fl-k" style="grid-template-columns:1fr 1fr">
      <div class="kpi"><span>ပေါက်သင့်တဲ့ ဘော်ဒီ</span>${c.fair!=null?(()=>{const t=flLine(c.fair,m);const k=t.lastIndexOf(" ");return k>0?`<div class="small giver">${esc(t.slice(0,k))}</div><div class="big num">${esc(t.slice(k+1))}</div>`:`<div class="big">${esc(t)}</div>`})():`<div class="big">—</div>`}<span class="small muted">${c.fair!=null?`အိမ်/ဝေး ကြေးမပါ: ${esc(flLine(c.neutral,m))}`:"ကြေးမှတ်တမ်း မလုံလောက်"}</span></div>
      <div class="kpi"><span>ပေါက်သင့်တဲ့ ဂိုးပေါင်း</span><div class="big" style="font-size:22px">${c.fairG!=null?esc(flG(c.fairG)):"—"}</div><span class="small muted num">${c.GM&&c.GM.lamH!=null?"ခန့်မှန်းဂိုး "+(c.GM.lamH+c.GM.lamA).toFixed(1):""}</span></div>
@@ -3973,10 +3978,10 @@ function fairPanel(m,recs){
    ${cmp?`<div><div class="small"><b>လက်ရှိကြေးကို ပေါက်သင့်ကြေးနဲ့ ယှဉ်ရင်</b></div>${cmp}</div>`:'<span class="small muted">ကြေး မမှတ်ရသေးလို့ ယှဉ်လို့မရသေးပါ။</span>'}
    ${c.direct?(()=>{const ha=hadv(m.league);return `<div class="fl-row"><div class="small"><b>🔁 နှစ်သင်း ယခင်တွေ့တုန်းက ကြေးနဲ့ ယှဉ်ရင်</b></div>${c.direct.items.map(i=>{const r=i.r;const gv=r.giver==="home"?r.home:r.away;const sameV=teamKey(r.home)===teamKey(m.home);const now=i.val+ha;
       return `<div class="small">${esc(ddmm(r.date))} <b>${tN(r.home,r.giver==="home")}</b>(အိမ်) <b class="num">${r.hg}–${r.ag}</b> ${tN(r.away,r.giver==="away")} · အဲ့တုန်းက <span class="line-tag"><span class="giver">${esc(gv)}</span> ${esc(r.body)}</span> → ${sameV?"ဒီပွဲနဲ့ ကွင်းတူလို့":"ဒီပွဲမှာ ကွင်းပြောင်းလို့ ("+esc(m.home)+" အိမ်)"} <b>${esc(flLine(now,m))}</b> ပေါက်သင့်</div>`}).join("")}</div>`})():""}
-   <details style="min-width:0;max-width:100%;overflow-x:auto"><summary class="small">ဘော်ဒီ တွက်ပုံ ကြည့်ရန် (ကြားခံအသင်းနဲ့ ယှဉ်ချက်)</summary><div class="row" style="margin:6px 0">${sel}</div>
+   <details class="fair-body" style="min-width:0;max-width:100%;overflow-x:auto"${expanded(".fair-body")}><summary class="small">ဘော်ဒီ တွက်ပုံ ကြည့်ရန် (ကြားခံအသင်းနဲ့ ယှဉ်ချက်)</summary><div class="row" style="margin:6px 0">${sel}</div>
    ${c.rows.map(x=>`<div class="fl-row"><div><b>${esc(x.name)}</b> နဲ့ ယှဉ်ရင် → <b>${esc(flRel(x.d,m.home,m.away))}</b></div>${flItem(x.oa.items[0],0,m.home)}${flItem(x.ob.items[0],0,m.away)}</div>`).join("")}
    <div class="small muted">${c.fairC!=null?`ကြားခံတွေ ပေါင်းကြည့်ရင် အိမ်/ဝေး ကြေးမပါ ${esc(flLine(c.fairC-hadv(m.league),m))} (ပွဲနီးတာကို ပိုယုံ)။ ${esc(m.home)} အိမ်ကွင်းကြေး ${hadv(m.league)} ပြား ထည့် → ${esc(flLine(c.fairC,m))}။`:"ကြားခံအသင်း မတွေ့ပါ — အဆင့်နည်းနဲ့ တွက်ထားပါတယ်။"}</div></details>
-   <details style="min-width:0;max-width:100%;overflow-x:auto"><summary class="small">ဂိုးပေါင်း တွက်ပုံ ကြည့်ရန် (နောက်ဆုံး ${FGN} ပွဲ ရဂိုး/ပေးဂိုး)</summary>
+   <details class="fair-goal" style="min-width:0;max-width:100%;overflow-x:auto"${expanded(".fair-goal")}><summary class="small">ဂိုးပေါင်း တွက်ပုံ ကြည့်ရန် (နောက်ဆုံး ${FGN} ပွဲ ရဂိုး/ပေးဂိုး)</summary>
    <div class="row" style="margin:6px 0"><select id="fgN" style="width:auto">${[5,8,10].map(v=>`<option value="${v}"${FGN===v?" selected":""}>နောက်ဆုံး ${v} ပွဲ</option>`).join("")}</select></div>
    <div class="tbl-wrap"><table class="mini"><thead><tr><th></th><th>ရဂိုး</th><th>ပေးဂိုး</th></tr></thead><tbody>
    <tr><td>${esc(m.home)} · ပွဲအားလုံး</td><td class="num">${c.Ao?c.Ao.f.toFixed(1):"—"}</td><td class="num">${c.Ao?c.Ao.a.toFixed(1):"—"}</td></tr>
@@ -3990,7 +3995,7 @@ function fairPanel(m,recs){
    <div class="small muted" style="margin-top:6px">${esc(m.away)} နောက်ဆုံးပွဲများ</div>
    <div class="tbl-wrap"><table class="mini fl-t"><tbody>${flGoalRows(m.away,c.Bo,teamKey(m.away))}</tbody></table></div>
    </details>
-  </div>`}
+  </div></details>`}
 $("#mdBody").addEventListener("change",e=>{if(e.target.id==="fgN"){FGN=+e.target.value||5;try{localStorage.setItem("kyay-fgn",FGN)}catch(_){}renderMatchDetail()}});
 $("#mdBody").addEventListener("change",e=>{if(e.target.id==="flN"){FLN=+e.target.value||20;try{localStorage.setItem("kyay-fln",FLN)}catch(_){}renderMatchDetail()}});
 function modelPanel(m,recs){
