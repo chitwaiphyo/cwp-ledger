@@ -1257,7 +1257,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.1";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.2";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3830,7 +3830,7 @@ function newsParse(m,j,id){
   const data={},seen=new Set();
   for(const side of ["home","away"]){
     const team=c.competitors.find(t=>t.homeAway===side)?.team;
-    if(!team?.displayName||pitchTeam(team.displayName)!==pitchTeam(m[side]))throw Error();
+    if(!team?.displayName||pitchTeam(team.displayName,m.league)!==pitchTeam(m[side],m.league))throw Error();
     const r=j.rosters?.find(t=>t.homeAway===side&&t.team?.id===team.id);
     for(const p of r?.roster||[]){
       if(p.starter!==true&&p.starter!==false)continue;
@@ -3849,7 +3849,7 @@ async function newsRead(m){
   if(!id){
     const date=new Date(newsAt(m)).toISOString().slice(0,10).replaceAll("-","");
     const board=await newsFetch(`${code}/scoreboard?dates=${date}`);
-    const matches=board.events.map(e=>feedGame(e,m.league)).filter(g=>g&&newsAt(g)===newsAt(m)&&["home","away"].every(s=>pitchTeam(g[s])===pitchTeam(m[s])));
+    const matches=board.events.map(e=>feedGame(e,m.league)).filter(g=>g&&newsAt(g)===newsAt(m)&&["home","away"].every(s=>pitchTeam(g[s],m.league)===pitchTeam(m[s],m.league)));
     if(matches.length!==1)throw Error();
     id=matches[0].id.slice(5);
   }
@@ -3999,15 +3999,23 @@ function newsBrief(m){
 const pitchCache=new Map();
 const pitchKey=m=>JSON.stringify([m.id,newsKey(m),m.lu?.h?.xi,m.lu?.a?.xi,m.lu?.h?.formation,m.lu?.a?.formation]);
 const pitchNeeds=x=>x?.xi?.length===11&&x.formation&&!shapeRows(x);
-function pitchTeam(name){
+// Use league-specific names only for live score and lineup matching.
+const pitchAliases=new Map([
+  ["Serie A",new Map([["internazionale","inter milan"],["internazionale milano","inter milan"],["intermilan","inter milan"],["inter milano","inter milan"],["inter","inter milan"],["milan","ac milan"]])],
+  ["La Liga",new Map([["athletic club","athletic bilbao"],["deportivo","deportivo la coruna"],["atletico","atletico madrid"]])],
+  ["Bundesliga",new Map([["mainz","mainz 05"],["1 fsv mainz 05","mainz 05"]])],
+  ["Ligue 1",new Map([["stade rennais","rennes"],["as monaco","monaco"]])],
+  ["Premier League",new Map([["nottm forest","nottingham forest"]])]
+]);
+function pitchTeam(name,league){
   const key=auditName(dispTeam(name));
-  return key==="as roma"?"roma":key;
+  return key==="as roma"?"roma":pitchAliases.get(league)?.get(key)||key;
 }
 function pitchMatches(m,event){
   const teams=event.competitors||event.competitions?.[0]?.competitors||[];
   return Date.parse(event.date)===newsAt(m)&&["home","away"].every(k=>{
     const name=teams.find(t=>t.homeAway===k)?.team?.displayName;
-    return name&&pitchTeam(name)===pitchTeam(m[k]);
+    return name&&pitchTeam(name,m.league)===pitchTeam(m[k],m.league);
   });
 }
 async function pitchRead(m){
@@ -4358,7 +4366,7 @@ async function refreshLive(manual=false){
           if(item){liveCache.set(liveKey(m),item);found++}
           else liveCache.delete(liveKey(m));
         }
-      }catch{failed+=ms.length;ms.forEach(m=>liveCache.delete(liveKey(m)))}
+      }catch{failed+=ms.length} // currentScore expires the previous response after 125 seconds.
     }));
     status.textContent=`${feedTime(Date.now()).slice(11,16)} MMT · ရလဒ်ရ ${found}/${games.length} ပွဲ${failed?" · ချိတ်ဆက်မရ "+failed:""}`;
     livePaint();
