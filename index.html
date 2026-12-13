@@ -1217,7 +1217,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.7.1";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.7.2";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2803,6 +2803,7 @@ $("#mdBody").addEventListener("click",async e=>{
   if(a==="bet"){editing=null;pendingMatch=m.id;location.hash="new"}
   else if(a==="edit")editRecordedMatch(m);
   else if(a==="line"){await saveMatchLine(m,"md")}
+  else if(a==="pitchRetry"){pitchCache.delete(pitchKey(m));$("#matchPitch").innerHTML=pitchDisplay(m)}
   else if(a==="lu")newsEdit(m);
   else if(a==="news")await newsUpdate(m);
   else if(a==="brief"){
@@ -3637,7 +3638,7 @@ function newsParse(m,j,id){
   const data={},seen=new Set();
   for(const side of ["home","away"]){
     const team=c.competitors.find(t=>t.homeAway===side)?.team;
-    if(!team?.displayName||auditName(dispTeam(team.displayName))!==auditName(m[side]))throw Error();
+    if(!team?.displayName||pitchTeam(team.displayName)!==pitchTeam(m[side]))throw Error();
     const r=j.rosters?.find(t=>t.homeAway===side&&t.team?.id===team.id);
     for(const p of r?.roster||[]){
       if(p.starter!==true&&p.starter!==false)continue;
@@ -3656,7 +3657,7 @@ async function newsRead(m){
   if(!id){
     const date=new Date(newsAt(m)).toISOString().slice(0,10).replaceAll("-","");
     const board=await newsFetch(`${code}/scoreboard?dates=${date}`);
-    const matches=board.events.map(e=>feedGame(e,m.league)).filter(g=>g&&newsAt(g)===newsAt(m)&&["home","away"].every(s=>auditName(g[s])===auditName(m[s])));
+    const matches=board.events.map(e=>feedGame(e,m.league)).filter(g=>g&&newsAt(g)===newsAt(m)&&["home","away"].every(s=>pitchTeam(g[s])===pitchTeam(m[s])));
     if(matches.length!==1)throw Error();
     id=matches[0].id.slice(5);
   }
@@ -3802,16 +3803,84 @@ function newsBrief(m){
     ...["h","a"].map(k=>{const x=lu?.[k];return `${k==="h"?m.home:m.away} · ${x?.origin||"—"} ${x?.at?newsTime(x.at):""}\n${newsText(x)}`}),
     `Manual source: ${lu?.source||"—"} ${lu?.manualAt?newsTime(lu.manualAt):""} · Weather: ${lu?.weather||"မသိရသေး"}`].join("\n");
 }
+
+const pitchCache=new Map();
+const pitchKey=m=>JSON.stringify([m.id,newsKey(m),m.lu?.h?.xi,m.lu?.a?.xi,m.lu?.h?.formation,m.lu?.a?.formation]);
+const pitchNeeds=x=>x?.xi?.length===11&&x.formation&&!shapeRows(x);
+function pitchTeam(name){
+  const key=auditName(dispTeam(name));
+  return key==="as roma"?"roma":key;
+}
+function pitchMatches(m,event){
+  const teams=event.competitors||event.competitions?.[0]?.competitors||[];
+  return Date.parse(event.date)===newsAt(m)&&["home","away"].every(k=>{
+    const name=teams.find(t=>t.homeAway===k)?.team?.displayName;
+    return name&&pitchTeam(name)===pitchTeam(m[k]);
+  });
+}
+async function pitchRead(m){
+  const code=newsCode(m);
+  let id=/^espn_(\d+)$/.exec(m.id)?.[1];
+  if(!id){
+    const date=new Date(newsAt(m)).toISOString().slice(0,10).replaceAll("-","");
+    const board=await newsFetch(`${code}/scoreboard?dates=${date}`);
+    const matches=board.events.filter(e=>pitchMatches(m,e));
+    if(matches.length!==1||!/^\d+$/.test(matches[0].id))throw Error();
+    id=String(matches[0].id);
+  }
+  const data=await newsFetch(`${code}/summary?event=${id}`);
+  const c=data.header?.competitions?.[0];
+  if(String(c?.id)!==id||!pitchMatches(m,c))throw Error();
+  const result={};
+  for(const k of ["home","away"]){
+    const side=k[0],x=m.lu[side];
+    if(!pitchNeeds(x))continue;
+    const team=c.competitors.find(t=>t.homeAway===k).team;
+    const roster=data.rosters?.find(t=>t.homeAway===k&&t.team?.id===team.id);
+    const rows=espnRows(roster);
+    if(!rows||!validShape(rows,x.formation))continue;
+    const canonical=s=>s.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+    const saved=new Map(x.xi.map(n=>[canonical(n),n]));
+    if(saved.size!==11||!rows.flat().every(p=>p.name&&saved.has(canonical(p.name))))continue;
+    const shape=rows.map(row=>row.map(p=>({...p,name:saved.get(canonical(p.name))})));
+    if(shapeRows({...x,shape}))result[side]=shape;
+  }
+  return result;
+}
+function pitchDisplay(m){
+  const key=pitchKey(m),lu=m.lu||{};
+  const needs=["h","a"].filter(k=>pitchNeeds(lu[k]));
+  const available=needs.length&&newsCode(m)&&Number.isFinite(newsAt(m));
+  if(available&&!pitchCache.has(key)){
+    pitchCache.set(key,{pending:true});
+    pitchRead(m).then(shapes=>pitchCache.set(key,{shapes}),()=>pitchCache.set(key,{failed:true})).then(()=>{
+      const current=S.matches.find(x=>x.id===viewMatch);
+      const el=$("#matchPitch");
+      if(el&&current&&key===pitchKey(current))el.innerHTML=pitchDisplay(current);
+    });
+  }
+  const entry=pitchCache.get(key);
+  const render=k=>pitchCard(m[k==="h"?"home":"away"],entry?.shapes?.[k]&&pitchNeeds(lu[k])?{...lu[k],shape:entry.shapes[k]}:lu[k],k);
+  let status="";
+  if(available){
+    const count=needs.filter(k=>entry.shapes?.[k]).length;
+    status=entry.pending?"ESPN မှ နေရာများ စစ်နေသည်…":entry.failed?"ESPN မှ နေရာများ မရသေးပါ။":count===needs.length?"ESPN နေရာများနှင့် သိမ်းထားသော XI၊ Formation ကိုက်ညီသည်။":"XI၊ Formation သို့မဟုတ် နေရာအချက်အလက် မကိုက်ညီသည့်အသင်းကို စာရင်းသာပြထားသည်။";
+    if(!entry.pending)status+=' <button class="ghost small" type="button" data-md="pitchRetry">↻ ကစားကွက် ပြန်စစ်ရန်</button>';
+  }
+  return `<div class="small muted">${status}</div><div class="xi-cards">${render("h")}${render("a")}</div>`;
+}
+
+
 function newsPanel(m){
   const rows=newsLog(m).slice().reverse(),last=rows[0],lu=m.lu;
   const count=k=>lu?.[k]?.xi?.length||0;
   return `<details class="panel md-sec" ${beforeKickoff(m)||lu?"open":""}><summary><b>👥 လူစာရင်း · Team News</b> <span class="chip ${!newsBlocked(m)?"win":"push"}">${count("h")}/11 · ${count("a")}/11</span></summary>
   <div style="display:grid;gap:10px;margin-top:10px;overflow-wrap:anywhere">
-  ${newsBlocked(m)?'<div class="small neg">XI မပြည့်စုံ သို့မဟုတ် ပြန်စစ်ရန်လိုသည်။ အတည်ပြုပြီးမှ ခန့်မှန်းချက် သိမ်းပါ။</div>':'<div class="small">11/11 · တရားဝင် ပွဲထွက်စာရင်းနှင့် ထပ်တိုက်စစ်ပါ။</div>'}
+  ${!beforeKickoff(m)?'<div class="small muted">သိမ်းထားသော ပွဲထွက်စာရင်း · ကစားကွက် ပြန်စစ်ခြင်းက ပွဲကြိုမှတ်တမ်းကို မပြောင်းပါ။</div>':newsBlocked(m)?'<div class="small neg">XI မပြည့်စုံ သို့မဟုတ် ပြန်စစ်ရန်လိုသည်။ အတည်ပြုပြီးမှ ခန့်မှန်းချက် သိမ်းပါ။</div>':'<div class="small">11/11 · တရားဝင် ပွဲထွက်စာရင်းနှင့် ထပ်တိုက်စစ်ပါ။</div>'}
   ${lu?.conflict?'<b class="neg">⚠ ESPN နှင့် ကိုယ်တိုင်ဖြည့်ထားသော XI ကွဲနေသည်။ မှတ်တမ်းစစ်ပြီး ပြန်အတည်ပြုပါ။</b>':last?.changed?'<b class="neg">⚠ XI / Formation ပြောင်းထားသည်။ ခန့်မှန်းချက် ပြန်စစ်ပါ။</b>':""}
   <div class="small muted">${last?esc(last.source+" · "+newsTime(last.at)):"မစစ်ရသေး"} · ${newsCode(m)?($("#newsAuto").checked?"ESPN · 60 / 45 / 30 / 15 min":"ESPN · Auto ပိတ်ထားသည် · ကိုယ်တိုင်စစ်နိုင်သည်"):"ဒီလိဂ်အတွက် ကိုယ်တိုင်ဖြည့်ပါ"}</div>
   <div class="row">${beforeKickoff(m)&&newsCode(m)?'<button type="button" data-md="news">↻ ESPN စစ်ရန်</button>':""}<button type="button" data-md="lu">ထည့် / ပြင်</button><button type="button" data-md="brief">Copy for ChatGPT</button></div>
-  <div class="xi-cards">${pitchCard(m.home,lu?.h,"h")}${pitchCard(m.away,lu?.a,"a")}</div>
+  <div id="matchPitch" style="min-width:0">${pitchDisplay(m)}</div>
   <div class="small">ရာသီဥတု · ${esc(lu?.weather||"မသိရသေး")} · ${esc(lu?.source||"")}</div>
   <details><summary>စစ်ဆေးမှုမှတ်တမ်း (${rows.length})</summary>${rows.map(x=>`<details><summary class="small">${x.changed?"⚠ ":""}${esc(newsTime(x.at))} · ${x.slot?x.slot+" min · ":""}${esc(x.source)}</summary><div class="small" style="white-space:pre-wrap">${esc([x.quote,m.home,newsText((x.raw||x.lu).h),m.away,newsText((x.raw||x.lu).a),x.lu.weather].join("\n"))}</div></details>`).join("")}</details>
   <details><summary>ယခင်ပွဲနှင့် နှိုင်းယှဉ်</summary>${luTeamBlock(m,"h",m.home)}${luTeamBlock(m,"a",m.away)}</details></div></details>`;
