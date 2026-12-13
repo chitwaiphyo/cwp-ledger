@@ -1057,7 +1057,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="03/12 12:15";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.1.0";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1153,16 +1153,95 @@ async function fbInit(){
     showStoreNote("");if(fbStarted)return;fbStarted=true;db=fbAdapter(FS);dbStart();renderSyncPanel();
   });
 }
-async function fbImportFull(j){
-  if(!FS||!db){toast("Login အရင်ဝင်ပါ");return}
-  const ops=[];COLS.forEach(c=>{const arr=Array.isArray(j.data[c])?j.data[c]:[];const keep=new Set(arr.map(x=>x.id));
-    arr.forEach(x=>{if(x&&x.id)ops.push(["set",c,x])});S[c].forEach(x=>{if(!keep.has(x.id))ops.push(["del",c,{id:x.id}])})});
-  let n=0;const out=$("#fbImpMsg");
-  for(let i=0;i<ops.length;i+=400){const b=FS.batch();ops.slice(i,i+400).forEach(([k,c,x])=>{const r=FS.collection(c).doc(x.id);k==="set"?b.set(r,fbEnc(x)):b.delete(r)});
-    await withTimeout(b.commit(),60000);n=Math.min(ops.length,i+400);if(out)out.textContent=`တင်နေပါတယ်… ${n}/${ops.length}`}
-  if(out)out.textContent="";
-  toast(`Firebase ထဲ တင်ပြီး — ထိုး ${j.data.bets.length} · ပွဲစဉ် ${j.data.matches.length} · ဒိုင် ${j.data.dealers.length}`);
+function validateFullBackup(file){
+  if(file?.kind!=="kyay-full" || !file.data) return "Full Backup JSON ဖိုင်ကို ရွေးပါ။";
+  let count=0;
+  for(const name of COLS){
+    const rows=file.data[name];
+    if(!Array.isArray(rows)) return name+" စာရင်း မပြည့်စုံပါ။";
+    const ids=new Set();
+    for(const row of rows){
+      const id=row?.id;
+      if(typeof id!=="string" || !id.trim() || id.includes("/") || id==="." || id===".." ||
+         /^__.*__$/.test(id) || new TextEncoder().encode(id).length>1500 || Object.keys(row).length<2)
+        return name+" မှတ်တမ်း ပုံစံမှားနေပါတယ်။";
+      if(ids.has(id)) return name+" မှာ ID ထပ်နေပါတယ်။";
+      ids.add(id);
+    }
+    count+=rows.length;
+  }
+  return count ? "" : "Backup ဖိုင်ထဲမှာ မှတ်တမ်း မရှိပါ။";
 }
+
+function restorePlan(data,current){
+  const labels={bets:"ထိုးစာရင်း",dealers:"ဒိုင်",payments:"ငွေစာရင်း",settings:"ဆက်တင်",matches:"ပွဲစဉ်",history:"မှတ်တမ်း"};
+  const changes=[];
+  const lines=["အမျိုးအစား — အသစ် / ပြင်မည် / ဖျက်မည်"];
+  let deleted=0;
+  for(const name of COLS){
+    const old=new Map(current[name].map(row=>[row.id,row]));
+    let added=0, updated=0;
+    for(const row of data[name]){
+      const before=old.get(row.id);
+      old.delete(row.id);
+      if(before && fbEnc(before).j===fbEnc(row).j) continue;
+      if(before) updated++;
+      else added++;
+      changes.push({name,id:row.id,before,row});
+    }
+    for(const [id,before] of old) changes.push({name,id,before});
+    lines.push(labels[name]+" — "+added+" / "+updated+" / "+old.size);
+    deleted+=old.size;
+  }
+  if(deleted) lines.push("⚠ ဖိုင်ထဲမှာ မပါတဲ့ မှတ်တမ်း "+deleted+" ခု ဖျက်ပါမယ်။");
+  lines.push("လက်ရှိစာရင်းကို ဒီ Backup နဲ့ အစားထိုးမှာ သေချာပါသလား။");
+  return {changes,message:lines.join("\n")};
+}
+
+let restoring=false;
+async function fbImportFull(file){
+  if(!FS || !db){toast("Login အရင်ဝင်ပါ");return}
+  if(restoring || Q.length || offline){toast("Sync ပြီးမှ ထပ်ကြိုးစားပါ။");return}
+  restoring=true;
+  const out=$("#fbImpMsg");
+  try{
+    if(out) out.textContent="လက်ရှိစာရင်း စစ်နေပါတယ်…";
+    const current={};
+    await Promise.all(COLS.map(async name=>{
+      const snap=await FS.collection(name).get({source:"server"});
+      if(snap.metadata.hasPendingWrites) throw Error("pending-writes");
+      current[name]=snap.docs.map(doc=>({...fbDec(doc),id:doc.id}));
+    }));
+    const {changes,message}=restorePlan(file.data,current);
+    if(!changes.length){toast("လက်ရှိစာရင်းနဲ့ တူပါတယ်။");return}
+    if(!window.confirm(message)) return;
+    if(out) out.textContent="အစားထိုးနေပါတယ်…";
+    // Recheck affected rows on every retry. Commit the entire restore atomically.
+    await FS.runTransaction(async tx=>{
+      const refs=changes.map(change=>FS.collection(change.name).doc(change.id));
+      const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
+      if(Q.length || offline) throw Error("pending-writes");
+      docs.forEach((doc,i)=>{
+        const before=changes[i].before;
+        if(doc.exists!==Boolean(before) || (before && fbEnc(fbDec(doc)).j!==fbEnc(before).j))
+          throw Error("data-changed");
+      });
+      changes.forEach(({row},i)=>{
+        if(row) tx.set(refs[i],fbEnc(row));
+        else tx.delete(refs[i]);
+      });
+    });
+    toast("Firebase မှတ်တမ်း "+changes.length+" ခု အစားထိုးပြီးပါပြီ။");
+  }catch(err){
+    if(err.message==="data-changed" || err.message==="pending-writes")
+      toast("စာရင်းပြောင်းထားပါတယ်။ Sync ပြီးမှ ပြန်စစ်ပါ။");
+    else toast("အစားထိုးမှု မအောင်မြင်ပါ ("+(err.code||"error")+")။ စာရင်း ပြန်စစ်ပါ။");
+  }finally{
+    restoring=false;
+    if(out) out.textContent="";
+  }
+}
+
 /* ---------- routing ---------- */
 const VIEWS=["ledger","aha","matches","match","history","new","statement","dealers","leagues","stats","odds","poisson"];
 function route(){
@@ -2666,8 +2745,11 @@ $("#syncBody").addEventListener("click",async e=>{const b=e.target.closest("butt
   if(b.id==="syClearLog")arm(b,()=>{try{localStorage.setItem(LLOG,"[]")}catch(_){}renderSyncPanel();toast("စာရင်း ရှင်းပြီး")});
 });
 $("#syncBody").addEventListener("change",async e=>{const inp=e.target;if(inp.type!=="file")return;let j;try{j=await readFile(inp)}catch(err){toast("ဖိုင် ဖတ်မရပါ");inp.value="";return}inp.value="";
-  if(inp.id==="syImpFull"){if(!j||j.kind!=="kyay-full"||!j.data){toast("Claude version က ထုတ်ထားတဲ့ Data ဖိုင် မဟုတ်ပါ");return}
-    if(FIREBASE){if(!confirmBox("Firebase ထဲက Data အားလုံးကို ဒီဖိုင်နဲ့ အစားထိုးမယ်။"))return;try{await fbImportFull(j)}catch(err){toast("တင်မရပါ ("+(err&&err.code||err)+")")}return}
+  if(inp.id==="syImpFull"){
+    const issue=validateFullBackup(j);
+    if(issue){toast(issue);return}
+    if(FIREBASE){await fbImportFull(j);return}
+    if(!window.confirm(restorePlan(j.data,S).message))return;
     if(logLoad().length&&!confirmBox("ပို့ရသေးတဲ့ ပြင်ထားတာတွေ ရှိနေတယ်။ အစားထိုးရင် ပျောက်မယ်။"))return;
     COLS.forEach(c=>S[c]=Array.isArray(j.data[c])?j.data[c]:[]);lsSave();cacheSave();try{localStorage.setItem(LLOG,"[]")}catch(_){}render();renderSyncPanel();
     toast(`Data သွင်းပြီး — ပွဲ ${S.bets.length} · ပွဲစဉ် ${S.matches.length} · ဒိုင် ${S.dealers.length}`)}
