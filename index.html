@@ -513,6 +513,8 @@ section.view svg{max-width:100%;height:auto}
 #matchList .result-live button{padding:2px 5px}
 #matchList .acts .copy-game{grid-column:1/-1;white-space:nowrap}
 @media(max-width:500px){#matchList .result-live:not(:empty){flex-wrap:wrap;max-width:96px;gap:2px}}
+button.chat-copy:enabled{background:#087747;color:white;border-color:#066c41;font-weight:700}
+button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;opacity:.55;cursor:not-allowed}
 </style>
 
 <header class="top">
@@ -630,23 +632,10 @@ section.view svg{max-width:100%;height:auto}
     <p class="small muted">လာမည့် ၂၄ နာရီ · XI 11/11 နှင့် ကြေးရချိန် ပွဲကြိုတွက်ချက်သည်။ ကြေးကွာခြားချက်က DB အရွေးကို ဆုံးဖြတ်သည်။ ဖြစ်နိုင်ခြေကို DB ရဂိုး၊ ပေးဂိုး သို့မဟုတ် AI မျှော်မှန်းဂိုးမှ Poisson နည်းဖြင့် တွက်သည်။ အနည်းဆုံး တစ်သင်း ၃ ပွဲ မပြည့်ရင် DB ရာခိုင်နှုန်း မပြပါ။ အနိုင်၊ အရှုံးတွင် တစ်စိတ်တစ်ပိုင်းပါသည်။</p>
     <div id="agentControls"></div>
     <div id="autoList" style="max-height:58vh;overflow:auto"></div></div></details>
-    <details class="box" id="batchBox" style="scroll-margin-top:100px">
-      <summary class="box-h"><span>🔮 ခန့်မှန်းဖို့ ပွဲရွေး · Team News &amp; ChatGPT</span><span class="box-arrow"></span></summary>
-      <div class="box-body" style="display:grid;gap:10px;grid-template-columns:minmax(0,1fr)">
-        <label>နောက် ၂၄ နာရီ · ပွဲချိန် (MMT)<select id="batchTime" style="width:100%"></select></label>
-        <div class="row"><button type="button" id="batchUpdate">↻ လူစာရင်း အားလုံးစစ်ရန်</button><span class="small muted">ရွေးထားသည့် ပွဲချိန် · ESPN လိဂ် ၆ ခု</span></div>
-        <div class="small" id="batchStatus" role="status"></div>
-        <div class="row"><button type="button" class="ghost small" data-pdall="1">အကုန်ရွေး</button><button type="button" class="ghost small" data-pdall="y">Yar ကြေးပါတာပဲ</button><button type="button" class="ghost small" data-pdall="0">အကုန်ဖြုတ်</button></div>
-        <div id="batchRows" style="max-height:43vh;overflow:auto;padding:6px"></div>
-        <div class="small muted">နှစ်သင်း XI 11/11 ပြည့်ပြီး ကြေးပါမှ ကူးပါမည်။ တရားဝင်လူစာရင်းနှင့် တိုက်စစ်ပါ။</div>
-        <div class="row"><button type="button" class="ghost small" id="previewAll">အားလုံး ကြိုကြည့်</button><button type="button" class="primary" id="batchCopy">Copy</button></div>
-        <div class="row"><button type="button" class="ghost small" id="previewSelected">ရွေးထားတာ ကြိုကြည့်</button><button type="button" id="pdCopyGo">Copy</button></div>
-      </div>
-    </details>
     <details class="box" data-fold="vb" id="vbBox"><summary class="box-h"><span>📋 Viber / စာ ကူးထည့် (ကြေး · ရလဒ် · ထိုးစာရင်း အလိုလို ဝင်) <span class="small muted">· v<span class="appVerL"></span></span></span><span class="box-arrow" aria-hidden="true"></span></summary>
     <div class="box-body" style="display:grid;gap:10px">
       <textarea id="vbText" rows="6" placeholder="Yar Win Soe ဆီက Viber စာကို ဒီမှာ Paste ချပါ&#10;ဥပမာ:&#10;9:45&#10;Racing vs Sociedad&#10;Sociedad -80/3-90&#10;Bilbao vs Espanyol Bilbao 1-30/3+20&#10;Change A Villa 1+50/3+40 Spur 1-10/3-20&#10;Hull vs Brighton 1(-32)A 3(50)u"></textarea>
-      <div class="row"><select id="vbTarget" style="width:auto"><option value="yws">Yar Win Soe ကြေး</option><option value="net">Internet ကြေး</option><option value="tzo">Thin Zar Oo ကြေး</option><option value="res">⚽ ပွဲပြီး ရလဒ်</option><option value="bet">🎯 ထိုးစာရင်း</option><option value="pred">🔮 ChatGPT ခန့်မှန်း</option></select><select id="vbDealer" style="width:auto" hidden title="ဒိုင်နာမည် မပါတဲ့ ထိုးစာ (ဥပမာ Racing 30000) အတွက် ဒိုင်"></select><button type="button" class="primary" id="vbCheck">စစ်မည်</button><button type="button" class="ghost" id="vbClear">ရှင်းမည်</button><label class="chk small" title="ကြေး/ရလဒ် မထည့်မိခဲ့တဲ့ ရက်ဟောင်းပွဲတွေပါ ရှာမယ်"><input type="checkbox" id="vbOld"> ရက် ၃၀ အတွင်း ပွဲဟောင်းပါ</label><button type="button" class="ghost" id="rsClean" title="ChatGPT ရလဒ်မပေးတဲ့ ပွဲတွေကို ရလဒ်မလို လို့ မှတ်/ဖျက်">🧹 ရလဒ်မရ ပွဲ</button><button type="button" class="ghost" id="rsCopy" title="ရလဒ် မထည့်ရသေးတဲ့ ကန်ပြီးပွဲတွေကို ChatGPT အတွက် Copy ကူး">📤 ရလဒ်လိုတဲ့ပွဲ Copy</button><button type="button" class="ghost" id="pdCopy" title="ခန့်မှန်းချင်တဲ့ပွဲ ရွေးပြီး Yar ကြေး (မရှိရင် Internet) နဲ့ ChatGPT အတွက် Copy ကူး">🔮 ခန့်မှန်းဖို့ ပွဲရွေး</button><span class="small muted">ပွဲနာမည် ကိုက်တာကို စစ်ပြီးမှ ထည့်ပါမယ်</span></div>
+      <div class="row"><select id="vbTarget" style="width:auto"><option value="yws">Yar Win Soe ကြေး</option><option value="net">Internet ကြေး</option><option value="tzo">Thin Zar Oo ကြေး</option><option value="res">⚽ ပွဲပြီး ရလဒ်</option><option value="bet">🎯 ထိုးစာရင်း</option><option value="pred">🔮 ChatGPT ခန့်မှန်း</option></select><select id="vbDealer" style="width:auto" hidden title="ဒိုင်နာမည် မပါတဲ့ ထိုးစာ (ဥပမာ Racing 30000) အတွက် ဒိုင်"></select><button type="button" class="primary" id="vbCheck">စစ်မည်</button><button type="button" class="ghost" id="vbClear">ရှင်းမည်</button><label class="chk small" title="ကြေး/ရလဒ် မထည့်မိခဲ့တဲ့ ရက်ဟောင်းပွဲတွေပါ ရှာမယ်"><input type="checkbox" id="vbOld"> ရက် ၃၀ အတွင်း ပွဲဟောင်းပါ</label><button type="button" class="ghost" id="rsClean" title="ChatGPT ရလဒ်မပေးတဲ့ ပွဲတွေကို ရလဒ်မလို လို့ မှတ်/ဖျက်">🧹 ရလဒ်မရ ပွဲ</button><button type="button" class="ghost" id="rsCopy" title="ရလဒ် မထည့်ရသေးတဲ့ ကန်ပြီးပွဲတွေကို ChatGPT အတွက် Copy ကူး">📤 ရလဒ်လိုတဲ့ပွဲ Copy</button><span class="small muted">ပွဲနာမည် ကိုက်တာကို စစ်ပြီးမှ ထည့်ပါမယ်</span></div>
       <div id="vbPrev"></div>
     </div></details>
     <details class="box" data-fold="pd" id="pdBox"><summary class="box-h"><span>🔮 ChatGPT ခန့်မှန်း မှတ်တမ်း · App တွက်ချက် နှိုင်းယှဉ်</span><span class="box-arrow" aria-hidden="true"></span></summary><div class="box-body" id="pdBody"></div></details>
@@ -707,6 +696,12 @@ section.view svg{max-width:100%;height:auto}
     </div></details>
     <div class="panel"><div class="row"><strong>Live Score · ESPN</strong><button type="button" class="small" id="liveRefresh">↻ ယခု စစ်ရန်</button><label class="chk"><input id="liveAuto" type="checkbox" checked> ၁ မိနစ်တိုင်း</label><span class="small muted" role="status" id="liveStatus"></span></div>
     <div id="liveGames" class="row"></div><div class="small muted">လိဂ် ၆ ခု · ≈ ခန့်မှန်းပွဲချိန် · Live Score ကို ကြည့်ရန်သာ။ ပွဲပြီးရလဒ်ကို FT Auto သို့မဟုတ် ကိုယ်တိုင် သီးခြားသိမ်းပါ။</div></div>
+    <div class="row" style="margin:12px 0">
+      <button type="button" id="batchCopy" class="chat-copy" disabled>All Copy (0)</button>
+      <button type="button" id="batchUpdate">↻ လူစာရင်း အားလုံးစစ်ရန်</button>
+      <span class="small muted">ChatGPT · Ready ပွဲအားလုံး</span>
+      <span class="small" id="batchStatus" role="status"></span>
+    </div>
     <div id="matchList" style="display:grid;gap:14px"></div>
   </section>
 
@@ -1238,7 +1233,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.8.4";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.8.5";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2842,7 +2837,7 @@ function renderMatchDetail(){
     <div class="md-teams"><span class="${mGiver(m)==="home"?"giver":""}">${esc(m.home)}</span><span class="md-score">${m.hg!=null?`${m.hg}<i>–</i>${m.ag}`:"vs"}</span><span class="${mGiver(m)==="away"?"giver":""}">${esc(m.away)}</span></div>
     ${m.hg==null?`<div class="score-in" style="justify-content:center"><input type="number" min="0" inputmode="numeric" id="mdH" aria-label="${esc(m.home)} ဂိုး"><span>–</span><input type="number" min="0" inputmode="numeric" id="mdA" aria-label="${esc(m.away)} ဂိုး"><button type="button" class="primary" data-md="res">ရလဒ် မှတ်မည်</button></div>`:`<div style="text-align:center"><button type="button" class="ghost" data-md="reopen">ရလဒ် ပြန်ပြင်မည်</button></div>`}
     <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${m.line?`<span class="small muted">Internet</span> <span class="line-tag">${esc(m.line)}</span>`:""}${[ywsId(),tzoId()].filter(Boolean).map(y=>{const t=dLine(m,y);return t?` <span class="small muted">${esc(dealerName(y))}</span> <span class="line-tag">${esc(t)}</span>`:""}).join("")}</div>
-    <div class="row" style="justify-content:center"><button type="button" class="primary" data-md="bet">+ ဒီပွဲကို ထိုးမည်</button><button type="button" data-md="edit">ပွဲပြင်</button>${m.hg==null?`<button type="button" class="ghost" data-pdone="1" title="ဒီပွဲတစ်ပွဲတည်း ChatGPT ခန့်မှန်းဖို့ Copy">🔮 ခန့်မှန်းဖို့ Copy</button>`:""}</div>
+    <div class="row" style="justify-content:center"><button type="button" class="primary" data-md="bet">+ ဒီပွဲကို ထိုးမည်</button><button type="button" data-md="edit">ပွဲပြင်</button>${m.hg==null?`<button type="button" ${chatAttrs(m)} data-pdone="1">🔮 ခန့်မှန်းဖို့ Copy</button>`:""}</div>
   </div>${AUTO_ANALYSIS_ENABLED?analysisCard(m):""}${pdDetailHtml(m)}
   ${bets.length?`  <div class="kpis bet-only">
     <div class="kpi"><span>ထိုးထားသည်</span><div class="big">${bets.length} <span class="muted" style="font-size:16px">ပွဲ</span></div></div>
@@ -2871,11 +2866,7 @@ $("#mdBody").addEventListener("click",async e=>{
   else if(a==="pitchRetry"){pitchCache.delete(pitchKey(m));$("#matchPitch").innerHTML=pitchDisplay(m)}
   else if(a==="lu")newsEdit(m);
   else if(a==="news")await newsUpdate(m);
-  else if(a==="brief"){
-    rememberSquads([m]);
-    try{await navigator.clipboard.writeText(exportBrief([m]));toast("ChatGPT အတွက် ကူးပြီး")}
-    catch{const d=$("#newsEditor");d.innerHTML='<textarea rows="14" readonly></textarea><button>ပိတ်ရန်</button>';d.querySelector("textarea").value=exportBrief([m]);d.querySelector("button").onclick=()=>d.close();d.showModal();d.querySelector("textarea").select()}
-  }
+  else if(a==="brief")await copyFixture(m);
   else if(a==="note"){await put("matches",Object.assign({},m,{note:$("#mdNote").value.trim()}));toast("မှတ်ချက် သိမ်းပြီး")}
   else if(a==="res"){const hg=$("#mdH").value,ag=$("#mdA").value;if(hg===""||ag===""||+hg<0||+ag<0){toast("ဂိုးရလဒ် နှစ်ဘက်လုံး ထည့်ပါ");return}
     await put("matches",Object.assign({},m,{hg:+hg,ag:+ag}));const pend=S.bets.filter(b=>b.matchId===m.id&&(b.hg==null||b.hg===""));let tot=0;
@@ -3771,7 +3762,7 @@ async function newsCommit(m,lu,source,slot,raw){
 async function newsUpdate(m,slot=null,bulk=false){
   if(newsBusy.has(m.id))return;
   if(!newsOnline()||!beforeKickoff(m)||!newsCode(m)){if(!slot)toast("ပွဲချိန်၊ လိဂ်နဲ့ Sync စစ်ပါ");return}
-  newsBusy.add(m.id);
+  newsBusy.add(m.id);batchRender();
   const report=t=>{$("#newsStatus").textContent=m.home+" vs "+m.away+" · "+t;if(!bulk&&(!slot||viewMatch===m.id||t.startsWith("⚠")))toast(t)};
   try{
     report("ESPN စစ်နေပါတယ်…");
@@ -3944,7 +3935,7 @@ function newsPanel(m){
   ${!beforeKickoff(m)?'<div class="small muted">သိမ်းထားသော ပွဲထွက်စာရင်း · ကစားကွက် ပြန်စစ်ခြင်းက ပွဲကြိုမှတ်တမ်းကို မပြောင်းပါ။</div>':newsBlocked(m)?'<div class="small neg">XI မပြည့်စုံ သို့မဟုတ် ပြန်စစ်ရန်လိုသည်။ အတည်ပြုပြီးမှ ခန့်မှန်းချက် သိမ်းပါ။</div>':'<div class="small">11/11 · တရားဝင် ပွဲထွက်စာရင်းနှင့် ထပ်တိုက်စစ်ပါ။</div>'}
   ${lu?.conflict?'<b class="neg">⚠ ESPN နှင့် ကိုယ်တိုင်ဖြည့်ထားသော XI ကွဲနေသည်။ မှတ်တမ်းစစ်ပြီး ပြန်အတည်ပြုပါ။</b>':last?.changed?'<b class="neg">⚠ XI / Formation ပြောင်းထားသည်။ ခန့်မှန်းချက် ပြန်စစ်ပါ။</b>':""}
   <div class="small muted">${last?esc(last.source+" · "+newsTime(last.at)):"မစစ်ရသေး"} · ${newsCode(m)?($("#newsAuto").checked?"ESPN · 60 / 45 / 30 / 15 min":"ESPN · Auto ပိတ်ထားသည် · ကိုယ်တိုင်စစ်နိုင်သည်"):"ဒီလိဂ်အတွက် ကိုယ်တိုင်ဖြည့်ပါ"}</div>
-  <div class="row">${beforeKickoff(m)&&newsCode(m)?'<button type="button" data-md="news">↻ ESPN စစ်ရန်</button>':""}<button type="button" data-md="lu">ထည့် / ပြင်</button><button type="button" data-md="brief">Copy for ChatGPT</button></div>
+  <div class="row">${beforeKickoff(m)&&newsCode(m)?'<button type="button" data-md="news">↻ ESPN စစ်ရန်</button>':""}<button type="button" data-md="lu">ထည့် / ပြင်</button><button type="button" data-md="brief" ${chatAttrs(m)}>Copy for ChatGPT</button></div>
   <div id="matchPitch" style="min-width:0">${pitchDisplay(m)}</div>
   <div class="small">ရာသီဥတု · ${esc(lu?.weather||"မသိရသေး")} · ${esc(lu?.source||"")}</div>
   <details><summary>စစ်ဆေးမှုမှတ်တမ်း (${rows.length})</summary>${rows.map(x=>`<details><summary class="small">${x.changed?"⚠ ":""}${esc(newsTime(x.at))} · ${x.slot?x.slot+" min · ":""}${esc(x.source)}</summary><div class="small" style="white-space:pre-wrap">${esc([x.quote,m.home,newsText((x.raw||x.lu).h),m.away,newsText((x.raw||x.lu).a),x.lu.weather].join("\n"))}</div></details>`).join("")}</details>
@@ -4430,12 +4421,13 @@ function renderMatches(){
       ${LORD.map(k=>k==="net"?`${C.body||C.goal?`<td class="c nowrap k-yws k-net"><span class="k-lab">Internet </span><div class="ahaIn netIn"><input type="hidden" data-nl="g" value="${gv||"home"}"><input data-nl="b" value="${pl.body?esc(fmtML(pl.body.ball,pl.body.price)):""}" placeholder="ဘော်ဒီ" aria-label="Internet ဘော်ဒီကြေး"${fNB?' class="betfill" title="iBet မှာ ဘော်ဒီ ထိုးထား"':GN.b?` class="gapfill" title="တခြားကြေးနဲ့ ဘော်ဒီ ${GN.b} ပြား ကွာ"`:""}${m.hg!=null?" disabled":""}><input data-nl="o" value="${pl.goal?esc(fmtML(pl.goal.ball,pl.goal.price)):""}" placeholder="ဂိုး" aria-label="Internet ဂိုးကြေး"${fNG?' class="betfill" title="iBet မှာ ဂိုးပေါင်း ထိုးထား"':GN.g?` class="gapfill" title="တခြားကြေးနဲ့ ဂိုး ${GN.g} ပြား ကွာ"`:""}${m.hg!=null?" disabled":""}></div>${nH>1?` <span class="small muted" title="ကြေး ${nH-1} ကြိမ် ပြောင်းခဲ့ · အဟောင်းတွေကို ပွဲအသေးစိတ်မှာ ကြည့်ပါ">↻</span>`:""}${pl.body?`<div class="gvrow small"><span>${esc(pl.body.giver==="away"?m.away:m.home)} ပေး</span>${m.hg==null?`<button type="button" class="gvsw" data-gvsw title="ကြေးပေးအသင်း ပြောင်းမယ်">⇄</button>`:""}</div>`:""}<div class="flq-row small"><span class="flq-b"></span><span class="flq-g"></span></div></td>`:""}`:k==="yws"?(YW?dlCell(m,YW,gv,fYB,fYG,"k-yws",(GP[YW]||{}).b,(GP[YW]||{}).g):""):(TZ?dlCell(m,TZ,gv,bs.some(b=>b.dealerId===TZ&&b.market==="body"),bs.some(b=>b.dealerId===TZ&&b.market==="goal"),"k-yws k-tzo",(GP[TZ]||{}).b,(GP[TZ]||{}).g):"")).join("")}
       ${C.btts?`<td class="c nowrap small k-btts">${pl.btts?`${pl.btts.yes?"Y "+pl.btts.yes:""}${pl.btts.yes&&pl.btts.no?"<br>":""}${pl.btts.no?"N "+pl.btts.no:""}`:'<span class="muted">—</span>'}</td>`:""}
       ${C.bets?`<td class="c nowrap k-bets">${bs.length?`<div class="bet-dl">${betDlHtml(bs)}</div>${m.hg!=null?`<span class="num small ${cls(net)}">${fmtS(net)}</span>`:""}`:'<span class="muted">—</span>'}</td>`:""}
-      ${C.act===false?"":`<td class="nowrap k-act"><div class="acts">${beforeKickoff(m)?'<button type="button" class="ghost small copy-game" data-act="copyGame" title="Copy for ChatGPT">📋 ChatGPT</button>':""}<button type="button" class="primary small" data-act="qb">ထိုးမည်</button>${m.hg==null?'<button type="button" class="small" data-act="lineUp">ကြေး</button>':""}<button type="button" class="ghost small" data-act="edit">ပြင်</button><button type="button" class="ghost small danger" data-act="del">ဖျက်</button></div></td>`}</tr>`;
+      ${C.act===false?"":`<td class="nowrap k-act"><div class="acts">${beforeKickoff(m)?'<button type="button" class="small copy-game chat-copy" data-act="copyGame" disabled>📋 ChatGPT</button>':""}<button type="button" class="primary small" data-act="qb">ထိုးမည်</button>${m.hg==null?'<button type="button" class="small" data-act="lineUp">ကြေး</button>':""}<button type="button" class="ghost small" data-act="edit">ပြင်</button><button type="button" class="ghost small danger" data-act="del">ဖျက်</button></div></td>`}</tr>`;
     const sub=(m.hg==null&&openHist.has("u:"+m.id))?`<tr class="mrow sub" data-id="${esc(m.id)}"><td colspan="${ncol}">${m.hg==null&&openHist.has("u:"+m.id)?`<div class="lineup">${lineFieldsHtml("q"+m.id,m)}<button type="button" class="primary" data-act="lineSave">ကြေးအသစ် မှတ်မည်</button></div>`:""}</td></tr>`:"";
     const lh=lhHtml(m);const lhr=lh?`<tr class="mrow sub lhrow" data-id="${esc(m.id)}"><td colspan="${ncol}">${lh}</td></tr>`:"";
     const qbr=openHist.has("b:"+m.id)?`<tr class="mrow sub qbrow" data-id="${esc(m.id)}"><td colspan="${ncol}">${qbHtml(m)}</td></tr>`:"";
     return dayRow+main+qbr+sub}).join("")}</tbody></table></div>
     <div class="small muted" style="margin-top:6px"><span class="giver">အနီရောင်</span> = ကြေးပေးအသင်း · ခေါင်းစဉ်ကိုနှိပ်ရင် စီမယ် · အတန်းကိုနှိပ်ရင် ပွဲအသေးစိတ်<br>ကြေးအောက်က အမှတ်အသား = Yar Win Soe ကြေး (မရှိရင် Internet ကြေး) ကို ပေါက်သင့်ကြေးနဲ့ ယှဉ်ချက် · ပြင်း/ပျော့ N = ပေါက်သင့်ထက် N ပြား ပိုပေး/လျော့ပေး · မြင့်/နိမ့် = ဂိုးကြေး · ✓/✗ = ပွဲပြီး ဘော်ဒီ အပေါ်ကြေး/အောက်ကြေး · ဂိုး ပေါ်/အောက်</div>`;
+  batchRender();
   try{flqFill()}catch(e){}
 }
 $("#mStatus").addEventListener("change",e=>{MV.status=e.target.value;mvSave();renderMatches()});
@@ -5137,29 +5129,12 @@ function rememberSquads(games){
   for(const m of games)sentSquads.set(m.id,squadStamp(m));
 }
 function squadStale(m){return sentSquads.has(m.id)&&sentSquads.get(m.id)!==squadStamp(m)}
-function batchPreview(all){
-  const games=batchView().filter(m=>(all||batchSelected.has(m.id))&&!batchReason(m));
-  if(!games.length){toast("အဆင်သင့်ပွဲ မရှိသေးပါ");return}
-  const text=exportBrief(games),d=$("#newsEditor");
-  d.innerHTML=`<h3>ChatGPT · ${games.length} ပွဲ</h3><textarea readonly style="width:100%;height:55vh"></textarea><div class="row"><button class="primary" type="button">Copy</button><button class="ghost" type="button">ပိတ်ရန်</button></div>`;
-  d.querySelector("textarea").value=text;
-  d.querySelector(".ghost").onclick=()=>d.close();
-  d.querySelector(".primary").onclick=()=>{
-    const current=batchView().filter(m=>(all||batchSelected.has(m.id))&&!batchReason(m));
-    if(batchRunning||exportBrief(current)!==text){d.close();batchRender();toast("အချက်အလက်ပြောင်းထားလို့ ပြန်ကြည့်ပါ");return}
-    d.close();batchCopy(all);
-  };
-  d.showModal();
-}
-$("#previewAll").onclick=()=>batchPreview(true);
-$("#previewSelected").onclick=()=>batchPreview(false);
-
-
 let batchRunning=false;
-const batchFailed=new Map(),batchSelected=new Set();
-const batchTime=m=>m.date+" "+m.time;
+const batchFailed=new Map();
 const batchPool=()=>S.matches.filter(m=>beforeKickoff(m)&&!m.pred&&newsAt(m)<=Date.now()+24*3600000).sort((a,b)=>newsAt(a)-newsAt(b)||a.home.localeCompare(b.home));
 function batchReason(m){
+  if(!beforeKickoff(m)||m.noRes||currentScore(m))return "ပွဲမစခင်သာ ကူးနိုင်သည်";
+  if(batchRunning)return "လူစာရင်း စစ်နေသည်…";
   if(newsBusy.has(m.id))return "စစ်နေသည်…";
   if(batchFailed.get(m.id)===newsKey(m))return "ESPN မရပါ · ပြန်စစ်ပါ";
   if(m.lu?.conflict)return "XI ကွဲနေသည်";
@@ -5167,49 +5142,32 @@ function batchReason(m){
   if(!pdFmt([m]))return "ကြေးထည့်ရန်";
   return "";
 }
-function batchView(){
-  const time=$("#batchTime").value;
-  return batchPool().filter(m=>!time||batchTime(m)===time);
+function chatAttrs(m){
+  const why=batchReason(m);
+  return `class="chat-copy" title="${esc(why||"Ready")}" ${why?"disabled":""}`;
+}
+function readyGames(){
+  const excluded=blocked();
+  return S.matches.filter(m=>!excluded.has(m.league)&&!batchReason(m))
+    .sort((a,b)=>newsAt(a)-newsAt(b)||a.home.localeCompare(b.home));
 }
 function batchRender(){
-  if(!$("#batchBox").open)return;
-  const pool=batchPool(),pick=$("#batchTime"),time=pick.value;
-  const times=new Map();
-  for(const m of pool)times.set(batchTime(m),(times.get(batchTime(m))||0)+1);
-  const signature=JSON.stringify([...times]);
-  if(pick.dataset.times!==signature){
-    pick.dataset.times=signature;
-    pick.replaceChildren(new Option("အားလုံး · "+pool.length+" ပွဲ",""));
-    for(const [t,n] of times)pick.add(new Option(`${t} · ${n} ပွဲ`,t));
-    if(time&&!times.has(time))pick.add(new Option(time+" · 0 ပွဲ",time));
-    pick.value=time;
+  const games=readyGames(),copy=$("#batchCopy");
+  copy.disabled=!games.length;
+  copy.textContent=`All Copy (${games.length})`;
+  $("#batchUpdate").disabled=batchRunning||!batchPool().some(m=>newsCode(m));
+  const byId=new Map(S.matches.map(m=>[m.id,m]));
+  for(const btn of $$(".chat-copy:not(#batchCopy)")){
+    const m=byId.get(btn.closest(".mrow")?.dataset.id||viewMatch);
+    const why=m?batchReason(m):"ပွဲမရှိပါ";
+    btn.disabled=!!why;
+    btn.title=why||"Ready · Copy for ChatGPT";
   }
-  const list=batchView(),ready=[],waiting=[];
-  for(const m of list){
-    const why=batchReason(m),line=pdLines(m),yar=[line.body,line.goal].some(l=>l?.src==="YWS");
-    const at=newsLog(m).at(-1)?.at;
-    const row=`<div style="display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)">
-      <label style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;overflow-wrap:anywhere"><input type="checkbox" data-pdm="${esc(m.id)}" data-y="${yar?1:0}" ${batchSelected.has(m.id)?"checked":""} ${batchRunning?"disabled":""}>
-      <span><b>${esc(m.home)} – ${esc(m.away)}</b><br><span class="small muted">${esc(ddmm(m.date)+" "+m.time+" · "+m.league)}${at?" · စစ်ချိန် "+newsTime(at).slice(11,16):""}</span><br>
-      <span class="small ${why?"neg":"pos"}">${esc(why||"✓ XI 11/11 · 11/11")}</span> <span class="small">${esc([line.body,line.goal].filter(Boolean).map(l=>l.src+" "+fmtML(l.ball,l.price)).join(" / "))}</span></span></label>
-      <div style="display:grid;gap:4px"><button type="button" class="ghost small" data-batch-copy="${esc(m.id)}" ${why||batchRunning?"disabled":""}>📋 Copy</button><button type="button" class="ghost small" data-batch-open="${esc(m.id)}">ကြည့်ရန်</button></div></div>`;
-    (why?waiting:ready).push(row);
-  }
-  const rows=$("#batchRows"),scroll=rows.scrollTop;
-  rows.innerHTML=`<b class="pos">Ready for Analysis · ${ready.length}</b>${ready.join("")}${waiting.length?`<div style="margin-top:12px"><b>စစ်ရန် · ${waiting.length}</b></div>${waiting.join("")}`:""}${!list.length?'<p class="muted">ဒီအချိန်မှာ ခန့်မှန်းရန် ပွဲမရှိပါ။</p>':""}`;
-  rows.scrollTop=scroll;
-  const n=list.filter(m=>batchSelected.has(m.id)&&!batchReason(m)).length;
-  for(const x of $$("#batchBox [data-pdall],#batchTime"))x.disabled=batchRunning;
-  $("#batchUpdate").disabled=batchRunning||!list.some(m=>newsCode(m));
-  $("#previewAll").disabled=$("#batchCopy").disabled=batchRunning||!ready.length;
-  $("#batchCopy").textContent=`အဆင်သင့်အားလုံး Copy (${ready.length})`;
-  $("#previewSelected").disabled=$("#pdCopyGo").disabled=batchRunning||!n;
-  $("#pdCopyGo").textContent=`ရွေးထားသည့် အဆင်သင့်ပွဲ Copy (${n})`;
 }
 async function batchUpdate(){
   if(batchRunning)return;
   if(!newsOnline()){toast("Login နှင့် Sync စစ်ပါ");return}
-  const tasks=batchView().filter(m=>newsCode(m));
+  const tasks=batchPool().filter(m=>newsCode(m));
   let done=0,failed=0;
   const status=()=>$("#batchStatus").textContent=`ESPN · ${done}/${tasks.length} ပွဲ စစ်ပြီး · မရ ${failed}`;
   batchRunning=true;status();batchRender();
@@ -5224,9 +5182,9 @@ async function batchUpdate(){
   try{await Promise.all([worker(),worker(),worker()])}
   finally{batchRunning=false;batchRender()}
 }
-async function batchCopy(all){
+async function batchCopy(){
   if(batchRunning)return;
-  const games=batchView().filter(m=>(all||batchSelected.has(m.id))&&!batchReason(m));
+  const games=readyGames();
   if(!games.length){batchRender();toast("အဆင်သင့်ပွဲ မရှိသေးပါ");return}
   const prompt=exportBrief(games);
   rememberSquads(games);
@@ -5237,34 +5195,11 @@ async function batchCopy(all){
   }
   $("#vbBox").open=true;
   if(!$("#vbText").value.trim()){$("#vbTarget").value="pred";btDealerFill()}
-  $("#batchStatus").textContent=`${games.length} ပွဲ · ChatGPT အဖြေကို အောက်ရှိ စာကူးထည့်အကွက်မှာ REC အပါအဝင် ထည့်ပါ။`;
+  $("#batchStatus").textContent=`${games.length} ပွဲ · ChatGPT အတွက် စာပြင်ပြီး`;
 }
-$("#batchBox").ontoggle=batchRender;
-$("#batchTime").onchange=()=>{
-  batchSelected.clear();
-  batchView().forEach(m=>batchSelected.add(m.id));
-  $("#batchStatus").textContent="";
-  batchRender();
-};
-$("#batchRows").onchange=e=>{
-  const id=e.target.dataset.pdm;
-  if(id){if(e.target.checked)batchSelected.add(id);else batchSelected.delete(id);batchRender()}
-};
-$("#batchBox").addEventListener("click",e=>{
-  const btn=e.target.closest("button");if(!btn)return;
-  if(btn.dataset.batchCopy){const m=S.matches.find(x=>x.id===btn.dataset.batchCopy);if(m)copyFixture(m);return}
-  if(btn.dataset.batchOpen)return openMatch(btn.dataset.batchOpen);
-  if(btn.dataset.pdall){
-    batchSelected.clear();
-    for(const cb of $$("#batchRows [data-pdm]"))if(btn.dataset.pdall==="1"||btn.dataset.pdall==="y"&&cb.dataset.y==="1")batchSelected.add(cb.dataset.pdm);
-    batchRender();
-  }
-});
 $("#batchUpdate").onclick=batchUpdate;
-$("#batchCopy").onclick=()=>batchCopy(true);
-$("#pdCopyGo").onclick=()=>batchCopy(false);
-function pdPick(){$("#batchBox").open=true;batchRender();$("#batchBox").scrollIntoView({block:"start"})}
-setInterval(()=>{if(!document.hidden&&!$("#v-matches").hidden)batchRender()},30000);
+$("#batchCopy").onclick=batchCopy;
+setInterval(()=>{if(!document.hidden&&(!$("#v-matches").hidden||!$("#v-match").hidden))batchRender()},10000);
 
 
 $("#mdBody").addEventListener("click",e=>{if(e.target.closest("[data-pdone]")){const m=S.matches.find(x=>x.id===viewMatch);if(m)copyFixture(m)}});
@@ -5393,7 +5328,7 @@ function pdDetailHtml(m){const p=m.pred;if(!p)return "";const e=pdEval(m)||{};le
    ${app?`<div class="small muted" style="margin-top:4px">🧮 ${app}</div>`:""}
    <div class="small muted" style="margin-top:4px">မှတ်ချိန်: ${new Date(p.t).toLocaleString("en-GB",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>
    ${p.txt?`<details style="margin-top:8px"><summary class="small"><b>📝 ChatGPT အသေးစိတ် ဖွင့်ကြည့်ရန်</b></summary><div class="small" style="white-space:pre-wrap;margin-top:6px;line-height:1.6">${esc(p.txt)}</div></details>`:'<div class="small muted" style="margin-top:6px">အသေးစိတ် စာ မပါ (REC စာကြောင်း တစ်ခုတည်း ထည့်ထားလို့)</div>'}</div>`}
-$("#pdCopy").addEventListener("click",()=>{$("#vbBox").open=true;pdPick()});
+
 $("#pdBox").addEventListener("toggle",pdStatsRender);
 $("#pdBody").addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o)openMatch(o.dataset.open)});
 
