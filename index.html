@@ -625,7 +625,7 @@ section.view svg{max-width:100%;height:auto}
       </div>
       <div class="row"><button class="primary" type="submit" id="mSave">မှတ်မည်</button><button class="ghost" type="button" id="mCancel" hidden>ပယ်ဖျက်</button><span class="small" id="mErr" style="color:var(--loss)"></span></div>
     </form></details>
-    <details class="box" id="autoBox" open><summary class="box-h"><span>📊 Auto Analysis · Database × AI</span><span class="box-arrow"></span></summary>
+    <details class="box" id="autoBox" hidden><summary class="box-h"><span>📊 Auto Analysis · Database × AI</span><span class="box-arrow"></span></summary>
     <div class="box-body">
     <p class="small muted">လာမည့် ၂၄ နာရီ · XI 11/11 နှင့် ကြေးရချိန် ပွဲကြိုတွက်ချက်သည်။ ကြေးကွာခြားချက်က DB အရွေးကို ဆုံးဖြတ်သည်။ ဖြစ်နိုင်ခြေကို DB ရဂိုး၊ ပေးဂိုး သို့မဟုတ် AI မျှော်မှန်းဂိုးမှ Poisson နည်းဖြင့် တွက်သည်။ အနည်းဆုံး တစ်သင်း ၃ ပွဲ မပြည့်ရင် DB ရာခိုင်နှုန်း မပြပါ။ အနိုင်၊ အရှုံးတွင် တစ်စိတ်တစ်ပိုင်းပါသည်။</p>
     <div id="agentControls"></div>
@@ -639,7 +639,6 @@ section.view svg{max-width:100%;height:auto}
         <div class="row"><button type="button" class="ghost small" data-pdall="1">အကုန်ရွေး</button><button type="button" class="ghost small" data-pdall="y">Yar ကြေးပါတာပဲ</button><button type="button" class="ghost small" data-pdall="0">အကုန်ဖြုတ်</button></div>
         <div id="batchRows" style="max-height:43vh;overflow:auto;padding:6px"></div>
         <div class="small muted">နှစ်သင်း XI 11/11 ပြည့်ပြီး ကြေးပါမှ ကူးပါမည်။ တရားဝင်လူစာရင်းနှင့် တိုက်စစ်ပါ။</div>
-        <label>ChatGPT စာပုံစံ<select id="batchFormat" style="width:100%"><option value="short">အတို · XI၊ အရန်၊ Formation နှင့် ကြေး</option><option value="full">အပြည့် · ပြီးပွဲနှင့် လာမည့်ပွဲမှတ်တမ်းပါ</option></select></label>
         <div class="row"><button type="button" class="ghost small" id="previewAll">အားလုံး ကြိုကြည့်</button><button type="button" class="primary" id="batchCopy">Copy</button></div>
         <div class="row"><button type="button" class="ghost small" id="previewSelected">ရွေးထားတာ ကြိုကြည့်</button><button type="button" id="pdCopyGo">Copy</button></div>
       </div>
@@ -1239,7 +1238,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.8.3";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.8.4";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2844,7 +2843,7 @@ function renderMatchDetail(){
     ${m.hg==null?`<div class="score-in" style="justify-content:center"><input type="number" min="0" inputmode="numeric" id="mdH" aria-label="${esc(m.home)} ဂိုး"><span>–</span><input type="number" min="0" inputmode="numeric" id="mdA" aria-label="${esc(m.away)} ဂိုး"><button type="button" class="primary" data-md="res">ရလဒ် မှတ်မည်</button></div>`:`<div style="text-align:center"><button type="button" class="ghost" data-md="reopen">ရလဒ် ပြန်ပြင်မည်</button></div>`}
     <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${m.line?`<span class="small muted">Internet</span> <span class="line-tag">${esc(m.line)}</span>`:""}${[ywsId(),tzoId()].filter(Boolean).map(y=>{const t=dLine(m,y);return t?` <span class="small muted">${esc(dealerName(y))}</span> <span class="line-tag">${esc(t)}</span>`:""}).join("")}</div>
     <div class="row" style="justify-content:center"><button type="button" class="primary" data-md="bet">+ ဒီပွဲကို ထိုးမည်</button><button type="button" data-md="edit">ပွဲပြင်</button>${m.hg==null?`<button type="button" class="ghost" data-pdone="1" title="ဒီပွဲတစ်ပွဲတည်း ChatGPT ခန့်မှန်းဖို့ Copy">🔮 ခန့်မှန်းဖို့ Copy</button>`:""}</div>
-  </div>${analysisCard(m)}${pdDetailHtml(m)}
+  </div>${AUTO_ANALYSIS_ENABLED?analysisCard(m):""}${pdDetailHtml(m)}
   ${bets.length?`  <div class="kpis bet-only">
     <div class="kpi"><span>ထိုးထားသည်</span><div class="big">${bets.length} <span class="muted" style="font-size:16px">ပွဲ</span></div></div>
     <div class="kpi"><span>စုစုပေါင်း ထိုးကြေး</span><div class="big">${fmt(stake)}</div></div>
@@ -4818,8 +4817,12 @@ const autoToday=()=>{const t=feedTime(Date.now());return bizDate(t.slice(0,10),t
 const completedScore=m=>[m.hg,m.ag].every(x=>x!=null&&x!==""&&Number.isInteger(+x)&&+x>=0);
 const autoEligible=m=>beforeKickoff(m)&&!newsBlocked(m)&&!m.pred&&!!pdFmt([m])&&batchFailed.get(m.id)!==newsKey(m);
 const autoErrors=new Map();
+const AUTO_ANALYSIS_ENABLED=false;
+$("#autoBox").hidden=!AUTO_ANALYSIS_ENABLED;
+$("#autoBox").open=AUTO_ANALYSIS_ENABLED;
 let autoRunning=false,autoTimer;
 function scheduleAnalysis(){
+  if(!AUTO_ANALYSIS_ENABLED)return;
   if(document.activeElement?.matches("input,textarea,select")||$("#newsEditor").open||autoRunning||!newsOnline()||batchRunning||feedBusy||document.hidden)return;
   const todo=S.matches.filter(m=>autoEligible(m)&&m.autoDB?.key!==autoKey(m)&&!newsBusy.has(m.id)&&(autoErrors.get(m.id)||0)<Date.now()).sort((a,b)=>newsAt(a)-newsAt(b));
   if(!todo.length){runAgent();return;}
@@ -4892,7 +4895,7 @@ function analysisCard(m){
     ${!p?`<div class="small muted">${esc(agentStatus(m))}</div>`:""}</div>`;
 }
 function autoRefresh(){
-  if($("#autoBox").open){
+  if(AUTO_ANALYSIS_ENABLED&&$("#autoBox").open){
     const list=S.matches.filter(m=>beforeKickoff(m)&&newsAt(m)<Date.now()+86400000).sort((a,b)=>newsAt(a)-newsAt(b));
     const waiting=list.filter(m=>!autoSource(m)).map(m=>`<div class="small">${esc(m.time+" · "+m.home+" – "+m.away)} · ${esc(m.pred?"ပွဲဟောင်း":batchReason(m)||(autoErrors.has(m.id)?"Sync ပြန်စစ်နေသည်":"တွက်နေသည်"))}</div>`);
     $("#autoList").innerHTML=list.map(analysisCard).join("")+waiting.join("")||"လာမည့် ၂၄ နာရီအတွင်း ပွဲမရှိပါ။";
@@ -4937,9 +4940,11 @@ $("#reviewSave").onclick=()=>{
   catch{toast("မှတ်ချက် သိမ်းမရပါ")}
 };
 $("#reviewDate").value=autoToday();reviewNotes();
-setInterval(scheduleAnalysis,12000);
-setInterval(()=>{if(!document.hidden&&!$("#v-matches").hidden)autoRefresh()},60000);
-document.addEventListener("visibilitychange",scheduleAnalysis);
+if(AUTO_ANALYSIS_ENABLED){
+  setInterval(scheduleAnalysis,12000);
+  setInterval(()=>{if(!document.hidden&&!$("#v-matches").hidden)autoRefresh()},60000);
+  document.addEventListener("visibilitychange",scheduleAnalysis);
+}
 
 
 
@@ -4968,6 +4973,7 @@ function stopAgent(){
 }
 $("#agentStop").onclick=stopAgent;
 $("#agentStart").onclick=async()=>{
+  if(!AUTO_ANALYSIS_ENABLED)return;
   const code=$("#agentCode").value.trim();$("#agentCode").value="";
   if(!/^[a-f0-9]{32}$/i.test(code)){agentState("ချိတ်ဆက်ကုဒ် စစ်ပါ");return}
   if(!newsOnline()){agentState("Login နှင့် Sync စစ်ပါ");return}
@@ -5106,25 +5112,22 @@ async function copyFixture(m){
   }
 }
 
-function compactBrief(games){
+function exportBrief(games){
   const blocks=games.map(m=>{
     const l=pdLines(m),lu=m.lu||{};
     const team=k=>{
       const x=lu[k]||{},name=k==="h"?m.home:m.away;
-      const extra=[["injured","ဒဏ်ရာရ"],["suspended","ပွဲပယ်"],["out","မပါ"]].filter(([f])=>x[f]?.length).map(([f,t])=>`${t} — ${x[f].join(", ")}`);
       return [`${name} · Formation ${x.formation||"မသိရသေး"}`,
         `XI (${x.xi?.length||0}/11) — ${x.xi?.join(", ")||"မသိရသေး"}`,
-        `အရန် — ${x.bench?.join(", ")||"မသိရသေး"}`,...extra,
+        `အရန် — ${x.bench?.join(", ")||"မသိရသေး"}`,
         `XI ရင်းမြစ် — ${x.origin||"မသိရသေး"}${x.at?" · "+newsTime(x.at):""}`].join("\n");
     };
     return [`${m.date.split("-").reverse().join("/")} · ${m.time} MMT · ${m.league}`,`${m.home} vs ${m.away}`,
       l.body?`ဘော်ဒီ — ${l.body.giver==="home"?m.home:m.away} ${fmtML(l.body.ball,l.body.price)} (${l.body.src})`:"ဘော်ဒီ — မရှိ",
       l.goal?`ဂိုးပေါင်း — ${fmtML(l.goal.ball,l.goal.price)} (${l.goal.src})`:"ဂိုးပေါင်း — မရှိ",
-      "",team("h"),"",team("a"),lu.weather?`ရာသီဥတု — ${lu.weather}`:"",
-      lu.source?`ကိုယ်တိုင်ဖြည့် — ${lu.source}${lu.manualAt?" · "+newsTime(lu.manualAt):""}`:"",
-      newsBlocked(m)?"XI မပြည့်စုံ သို့မဟုတ် ကွဲလွဲနေသည်။ REC မထုတ်ပါနှင့်။":""].join("\n").trim();
+      "",team("h"),"",team("a")].join("\n");
   });
-  return blocks.join("\n\n────────\n\n");
+  return blocks.join("\n\n");
 }
 function squadStamp(m){
   return JSON.stringify([newsKey(m),newsXI(m.lu?.h),newsXI(m.lu?.a)]);
@@ -5134,15 +5137,6 @@ function rememberSquads(games){
   for(const m of games)sentSquads.set(m.id,squadStamp(m));
 }
 function squadStale(m){return sentSquads.has(m.id)&&sentSquads.get(m.id)!==squadStamp(m)}
-function exportBrief(games){
-  const check=`ဒီ Project ရဲ့ လက်ရှိ Project Instructions အတိုင်း သုံးသပ်ပါ။
-Starting XI ကိုသာ အထူးစစ်ပါ။ ပွဲရက်၊ အချိန် (MMT)၊ အသင်းနှစ်သင်း ကိုက်ညီကြောင်း စစ်ပြီး Project ရဲ့ ရင်းမြစ်ဦးစားပေးအစီအစဉ်အတိုင်း Internet မှာ အတည်ပြုထားတဲ့ ပွဲထွက် ၁၁ ယောက်စီကို အမည်အလိုက် တိုက်စစ်ပါ။ အရန်၊ ခန့်မှန်းစာရင်း၊ ယခင်ပွဲစာရင်း မသုံးပါနှင့်။ အမည်စဉ် သို့မဟုတ် Formation သာကွဲလျှင် XI ကွဲသည်ဟု မယူဆပါနှင့်။
-တစ်ယောက်ပင် ကွဲလွဲ၊ မပြည့်စုံ သို့မဟုတ် အတည်မပြုနိုင်ပါက အဲဒီပွဲကိုသာ ချန်ပြီး ကွာခြားချက်ပြကာ Owner ထံ screenshot တောင်းပါ။ XI အတည်ပြုပြီးမှ ဆက်သုံးသပ်ပါ။`;
-  const data=$("#batchFormat").value==="full"?chatBrief(games):compactBrief(games);
-  const record=`App ထဲပြန်သွင်းရန် Project အဖြေအဆုံးတွင် အတည်ပြုပြီး သုံးသပ်ထားသော ပွဲများအတွက်သာ တစ်ပွဲတစ်ကြောင်း ထည့်ပါ။ မရွေးသည့်ဘက်တွင် - ထည့်ပါ။ Owner အတည်ပြု screenshot ဆို XI OWNER CONFIRMED သုံးပါ။ Source တွင် အမှန်တကယ် စစ်ခဲ့သည့် ရင်းမြစ်နှင့် အချိန် ဖော်ပြပါ။
-REC | DD/MM | Home vs Away | λ H-A | Fair ... | Pick Team, Over | XI CONFIRMED | Source ...`;
-  return [check,data,record].join("\n\n");
-}
 function batchPreview(all){
   const games=batchView().filter(m=>(all||batchSelected.has(m.id))&&!batchReason(m));
   if(!games.length){toast("အဆင်သင့်ပွဲ မရှိသေးပါ");return}
@@ -5919,7 +5913,8 @@ function ballSvg(){return `<svg class="ball" viewBox="0 0 48 48" aria-hidden="tr
 
 /* ---------- render ---------- */
 function render(){
-  liveTick();batchRender();autoRefresh();clearTimeout(autoTimer);autoTimer=setTimeout(scheduleAnalysis,1800);
+  liveTick();batchRender();autoRefresh();
+  if(AUTO_ANALYSIS_ENABLED){clearTimeout(autoTimer);autoTimer=setTimeout(scheduleAnalysis,1800)}
   fillDealerSelects();
   let net=uncNet(),pend=0,pn=0;S.bets.forEach(b=>{if(!settle(b)){pend+=b.stake;pn++}});
   const h=$("#hdrNet");h.textContent=fmtS(net);h.className="num "+cls(net);
