@@ -623,7 +623,7 @@ section.view svg{max-width:100%;height:auto}
         <div class="row"><button type="button" class="ghost small" data-pdall="1">အကုန်ရွေး</button><button type="button" class="ghost small" data-pdall="y">Yar ကြေးပါတာပဲ</button><button type="button" class="ghost small" data-pdall="0">အကုန်ဖြုတ်</button></div>
         <div id="batchRows" style="max-height:43vh;overflow:auto;padding:6px"></div>
         <div class="small muted">နှစ်သင်း XI 11/11 ပြည့်ပြီး ကြေးပါမှ ကူးပါမည်။ တရားဝင်လူစာရင်းနှင့် တိုက်စစ်ပါ။</div>
-        <label>ChatGPT စာပုံစံ<select id="batchFormat" style="width:100%"><option value="short">အတို · XI၊ အရန်၊ Formation နှင့် ကြေး</option><option value="full">အပြည့် · ပွဲမှတ်တမ်းနှင့် သုံးသပ်နည်းပါ</option></select></label>
+        <label>ChatGPT စာပုံစံ<select id="batchFormat" style="width:100%"><option value="short">အတို · XI၊ အရန်၊ Formation နှင့် ကြေး</option><option value="full">အပြည့် · ပြီးပွဲနှင့် လာမည့်ပွဲမှတ်တမ်းပါ</option></select></label>
         <div class="row"><button type="button" class="ghost small" id="previewAll">အားလုံး ကြိုကြည့်</button><button type="button" class="primary" id="batchCopy">Copy</button></div>
         <div class="row"><button type="button" class="ghost small" id="previewSelected">ရွေးထားတာ ကြိုကြည့်</button><button type="button" id="pdCopyGo">Copy</button></div>
       </div>
@@ -1217,7 +1217,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.7.2";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.7.3";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -4670,11 +4670,7 @@ function chatBrief(ms){
     const rest=team=>{const r=events.find(r=>[teamKey(r.home),teamKey(r.away)].includes(teamKey(team)));return r?flAge(m.date,r.date)+" days since last recorded game":"unknown"};
     return [pdFmt([m])||`${m.date} ${m.time} ${m.home} vs ${m.away} · ကြေးမရှိ`,newsBrief(m),...[m.home,m.away].map(team=>`${team} | Recent: ${recent(team)||"—"} | Next: ${next(team)||"—"} | ${rest(team)}`)].join("\n");
   });
-  return `CWP V1.0 · မြန်မာအချိန် · ဂိုးဦးစားပေး။ နှစ်သင်းစလုံး 11/11 အတည်ပြု၊ ရင်းမြစ်နှင့် အချိန်ဖော်ပြပါ။ မပြည့်စုံ၊ ကွဲလွဲရင် REC မထုတ်ဘဲ screenshot တောင်းပါ။
-လက်ရှိခြေစွမ်း၊ အိမ်/အဝေး၊ ဒဏ်ရာ၊ နည်းဗျူဟာ၊ ပြီးပွဲ၊ လာမည့်ပွဲ၊ ပွဲပန်းမှု၊ ရာသီဥတုကို စစ်ပါ။ အတည်မပြုနိုင်တာကို မသိကြောင်းဖော်ပြပါ။ ခန့်မှန်းဂိုးကို provider xG နဲ့ ခွဲပြပါ။ အနိုင်ငွေ 5% ဖြတ်၍ မြန်မာကြေးတွက်ပါ။ 
-ပွဲတစ်ပွဲစီ 🏟 Home vs Away နဲ့စပြီး သုံးသပ်ချက်ရေးပါ။ နောက်ဆုံးမှာ တစ်ပွဲတစ်ကြောင်း အောက်ပါပုံစံဖြည့်ပါ။ Pick မှာ အသင်းနာမည်နဲ့ Over သို့ Under၊ မရွေးရင် - ထည့်ပါ။ Owner screenshot ဆို XI OWNER CONFIRMED သုံးပါ။
-REC | DD/MM | Home vs Away | λ H-A | Fair ... | Pick Team, Over | XI CONFIRMED | Source ...
-${games.join("\n\n")}`;
+  return games.join("\n\n");
 }
 
 async function saveForecast(m,pred){
@@ -4720,10 +4716,10 @@ function compactBrief(games){
       lu.source?`ကိုယ်တိုင်ဖြည့် — ${lu.source}${lu.manualAt?" · "+newsTime(lu.manualAt):""}`:"",
       newsBlocked(m)?"XI မပြည့်စုံ သို့မဟုတ် ကွဲလွဲနေသည်။ REC မထုတ်ပါနှင့်။":""].join("\n").trim();
   });
-  return blocks.join("\n\n────────\n\n")+"\n\nမူလနည်းစနစ်အတိုင်း သုံးသပ်ပါ။ နှစ်သင်းလုံး XI အတည်ပြုပြီးမှ တစ်ပွဲတစ်ကြောင်း ပြန်ပေးပါ။ မရွေးတဲ့ဘက်မှာ - ထည့်ပါ။\nREC | DD/MM | Home vs Away | λ H-A | Fair ... | Pick Team, Over | XI CONFIRMED | Source ...";
+  return blocks.join("\n\n────────\n\n");
 }
 function squadStamp(m){
-  return JSON.stringify([newsKey(m),...["h","a"].map(k=>[newsXI(m.lu?.[k]),m.lu?.[k]?.formation||"",shapeRows(m.lu?.[k])?.map(rowNames)])]);
+  return JSON.stringify([newsKey(m),newsXI(m.lu?.h),newsXI(m.lu?.a)]);
 }
 const sentSquads=new Map();
 function rememberSquads(games){
@@ -4731,11 +4727,13 @@ function rememberSquads(games){
 }
 function squadStale(m){return sentSquads.has(m.id)&&sentSquads.get(m.id)!==squadStamp(m)}
 function exportBrief(games){
-  const check=`ပွဲတစ်ပွဲချင်းစီအတွက် ပွဲရက်၊ ပွဲချိန်၊ ပြိုင်ပွဲ၊ အိမ်/အဝေး မှန်ကြောင်း အရင်စစ်ပါ။ ပေးထားတာကို အတည်ပြုပြီးသားဟု မယူဆပါနှင့်။
-Internet မှာ လက်ရှိပွဲရဲ့ Official Club / League Match Centre ကို ဦးစားပေးပြီး သီးခြားယုံကြည်ရတဲ့ Live Lineup ရင်းမြစ်နဲ့ပါ စစ်ပါ။ ခန့်မှန်းစာရင်း မသုံးပါနှင့်။ နှစ်သင်းလုံး Starting XI ၁၁ ယောက်စီကို အမည်အလိုက် တိုက်စစ်ပါ။ အရန်နဲ့ မရောပါနှင့်။ Formation ကို သီးခြားစစ်ပြီး ရင်းမြစ်က ခန့်မှန်းထားရင် ထင်မြင်ချက်လို့ ဖော်ပြပါ။ ရင်းမြစ် URL နဲ့ စစ်ချိန် MMT ဖော်ပြပါ။
-XI တစ်ယောက်ပင် ကွဲ၊ မပြည့်၊ Formation ကွဲလွဲ၊ အတည်မပြုနိုင် သို့မဟုတ် Internet မစစ်နိုင်ရင် အဲဒီပွဲအတွက် CONFIRM တောင်းပါ။ ကွာခြားချက်ကို ပြပြီး ပိုင်ရှင်ရဲ့ အတည်ပြုချက် သို့မဟုတ် တရားဝင် screenshot စောင့်ပါ။ ခန့်မှန်းချက်နဲ့ REC မထုတ်ပါနှင့်။ အခြားကိုက်ညီတဲ့ပွဲတွေကို ဆက်လုပ်ပါ။ ကွဲခဲ့တဲ့ပွဲကို အတည်ပြုချက်ရမှ အလိုအလျောက် ဆက်သုံးသပ်ပါ။
-ကိုက်ညီတဲ့ပွဲကိုသာ မူလနည်းစနစ်အတိုင်း ဆက်သုံးသပ်ပြီး 🏟 Home vs Away ဖြင့်စပါ။ အသင်းနာမည်ကို အောက်ပါအတိုင်းပင် ပြန်သုံးပါ။ REC ကို အဖြေဆုံးမှာ စုရေးပါ။ Source မှာ အမှန်တကယ်စစ်ခဲ့သည့် ရင်းမြစ်၊ အချိန် ထည့်ပါ။`;
-  return check+"\n\n"+($("#batchFormat").value==="full"?chatBrief(games):compactBrief(games));
+  const check=`ဒီ Project ရဲ့ လက်ရှိ Project Instructions အတိုင်း သုံးသပ်ပါ။
+Starting XI ကိုသာ အထူးစစ်ပါ။ ပွဲရက်၊ အချိန် (MMT)၊ အသင်းနှစ်သင်း ကိုက်ညီကြောင်း စစ်ပြီး Project ရဲ့ ရင်းမြစ်ဦးစားပေးအစီအစဉ်အတိုင်း Internet မှာ အတည်ပြုထားတဲ့ ပွဲထွက် ၁၁ ယောက်စီကို အမည်အလိုက် တိုက်စစ်ပါ။ အရန်၊ ခန့်မှန်းစာရင်း၊ ယခင်ပွဲစာရင်း မသုံးပါနှင့်။ အမည်စဉ် သို့မဟုတ် Formation သာကွဲလျှင် XI ကွဲသည်ဟု မယူဆပါနှင့်။
+တစ်ယောက်ပင် ကွဲလွဲ၊ မပြည့်စုံ သို့မဟုတ် အတည်မပြုနိုင်ပါက အဲဒီပွဲကိုသာ ချန်ပြီး ကွာခြားချက်ပြကာ Owner ထံ screenshot တောင်းပါ။ XI အတည်ပြုပြီးမှ ဆက်သုံးသပ်ပါ။`;
+  const data=$("#batchFormat").value==="full"?chatBrief(games):compactBrief(games);
+  const record=`App ထဲပြန်သွင်းရန် Project အဖြေအဆုံးတွင် အတည်ပြုပြီး သုံးသပ်ထားသော ပွဲများအတွက်သာ တစ်ပွဲတစ်ကြောင်း ထည့်ပါ။ မရွေးသည့်ဘက်တွင် - ထည့်ပါ။ Owner အတည်ပြု screenshot ဆို XI OWNER CONFIRMED သုံးပါ။ Source တွင် အမှန်တကယ် စစ်ခဲ့သည့် ရင်းမြစ်နှင့် အချိန် ဖော်ပြပါ။
+REC | DD/MM | Home vs Away | λ H-A | Fair ... | Pick Team, Over | XI CONFIRMED | Source ...`;
+  return [check,data,record].join("\n\n");
 }
 function batchPreview(all){
   const games=batchView().filter(m=>(all||batchSelected.has(m.id))&&!batchReason(m));
@@ -4913,7 +4911,7 @@ function pdParse(text){const raw=String(text||"").replace(/`/g,"");const lines=r
 function pdRender(){reviewedText=$("#vbText").value;const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class="small muted">REC စာကြောင်း မတွေ့ပါ — ChatGPT ခန့်မှန်း အဖြေ တစ်ခုလုံး (သို့) "REC | ..." စာကြောင်းတွေကို ကူးထည့်ပါ</p>';return}
   el.innerHTML=`<table class="mini hedge" style="width:100%"><thead><tr><th>ပွဲ</th><th>ChatGPT ရွေးချယ်ချက်</th><th>App ထဲ ကြေး (Yar → Internet)</th><th></th></tr></thead><tbody>${VB.map((x,i)=>{const m=x.m;const l=m?pdLines(m):{};
     const bp=x.bs&&m?(x.bs==="home"?m.home:m.away):"",has=m&&m.pred;
-    const verification=has?"ပွဲကြိုမှတ်တမ်း ရှိပြီး":!m?"ရက်နှင့် အသင်းအမည်ကို စစ်ပါ":!beforeKickoff(m)?"ပွဲမစမီသာ သိမ်းနိုင်သည်။ အချိန်စစ်ပါ။":newsBlocked(m)?"Team News မှာ XI နှစ်သင်းလုံး ပြန်စစ်ပါ":x.duplicate?"REC ထပ်နေသည်":x.invalid?"Pick ကို စစ်ပါ":!x.ok?"လူစာရင်း အတည်ပြုရန်လိုသည်":`<div class="small">${esc(x.xi+" "+x.source)}<br>${squadStale(m)?'<strong class="neg">⚠ Copy ကူးပြီးနောက် XI / Formation ပြောင်းထားသည်။ ChatGPT နဲ့ ပြန်စစ်ပါ။</strong><br>':""}${esc(m.home)} · ${esc(m.lu.h.formation||"Formation ?")} · ${shapeSummary(m.lu.h)}<br>${esc(m.away)} · ${esc(m.lu.a.formation||"Formation ?")} · ${shapeSummary(m.lu.a)}</div><label class="chk"><input type="checkbox" data-xi="${i}">နှစ်သင်း XI နှင့် Formation ကို တိုက်စစ်ပြီး</label>`;
+    const verification=has?"ပွဲကြိုမှတ်တမ်း ရှိပြီး":!m?"ရက်နှင့် အသင်းအမည်ကို စစ်ပါ":!beforeKickoff(m)?"ပွဲမစမီသာ သိမ်းနိုင်သည်။ အချိန်စစ်ပါ။":newsBlocked(m)?"Team News မှာ XI နှစ်သင်းလုံး ပြန်စစ်ပါ":x.duplicate?"REC ထပ်နေသည်":x.invalid?"Pick ကို စစ်ပါ":!x.ok?"လူစာရင်း အတည်ပြုရန်လိုသည်":`<div class="small">${esc(x.xi+" "+x.source)}<br>${squadStale(m)?'<strong class="neg">⚠ Copy ကူးပြီးနောက် ပွဲစဉ် သို့မဟုတ် XI ပြောင်းထားသည်။ ChatGPT နဲ့ ပြန်စစ်ပါ။</strong><br>':""}${esc(m.home)} · ${esc(m.lu.h.formation||"Formation ?")} · ${shapeSummary(m.lu.h)}<br>${esc(m.away)} · ${esc(m.lu.a.formation||"Formation ?")} · ${shapeSummary(m.lu.a)}</div><label class="chk"><input type="checkbox" data-xi="${i}">နှစ်သင်းလုံး ပွဲထွက် ၁၁ ယောက်စီ တိုက်စစ်ပြီး</label>`;
     return `<tr><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,mGiver(m))}</b>`:`<span class="chip loss">ပွဲ မတွေ့</span><br><span class="small">${esc(x.h)} vs ${esc(x.a)}</span>`}${x.txt?'<br><span class="chip">📝 အသေးစိတ်ပါ</span>':""}<br>${verification}</td>
       <td class="small">${x.lh!=null?`λ ${x.lh}-${x.la}<br>`:""}${x.fair?`ပေါက်သင့် ${esc(x.fair)}<br>`:""}${bp?`ဘော်ဒီ <b>${esc(bp)}</b> ${x.vb!=null?x.vb+"%":""} ${pdVerd(x.vb)}<br>`:""}${x.gs?`ဂိုး <b>${x.gs==="over"?"ပေါ်":"အောက်"}</b> ${x.vg!=null?x.vg+"%":""} ${pdVerd(x.vg)}`:""}${!bp&&!x.gs?"No Bet":""}</td>
       <td class="small">${l.body?`${l.body.src} ${esc(l.body.giver==="away"?m.away:m.home)} ${fmtML(l.body.ball,l.body.price)}`:"ဘော်ဒီ —"}<br>${l.goal?`${l.goal.src} ဂိုး ${fmtML(l.goal.ball,l.goal.price)}`:"ဂိုး —"}</td>
