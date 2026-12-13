@@ -513,6 +513,7 @@ section.view svg{max-width:100%;height:auto}
   </div>
 </header>
 
+<dialog id="newsEditor" style="width:min(94vw,560px);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px"></dialog>
 <dialog id="recordDialog" style="width:min(94vw,580px);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px">
   <form id="recordForm" style="display:grid;gap:12px">
     <h3>History ပြင်ဆင်ရန်</h3>
@@ -565,7 +566,7 @@ section.view svg{max-width:100%;height:auto}
   <section class="view" id="v-matches" hidden>
     <div class="row between"><h2>ပွဲစဉ် မှတ်တမ်း</h2><span class="small muted">မထိုးရသေးတဲ့ ပွဲတွေကို ကြိုမှတ်ထား၊ ထိုးချင်မှ “ထိုးမည်” နှိပ်ပါ</span></div>
     <details class="box" id="syncFixtures">
-      <summary class="box-h"><span>ပွဲစဉ်နှင့် ရလဒ် Auto · ESPN</span><span class="box-arrow"></span></summary>
+      <summary class="box-h"><span>ပွဲစဉ်နှင့် ရလဒ် Auto · ESPN · Team News</span><span class="box-arrow"></span></summary>
       <div class="box-body" style="display:grid;gap:12px">
         <div class="row" id="feedLeagues"></div>
         <div class="row">
@@ -574,7 +575,10 @@ section.view svg{max-width:100%;height:auto}
         </div>
         <div class="small muted">မြန်မာအချိန်ဖြင့် မနေ့၊ ဒီနေ့၊ မနက်ဖြန် ပွဲများ။ FT ထည့်ပါက ချိတ်ထားသော စောင့်ဆဲစာရင်းများကို တွက်ပါမည်။</div>
         <div class="row"><button id="feedOnce">ယခု သွင်းရန်</button><label class="chk"><input id="feedAuto" type="checkbox"> ဒီစက်မှာ App ဖွင့်ချိန်နှင့် မိနစ် ၃၀ တိုင်း</label></div>
-        <div id="feedStatus" class="small" role="status"></div>
+        <label class="chk"><input id="newsAuto" type="checkbox" checked> Team News · ပွဲမစမီ 60 / 45 / 30 / 15 မိနစ်အလို ESPN စစ်ရန်</label>
+<div class="small muted">App ဖွင့်ကြည့်နေချိန် · အထက်ပါလိဂ် ၅ ခု၏ ရှိပြီးသားပွဲများ · ဒဏ်ရာ၊ ပွဲပယ်နှင့် ရာသီဥတုကို ကိုယ်တိုင်ဖြည့်ပါ။</div>
+<div id="newsStatus" class="small" role="status"></div>
+<div id="feedStatus" class="small" role="status"></div>
       </div>
     </details>
     <div id="noLineBox" class="notice warn nlbox" hidden></div>
@@ -1186,7 +1190,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.5.0";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.6.0";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -1249,7 +1253,7 @@ function dbStart(){
       if(c==="history"){historyRevision++;HC_T=null;if(!auditBusy && auditSource.length)clearAudit();$("#hTeams").replaceChildren()}
       S[c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
       Q.filter(op=>op.col===c).forEach(applyLocal);
-      if(!snap.metadata||!snap.metadata.fromCache){got[c]=1;if(COLS.every(k=>got[k])){clearTimeout(timer);offline=false;showStoreNote("");flushQ();if(!feedReady){feedReady=true;setTimeout(autoFeed,1000)}}}
+      if(!snap.metadata||!snap.metadata.fromCache){got[c]=1;if(COLS.every(k=>got[k])){clearTimeout(timer);offline=false;showStoreNote("");flushQ();if(!feedReady){feedReady=true;setTimeout(autoFeed,1000);setTimeout(newsAuto,1800)}}}
       cacheSave();render();setSync();
     },err=>{clearTimeout(timer);showStoreNote("<span>စာရင်းဒေတာ ဖတ်မရပါ ("+esc(err&&err.code)+")။ စာမျက်နှာ ပြန်ဖွင့်ကြည့်ပါ။</span>",true)});
   });
@@ -2757,7 +2761,7 @@ function renderMatchDetail(){
 `:""}
   ${lineLog(m)}
   ${(()=>{try{return fairPanel(m,recs)}catch(e){return ""}})()}
-  ${luPanel(m)}
+  ${newsPanel(m)}
   <div class="md-teams-grid">${teamPanel(m.home,recs,"h:"+m.id,m.league)}${teamPanel(m.away,recs,"a:"+m.id,m.league)}</div>
   <div class="panel"><h3>နှစ်သင်း ယခင်တွေ့ဆုံမှု</h3>${h2h.length?`<div class="tbl-wrap"><table class="mini"><tbody>${h2h.map(r=>`<tr><td class="num">${esc(r.date)}</td><td style="text-align:left"><span class="${r.giver==="home"?"giver":""}">${esc(r.home)}</span> <b class="num">${r.hg}–${r.ag}</b> <span class="${r.giver==="away"?"giver":""}">${esc(r.away)}</span><br><span class="small muted">${esc(r.league)}</span></td><td>${r.body?`<span class="small ${r.giver?"giver":""}">${esc(r.giver==="home"?r.home:r.giver==="away"?r.away:"")}</span><br><span class="line-tag">${esc(r.body)}</span>`:'<span class="muted small">—</span>'}</td><td>${r.goal?`<span class="line-tag">${esc(r.goal)}</span>`:'<span class="muted small">—</span>'}<br><span class="small muted num">ဂိုး ${r.hg+r.ag}</span></td></tr>`).join("")}</tbody></table></div>`:'<span class="small muted">မှတ်တမ်းထဲမှာ ယခင်တွေ့ဆုံမှု မရှိသေးပါ။</span>'}</div>
   <details class="panel md-sec"${m.note?" open":""}><summary><b>မှတ်ချက်</b>${m.note?' <span class="small muted">✎</span>':""}</summary><div style="display:grid;gap:8px;margin-top:8px">
@@ -2771,7 +2775,12 @@ $("#mdBody").addEventListener("click",async e=>{
   if(a==="bet"){editing=null;pendingMatch=m.id;location.hash="new"}
   else if(a==="edit")editRecordedMatch(m);
   else if(a==="line"){await saveMatchLine(m,"md")}
-  else if(a==="lu"){const h=luParse($("#luH").value),aw=luParse($("#luA").value);await put("matches",Object.assign({},m,{lu:{h,a:aw}}));toast("လူစာရင်း သိမ်းပြီး")}
+  else if(a==="lu")newsEdit(m);
+  else if(a==="news")await newsUpdate(m);
+  else if(a==="brief"){
+    try{await navigator.clipboard.writeText(chatBrief([m]));toast("ChatGPT အတွက် ကူးပြီး")}
+    catch{const d=$("#newsEditor");d.innerHTML='<textarea rows="14" readonly></textarea><button>ပိတ်ရန်</button>';d.querySelector("textarea").value=chatBrief([m]);d.querySelector("button").onclick=()=>d.close();d.showModal();d.querySelector("textarea").select()}
+  }
   else if(a==="note"){await put("matches",Object.assign({},m,{note:$("#mdNote").value.trim()}));toast("မှတ်ချက် သိမ်းပြီး")}
   else if(a==="res"){const hg=$("#mdH").value,ag=$("#mdA").value;if(hg===""||ag===""||+hg<0||+ag<0){toast("ဂိုးရလဒ် နှစ်ဘက်လုံး ထည့်ပါ");return}
     await put("matches",Object.assign({},m,{hg:+hg,ag:+ag}));const pend=S.bets.filter(b=>b.matchId===m.id&&(b.hg==null||b.hg===""));let tot=0;
@@ -3568,9 +3577,182 @@ function flItem(i,k,team){const r=i.r;const gv=r.giver==="home"?r.home:r.away;co
 /* ---------- လူစာရင်း ---------- */
 function luSide(m,side){return (m.lu&&m.lu[side])||null}
 function luTeamPrev(m,k,n=3){return S.matches.filter(x=>x.id!==m.id&&x.lu&&x.date<m.date&&(teamKey(x.home)===k||teamKey(x.away)===k)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,n)}
-function luParse(t){const o={xi:[],out:[],sub:[]};String(t||"").split(/\n/).forEach(l=>{const mm=l.match(/^\s*(XI|ကစား|မပါ|လဲ|အစား)\s*[:：]\s*(.*)$/i);if(!mm)return;const v=mm[2].split(/[,၊]/).map(x=>x.trim()).filter(Boolean);
-  const k=mm[1].toLowerCase();if(k==="xi"||k==="ကစား")o.xi=v;else if(k==="မပါ")o.out=v;else o.sub=v});return o}
-function luText(x){if(!x)return "";return [x.xi&&x.xi.length?"XI: "+x.xi.join(", "):"",x.out&&x.out.length?"မပါ: "+x.out.join(", "):"",x.sub&&x.sub.length?"လဲ: "+x.sub.join(", "):""].filter(Boolean).join("\n")}
+
+const newsFields={xi:"Starting XI",bench:"အရန်",formation:"Formation",injured:"ဒဏ်ရာရ",suspended:"ပွဲပယ်",out:"မပါ",sub:"လဲ"};
+const newsAt=m=>Date.parse(`${m.date}T${m.time}+06:30`);
+const newsTime=t=>feedTime(t).slice(0,16).replace("T"," ")+" MMT";
+const newsCode=m=>Object.keys(feedSports).find(k=>feedSports[k]===m.league);
+const newsKey=m=>JSON.stringify([m.date,m.time,m.home,m.away,m.league]);
+const newsLog=m=>Array.isArray(m.news)?m.news.filter(x=>x.key===newsKey(m)):[];
+const newsXI=x=>(x?.xi||[]).map(v=>v.trim().toLowerCase()).sort();
+const newsFull=x=>new Set(newsXI(x)).size===11&&x.xi.length===11;
+const newsChanged=(a,b)=>["h","a"].some(k=>newsFull(a?.[k])&&newsFull(b?.[k])&&JSON.stringify(newsXI(a[k]))!==JSON.stringify(newsXI(b[k])));
+const newsReady=lu=>newsFull(lu?.h)&&newsFull(lu?.a)&&!lu.conflict;
+const newsBusy=new Set(),newsRetry=new Map();
+function newsSlot(m){
+  const left=(newsAt(m)-Date.now())/60000;
+  return left>0&&[15,30,45,60].find(n=>left<=n);
+}
+async function newsFetch(path){
+  const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+path,{cache:"no-store",signal:AbortSignal.timeout(14000)});
+  if(!r.ok)throw Error();
+  return r.json();
+}
+function newsParse(m,j,id){
+  const c=j.header?.competitions?.[0];
+  if(String(c?.id)!==id||c.status?.type?.name!=="STATUS_SCHEDULED"||Date.parse(c.date)!==newsAt(m))throw Error();
+  const data={};
+  for(const side of ["home","away"]){
+    const team=c.competitors.find(t=>t.homeAway===side)?.team;
+    if(!team?.displayName||auditName(dispTeam(team.displayName))!==auditName(m[side]))throw Error();
+    const r=j.rosters?.find(t=>t.homeAway===side&&t.team?.id===team.id);
+    const names=start=>(r?.roster||[]).filter(p=>p.starter===start).map(p=>p.athlete?.displayName).filter(Boolean);
+    data[side[0]]={xi:names(true),bench:names(false),formation:r?.formation||""};
+  }
+  return data;
+}
+async function newsRead(m){
+  const code=newsCode(m);
+  let id=/^espn_(\d+)$/.exec(m.id)?.[1];
+  if(!id){
+    const date=new Date(newsAt(m)).toISOString().slice(0,10).replaceAll("-","");
+    const board=await newsFetch(`${code}/scoreboard?dates=${date}`);
+    const matches=board.events.map(e=>feedGame(e,m.league)).filter(g=>g&&newsAt(g)===newsAt(m)&&["home","away"].every(s=>auditName(g[s])===auditName(m[s])));
+    if(matches.length!==1)throw Error();
+    id=matches[0].id.slice(5);
+  }
+  return newsParse(m,await newsFetch(`${code}/summary?event=${id}`),id);
+}
+function newsMerge(m,incoming){
+  const old=m.lu||{},lu={...old};
+  for(const side of ["h","a"]){
+    const prior=old[side]||{},fresh=incoming[side];
+    lu[side]={...prior};
+    if(prior.xi?.length&&(prior.manualXI||prior.origin!=="ESPN")){
+      if(newsChanged({[side]:prior},{[side]:fresh}))lu.conflict=true;
+      for(const k of ["bench","formation"])if(!prior[k]?.length&&fresh[k]?.length)lu[side][k]=fresh[k];
+    }else if(newsFull(fresh)||!newsFull(prior)&&fresh.xi.length){
+      Object.assign(lu[side],{xi:fresh.xi,origin:"ESPN",at:Date.now()});
+      for(const f of ["bench","formation"])if(fresh[f]?.length&&!prior["manual_"+f])lu[side][f]=fresh[f];
+      if(lu[side].bench?.some(p=>newsXI(fresh).includes(p.toLowerCase()))){
+        if(prior.manual_bench)lu.conflict=true;
+        else lu[side].bench=[];
+      }
+    }
+  }
+  return lu;
+}
+function newsOnline(){return feedReady&&FS&&db&&!offline&&!Q.length&&!restoring&&!flushing&&!editingMatch&&!editing}
+async function newsCommit(m,lu,source,slot,raw){
+  if(!newsOnline()||m.news!=null&&!Array.isArray(m.news))throw Error();
+  const changed=newsChanged(m.lu,lu)||!!lu.conflict;
+  const item={key:newsKey(m),at:Date.now(),slot,source,changed,lu,raw,quote:pdFmt([m])};
+  const news=[...(m.news||[]),item].slice(-24);
+  const ref=FS.collection("matches").doc(m.id);
+  await FS.runTransaction(async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists||!newsOnline()||fbEnc(fbDec(snap)).j!==fbEnc(m).j||raw&&(!beforeKickoff(m)||slot&&newsSlot(m)!==slot))throw Error();
+    const keep=raw&&!raw.h.xi.length&&!raw.a.xi.length;
+    tx.set(ref,fbEnc(keep?{...m,news}:{...m,lu,news}));
+  });
+  return changed;
+}
+async function newsUpdate(m,slot=null){
+  if(newsBusy.has(m.id))return;
+  if(!newsOnline()||!beforeKickoff(m)||!newsCode(m)){if(!slot)toast("ပွဲချိန်၊ လိဂ်နဲ့ Sync စစ်ပါ");return}
+  newsBusy.add(m.id);
+  const report=t=>{$("#newsStatus").textContent=m.home+" vs "+m.away+" · "+t;if(!slot||viewMatch===m.id||t.startsWith("⚠"))toast(t)};
+  try{
+    report("ESPN စစ်နေပါတယ်…");
+    const raw=await newsRead(m);
+    const lu=newsMerge(m,raw);
+    if(slot&&(!$("#newsAuto").checked||document.hidden||$("#newsEditor").open||document.activeElement?.matches("input,textarea,select")))return;
+    const changed=await newsCommit(m,lu,"ESPN",slot,raw);
+    report(changed?"⚠ လူစာရင်းပြောင်းလဲမှု စစ်ပါ":newsReady(raw)?"ESPN · 11/11 ရပါပြီ":"ESPN · လူစာရင်း မပြည့်သေးပါ");
+  }catch{
+    newsRetry.set(m.id,Date.now()+120000);
+    report("အချက်အလက် မရပါ။ ပွဲချိန်၊ အသင်းနဲ့ Sync စစ်ပါ");
+  }finally{newsBusy.delete(m.id)}
+}
+async function newsAuto(){
+  if(!$("#newsAuto").checked||!newsOnline()||document.hidden||feedBusy||newsBusy.size||document.activeElement?.matches("input,textarea,select")||$("#newsEditor")?.open)return;
+  for(const m of S.matches){
+    if(!m.time||m.hg!=null&&m.hg!=="")continue;
+    const slot=newsSlot(m);
+    if(!slot||!newsCode(m)||!beforeKickoff(m)||newsRetry.get(m.id)>Date.now()||newsLog(m).some(x=>x.slot===slot))continue;
+    await newsUpdate(m,slot);
+    break;
+  }
+}
+try{$("#newsAuto").checked=localStorage.getItem("cwp-news-auto")!=="off"}catch{}
+$("#newsAuto").onchange=e=>{try{localStorage.setItem("cwp-news-auto",e.target.checked?"on":"off")}catch{}newsAuto()};
+setInterval(newsAuto,5000);
+document.addEventListener("visibilitychange",newsAuto);
+
+
+function newsText(x){
+  return Object.entries(newsFields).map(([k,label])=>`${label}: ${Array.isArray(x?.[k])?x[k].join(", ")||"မသိရသေး":x?.[k]||"မသိရသေး"}`).join("\n");
+}
+function newsBrief(m){
+  const last=newsLog(m).at(-1);
+  const lu=m.lu;
+  return [last?`${last.source} ${newsTime(last.at)}`:"",lu?.conflict?"CONFLICT · REC မထုတ်ပါနှင့်":newsReady(lu)?"11/11 · verify source":"XI incomplete · verify both teams before REC",
+    ...["h","a"].map(k=>{const x=lu?.[k];return `${k==="h"?m.home:m.away} · ${x?.origin||"—"} ${x?.at?newsTime(x.at):""}\n${newsText(x)}`}),
+    `Manual source: ${lu?.source||"—"} ${lu?.manualAt?newsTime(lu.manualAt):""} · Weather: ${lu?.weather||"မသိရသေး"}`].join("\n");
+}
+function newsPanel(m){
+  const rows=newsLog(m).slice().reverse(),last=rows[0],lu=m.lu;
+  const count=k=>lu?.[k]?.xi?.length||0;
+  return `<details class="panel md-sec" ${beforeKickoff(m)||lu?"open":""}><summary><b>👥 လူစာရင်း · Team News</b> <span class="chip ${newsReady(lu)?"win":"push"}">${count("h")}/11 · ${count("a")}/11</span></summary>
+  <div style="display:grid;gap:10px;margin-top:10px;overflow-wrap:anywhere">
+  ${lu?.conflict?'<b class="neg">⚠ ESPN နှင့် ကိုယ်တိုင်ဖြည့်ထားသော XI ကွဲနေသည်။ မှတ်တမ်းစစ်ပြီး ပြန်အတည်ပြုပါ။</b>':last?.changed?'<b class="neg">⚠ XI ပြောင်းထားသည်။ ခန့်မှန်းချက် ပြန်စစ်ပါ။</b>':""}
+  <div class="small muted">${last?esc(last.source+" · "+newsTime(last.at)):"မစစ်ရသေး"} · ${newsCode(m)?"ESPN · 60 / 45 / 30 / 15 min":"ဒီလိဂ်အတွက် ကိုယ်တိုင်ဖြည့်ပါ"}</div>
+  <div class="row">${beforeKickoff(m)&&newsCode(m)?'<button type="button" data-md="news">↻ ESPN စစ်ရန်</button>':""}<button type="button" data-md="lu">ထည့် / ပြင်</button><button type="button" data-md="brief">Copy for ChatGPT</button></div>
+  ${["h","a"].map(k=>`<div><b>${esc(k==="h"?m.home:m.away)}</b> · ${esc(lu?.[k]?.origin||"—")}<div class="small" style="white-space:pre-wrap">${esc(newsText(lu?.[k]))}</div></div>`).join("")}
+  <div class="small">ရာသီဥတု · ${esc(lu?.weather||"မသိရသေး")} · ${esc(lu?.source||"")}</div>
+  <details><summary>စစ်ဆေးမှုမှတ်တမ်း (${rows.length})</summary>${rows.map(x=>`<details><summary class="small">${x.changed?"⚠ ":""}${esc(newsTime(x.at))} · ${x.slot?x.slot+" min · ":""}${esc(x.source)}</summary><div class="small" style="white-space:pre-wrap">${esc([x.quote,m.home,newsText((x.raw||x.lu).h),m.away,newsText((x.raw||x.lu).a),x.lu.weather].join("\n"))}</div></details>`).join("")}</details>
+  <details><summary>ယခင်ပွဲနှင့် နှိုင်းယှဉ်</summary>${luTeamBlock(m,"h",m.home)}${luTeamBlock(m,"a",m.away)}</details></div></details>`;
+}
+function newsEdit(m){
+  const d=$("#newsEditor");
+  d.innerHTML=`<form><h3>👥 Team News</h3><p class="small muted">အမည်များကို ကော်မာနဲ့ ခွဲပါ။ မသိရင် အလွတ်ထားပါ။ အတည်ပြုထားတဲ့ XI ကိုသာ ထည့်ပါ။</p>
+    ${["h","a"].map(k=>`<h4>${esc(k==="h"?m.home:m.away)}</h4>${Object.entries(newsFields).map(([f,label])=>{
+      const v=m.lu?.[k]?.[f];
+      return `<label style="display:block;margin:8px 0">${label}<textarea style="width:100%" name="${k+f}" rows="${["xi","bench"].includes(f)?3:1}" maxlength="650">${esc(Array.isArray(v)?v.join(", "):v||"")}</textarea></label>`
+    }).join("")}`).join("")}
+    <label>ရာသီဥတု<input name="weather" maxlength="160" value="${esc(m.lu?.weather||"")}"></label>
+    <label>ရင်းမြစ်<input name="source" maxlength="120" required placeholder="Official / Screenshot" value="${esc(m.lu?.source||"")}"></label>
+    ${m.lu?.conflict?'<label class="chk"><input type="checkbox" required>ကွဲလွဲနေတဲ့ XI နှစ်ခုကို ပြန်စစ်ပြီးပါပြီ</label>':""}
+    <p role="status" class="neg"></p><div class="row"><button class="primary" type="submit">သိမ်းမည်</button><button type="button">ပိတ်မည်</button></div></form>`;
+  d.querySelector('[type=button]').onclick=()=>d.close();
+  d.querySelector("form").onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.target,values=new FormData(form),v=name=>values.get(name).trim(),error=form.querySelector("[role=status]");
+    const lu={source:v("source"),weather:v("weather"),manualAt:Date.now(),conflict:false};
+    if(!lu.source){error.textContent="ရင်းမြစ် ဖြည့်ပါ";return}
+    for(const k of ["h","a"]){
+      const x=lu[k]={};
+      for(const field in newsFields)x[field]=field==="formation"?v(k+field):v(k+field).split(/[,၊\n]/).map(s=>s.trim()).filter(Boolean);
+      const all=x.xi.concat(x.bench).map(n=>n.toLowerCase());
+      if(x.xi.length>11||new Set(all).size!==all.length){error.textContent="XI ၁၁ ယောက်ထက်ပိုခြင်း၊ အမည်ထပ်ခြင်း စစ်ပါ";return}
+      const same=!m.lu?.conflict&&JSON.stringify(x.xi)===JSON.stringify(m.lu?.[k]?.xi);
+      x.origin=same&&m.lu[k].origin||lu.source;x.at=same&&m.lu[k].at||lu.manualAt;
+      for(const f of ["bench","formation"]){
+        const prior=m.lu?.[k];
+        x["manual_"+f]=!!x[f].length&&(!!prior?.["manual_"+f]||JSON.stringify(x[f])!==JSON.stringify(prior?.[f]));
+      }
+      x.manualXI=!!x.xi.length&&(!same||m.lu[k].manualXI||x.origin!=="ESPN");
+    }
+    const submit=form.querySelector("[type=submit]");
+    submit.disabled=true;
+    try{await newsCommit(m,lu,lu.source,null,null);d.close();toast("လူစာရင်း သိမ်းပြီး")}
+    catch{error.textContent="Sync သို့မဟုတ် ပွဲအချက်အလက် ပြောင်းလဲမှု စစ်ပါ။ ပြန်ဖွင့်ပြီး သိမ်းပါ။"}
+    finally{submit.disabled=false}
+  };
+  d.showModal();
+}
+
+
 function luTeamBlock(m,side,team){const k=teamKey(team);const cur=luSide(m,side);const prev=luTeamPrev(m,k);
   const sideOf=x=>teamKey(x.home)===k?"h":"a";
   const cnt=new Map();prev.forEach(x=>{const l=x.lu[sideOf(x)];(l&&l.xi||[]).forEach(p=>cnt.set(p,(cnt.get(p)||0)+1))});
@@ -3582,12 +3764,7 @@ function luTeamBlock(m,side,team){const k=teamKey(team);const cur=luSide(m,side)
    ${prev.length?`<div class="small" style="margin-top:4px"><b>ယခင်ပွဲတွေ (လူစာရင်းနဲ့ ကြေး)</b></div>${prev.map(x=>{const l=x.lu[sideOf(x)]||{};const ln=(yid&&dLine(x,yid))||x.line||"";
      return `<div class="small">${esc(ddmm(x.date))} ${tN(x.home,rG(x)==="home")} <b class="num">${x.hg!=null?x.hg+"–"+x.ag:"vs"}</b> ${tN(x.away,rG(x)==="away")} · <span class="line-tag">${esc(ln)}</span>${l.out&&l.out.length?` · <span class="muted">မပါ: ${esc(l.out.join("၊ "))}</span>`:""}</div>`}).join("")}`:""}
   </div>`}
-function luPanel(m){return `<details class="panel md-sec"${m.lu?" open":""}><summary><b>👥 လူစာရင်း</b> <span class="small muted">${m.lu?"":"(မထည့်ရသေး)"}</span></summary><div style="display:grid;gap:6px;margin-top:8px">
-  ${luTeamBlock(m,"h",m.home)}${luTeamBlock(m,"a",m.away)}
-  <details><summary class="small">လူစာရင်း ထည့်/ပြင်</summary><div class="small muted">ပုံစံ — XI: နာမည်, နာမည် · မပါ: နာမည် (ဒဏ်ရာ) · လဲ: 60' ဝင်←ထွက်</div>
-   <div class="small">${esc(m.home)}</div><textarea id="luH" rows="3">${esc(luText(luSide(m,"h")))}</textarea>
-   <div class="small">${esc(m.away)}</div><textarea id="luA" rows="3">${esc(luText(luSide(m,"a")))}</textarea>
-   <button type="button" data-md="lu">လူစာရင်း သိမ်း</button></details></div></details>`}
+
 let FLRECS=[];
 function fairPanel(m,recs){
   FLRECS=recs;
@@ -4308,7 +4485,8 @@ function chatBrief(ms){
     const events=allRecs().filter(r=>r.date&&r.date<m.date);
     const recent=team=>events.filter(r=>[teamKey(r.home),teamKey(r.away)].includes(teamKey(team))).slice(0,5).map(r=>`${r.date} ${r.home} ${r.hg}-${r.ag} ${r.away}`).join("; ");
     const next=team=>S.matches.filter(r=>r.date>m.date&&[teamKey(r.home),teamKey(r.away)].includes(teamKey(team))).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,2).map(r=>`${r.date} ${r.home} vs ${r.away}`).join("; ");
-    return [pdFmt([m]),...[[m.home,m.lu?.h],[m.away,m.lu?.a]].map(([team,lu])=>`${team} | Recent: ${recent(team)||"—"} | Next: ${next(team)||"—"} | XI to verify: ${lu?.xi?.join(", ")||"—"}`)].join("\n");
+    const rest=team=>{const r=events.find(r=>[teamKey(r.home),teamKey(r.away)].includes(teamKey(team)));return r?flAge(m.date,r.date)+" days since last recorded game":"unknown"};
+    return [pdFmt([m])||`${m.date} ${m.time} ${m.home} vs ${m.away} · ကြေးမရှိ`,newsBrief(m),...[m.home,m.away].map(team=>`${team} | Recent: ${recent(team)||"—"} | Next: ${next(team)||"—"} | ${rest(team)}`)].join("\n");
   });
   return `CWP V1.0 · မြန်မာအချိန် · ဂိုးဦးစားပေး။ နှစ်သင်းစလုံး 11/11 အတည်ပြု၊ ရင်းမြစ်နှင့် အချိန်ဖော်ပြပါ။ မပြည့်စုံ၊ ကွဲလွဲရင် REC မထုတ်ဘဲ screenshot တောင်းပါ။
 လက်ရှိခြေစွမ်း၊ အိမ်/အဝေး၊ ဒဏ်ရာ၊ နည်းဗျူဟာ၊ ပြီးပွဲ၊ လာမည့်ပွဲ၊ ပွဲပန်းမှု၊ ရာသီဥတုကို စစ်ပါ။ အတည်မပြုနိုင်တာကို မသိကြောင်းဖော်ပြပါ။ ခန့်မှန်းဂိုးကို provider xG နဲ့ ခွဲပြပါ။ အနိုင်ငွေ 5% ဖြတ်၍ မြန်မာကြေးတွက်ပါ။ 
@@ -4358,6 +4536,9 @@ $("#vbPrev").addEventListener("change",e=>{if(e.target.matches("[data-pdm]")){co
 $("#vbPrev").addEventListener("click",e=>{const a=e.target.closest("[data-pdall]");if(a){$$("#vbPrev [data-pdm]").forEach(c=>c.checked=a.dataset.pdall==="1"||(a.dataset.pdall==="y"&&c.dataset.y==="1"));$("#pdN").textContent=$$("#vbPrev [data-pdm]:checked").length;return}
   if(e.target.closest("#pdCopyGo")){const ids=$$("#vbPrev [data-pdm]:checked").map(c=>c.dataset.pdm);pdDoCopy(ids.map(id=>S.matches.find(m=>m.id===id)).filter(Boolean))}});
 $("#mdBody").addEventListener("click",e=>{if(e.target.closest("[data-pdone]")){const m=S.matches.find(x=>x.id===viewMatch);if(m)pdDoCopy([m])}});
+function newsBlocked(m){
+  return !!m.lu?.conflict||!!(m.lu?.h?.xi?.length||m.lu?.a?.xi?.length)&&!newsReady(m.lu);
+}
 function pdParse(text){const raw=String(text||"").replace(/`/g,"");const lines=raw.split(/\r?\n/);
   // analysis blocks start with 🏟
   const blocks=[];let cur=null;for(const ln of lines){if(/^\s*🏟/.test(ln)){cur={head:ln,txt:[ln]};blocks.push(cur)}else if(cur&&!/^\s*REC\s*\|/i.test(ln))cur.txt.push(ln)}
@@ -4382,7 +4563,7 @@ function pdParse(text){const raw=String(text||"").replace(/`/g,"");const lines=r
         auditName(m.home)===auditName(x.h)&&auditName(m.away)===auditName(x.a));
       x.m=candidates.length===1?candidates[0]:null;
       if(x.m){
-        x.ok=beforeKickoff(x.m)&&!x.m.pred&&(!x.xi||["CONFIRMED","OWNER CONFIRMED"].includes(x.xi));
+        x.ok=!newsBlocked(x.m)&&beforeKickoff(x.m)&&!x.m.pred&&(!x.xi||["CONFIRMED","OWNER CONFIRMED"].includes(x.xi));
         if(vbTeamScore(x.h,x.m.away)>vbTeamScore(x.h,x.m.home)){[x.lh,x.la]=[x.la,x.lh]}
         x.bs=x.pb?(vbTeamScore(x.pb,x.m.home)>=vbTeamScore(x.pb,x.m.away)?"home":"away"):null;if(x.pb&&Math.max(vbTeamScore(x.pb,x.m.home),vbTeamScore(x.pb,x.m.away))<3)x.bs=null;
         x.gs=x.pg?(/under|အောက်|-/i.test(x.pg)?"under":/over|ပေါ်|\+/i.test(x.pg)?"over":null):null;
@@ -4395,7 +4576,7 @@ function pdParse(text){const raw=String(text||"").replace(/`/g,"");const lines=r
 function pdRender(){const el=$("#vbPrev");if(!VB.length){el.innerHTML='<p class="small muted">REC စာကြောင်း မတွေ့ပါ — ChatGPT ခန့်မှန်း အဖြေ တစ်ခုလုံး (သို့) "REC | ..." စာကြောင်းတွေကို ကူးထည့်ပါ</p>';return}
   el.innerHTML=`<table class="mini hedge" style="width:100%"><thead><tr><th>ပွဲ</th><th>ChatGPT ရွေးချယ်ချက်</th><th>App ထဲ ကြေး (Yar → Internet)</th><th></th></tr></thead><tbody>${VB.map((x,i)=>{const m=x.m;const l=m?pdLines(m):{};
     const bp=x.bs&&m?(x.bs==="home"?m.home:m.away):"",has=m&&m.pred;
-    const verification=has?"ပွဲကြိုမှတ်တမ်း ရှိပြီး":!m?"ရက်နှင့် အသင်းအမည်ကို စစ်ပါ":!beforeKickoff(m)?"ပွဲမစမီသာ သိမ်းနိုင်သည်။ အချိန်စစ်ပါ။":x.invalid?"Pick ကို စစ်ပါ":!x.ok?"လူစာရင်း အတည်ပြုရန်လိုသည်":x.xi?esc(x.xi+" "+x.source):`<label class="chk"><input type="checkbox" data-xi="${i}">နှစ်သင်း 11/11 ကိုယ်တိုင် အတည်ပြုပြီး</label>`;
+    const verification=has?"ပွဲကြိုမှတ်တမ်း ရှိပြီး":!m?"ရက်နှင့် အသင်းအမည်ကို စစ်ပါ":!beforeKickoff(m)?"ပွဲမစမီသာ သိမ်းနိုင်သည်။ အချိန်စစ်ပါ။":newsBlocked(m)?"Team News မှာ XI နှစ်သင်းလုံး ပြန်စစ်ပါ":x.invalid?"Pick ကို စစ်ပါ":!x.ok?"လူစာရင်း အတည်ပြုရန်လိုသည်":x.xi?esc(x.xi+" "+x.source):`<label class="chk"><input type="checkbox" data-xi="${i}">နှစ်သင်း 11/11 ကိုယ်တိုင် အတည်ပြုပြီး</label>`;
     return `<tr><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,mGiver(m))}</b>`:`<span class="chip loss">ပွဲ မတွေ့</span><br><span class="small">${esc(x.h)} vs ${esc(x.a)}</span>`}${x.txt?'<br><span class="chip">📝 အသေးစိတ်ပါ</span>':""}<br>${verification}</td>
       <td class="small">${x.lh!=null?`λ ${x.lh}-${x.la}<br>`:""}${x.fair?`ပေါက်သင့် ${esc(x.fair)}<br>`:""}${bp?`ဘော်ဒီ <b>${esc(bp)}</b> ${x.vb!=null?x.vb+"%":""} ${pdVerd(x.vb)}<br>`:""}${x.gs?`ဂိုး <b>${x.gs==="over"?"ပေါ်":"အောက်"}</b> ${x.vg!=null?x.vg+"%":""} ${pdVerd(x.vg)}`:""}${!bp&&!x.gs?"No Bet":""}</td>
       <td class="small">${l.body?`${l.body.src} ${esc(l.body.giver==="away"?m.away:m.home)} ${fmtML(l.body.ball,l.body.price)}`:"ဘော်ဒီ —"}<br>${l.goal?`${l.goal.src} ဂိုး ${fmtML(l.goal.ball,l.goal.price)}`:"ဂိုး —"}</td>
@@ -4412,9 +4593,9 @@ async function pdApply(){
   let n=0;
   try{for(const x of checked){
     const m=S.matches.find(z=>z.id===x.m.id);
-    if(!m||m.pred||!beforeKickoff(m)||JSON.stringify(pdLines(m))!==JSON.stringify(pdLines(x.m)))continue;
+    if(!m||m.pred||newsBlocked(m)||JSON.stringify(m.lu)!==JSON.stringify(x.m.lu)||!beforeKickoff(m)||JSON.stringify(pdLines(m))!==JSON.stringify(pdLines(x.m)))continue;
     const l=pdLines(m);
-    const pred={t:Date.now(),xi:x.xi||"OWNER CONFIRMED",source:x.source,comparison:savedComparison(m,l),lh:x.lh??null,la:x.la??null,fair:x.fair||"",dealer:x.dealer||"",bs:x.bs||null,gs:x.gs||null,vb:x.vb??null,vg:x.vg??null,
+    const pred={t:Date.now(),xi:x.xi||"OWNER CONFIRMED",source:x.source,teamNews:m.lu||null,comparison:savedComparison(m,l),lh:x.lh??null,la:x.la??null,fair:x.fair||"",dealer:x.dealer||"",bs:x.bs||null,gs:x.gs||null,vb:x.vb??null,vg:x.vg??null,
       lb:x.bs&&l.body?{giver:l.body.giver,ball:l.body.ball,price:l.body.price,src:l.body.src}:null,lg:x.gs&&l.goal?{ball:l.goal.ball,price:l.goal.price,src:l.goal.src}:null,
       txt:x.txt||(m.pred&&m.pred.txt)||"",rec:x.raw};
     if(await saveForecast(m,pred))n++}
