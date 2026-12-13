@@ -519,6 +519,7 @@ section.view svg{max-width:100%;height:auto}
 @media(max-width:500px){#matchList .result-live:not(:empty){flex-wrap:wrap;max-width:96px;gap:2px}}
 button.chat-copy:enabled{background:#087747;color:white;border-color:#066c41;font-weight:700}
 button.chat-copy.copy-ss:enabled{background:#fff1cc;color:#734300;border-color:#d9a635}
+#matchList button.chat-copy.has-forecast{background:#000;color:#fff;border-color:#000;opacity:1}
 button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;opacity:.55;cursor:not-allowed}
 #vbBox .box-body{grid-template-columns:minmax(0,1fr)}
 #vbPrev{min-width:0;overflow-x:auto;scroll-margin-top:clamp(96px,20vh,160px)}
@@ -1267,7 +1268,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.8";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.9";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -5469,11 +5470,13 @@ function batchRender(){
     const why=m?singleCopyReason(m):"ပွဲမရှိပါ";
     const ss=!why&&needsScreenshot(m);
     btn.classList.toggle("copy-ss",ss);
+    const saved=btn.classList.contains("copy-game")&&!!(m?.pred||m?.predReport);
+    btn.classList.toggle("has-forecast",saved);
     const label=btn.dataset.act?"📋 ChatGPT":btn.dataset.pdone?"🔮 ခန့်မှန်းဖို့ Copy":"Copy for ChatGPT";
-    const caption=label+(ss?" + SS":"");
+    const caption=(saved?"✓ ":"")+label+(ss?" + SS":"");
     if(btn.textContent!==caption)btn.textContent=caption;
     btn.disabled=!!why;
-    btn.title=why||(ss?"XI မပါဘဲ ကူးရန် · Screenshot ပါ ပို့ပါ":"Ready · Copy for ChatGPT");
+    btn.title=(saved?"ခန့်မှန်းချက် သိမ်းပြီး · ":"")+(why||(ss?"XI မပါဘဲ ကူးရန် · Screenshot ပါ ပို့ပါ":"Ready · Copy for ChatGPT"));
   }
 }
 async function batchUpdate(){
