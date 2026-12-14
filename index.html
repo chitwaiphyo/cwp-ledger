@@ -633,6 +633,8 @@ input:is([id*="Stake"],[id*="Amt"]){color:var(--cash);font-weight:650}
 body:has(:is(#v-matches,#v-match):not([hidden])) .wrap{max-width:none;width:100%}
 @media(min-width:1200px){
   #matchList table.mtable{width:100%!important}
+  #matchList .mtable th + th,
+  #matchList .mtable tr.mrow:not(.sub) > td + td{border-left:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
   #matchList .mtable td.team{white-space:normal;overflow-wrap:anywhere}
   #matchList .k-lg{white-space:normal}
 }
@@ -1480,7 +1482,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.27";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.28";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
