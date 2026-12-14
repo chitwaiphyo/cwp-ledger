@@ -629,6 +629,18 @@ input:is([id*="Stake"],[id*="Amt"]){color:var(--cash);font-weight:650}
 .pick-table td small,.analysis-text{color:var(--ink)}
 .pick-compare .pick-table td{color:var(--section)}
 .gap-value{color:var(--cash);font-weight:650}
+#matchReview{margin:10px 0;max-width:100%;overflow:hidden}
+#matchReview .row{flex-wrap:wrap}
+#matchReview .analysis-scroll{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px}
+#matchReview table{width:100%;min-width:950px!important;table-layout:fixed;border-collapse:separate;border-spacing:0}
+#matchReview :is(td,th){white-space:normal;overflow-wrap:anywhere;text-align:center;vertical-align:top;padding:9px 6px;border-right:1px solid var(--line);line-height:1.75}
+#matchReview th{font-size:12px;text-transform:none;letter-spacing:normal}
+#matchReview :is(td,th)>b:first-child{display:block;color:var(--body-ink);font-size:14px}
+#matchReview :is(td,th):nth-child(n+4)>b:first-child{color:var(--goal-ink)}
+#matchReview :is(td,th):nth-child(n+4){background:color-mix(in srgb,var(--goal-ink) 5%,var(--surface))}
+#matchReview th:first-child{position:sticky;left:0;background:var(--surface);box-shadow:2px 0 4px #0001;width:18%;z-index:1;vertical-align:middle}
+#matchReview [data-review-match]{max-width:100%;white-space:normal;color:var(--accent);font-weight:700;padding:4px}
+@media(max-width:650px){#matchReview .box-body{padding:8px}#matchReview th:first-child{width:112px}#matchReview table{min-width:840px!important}}
 </style>
 
 <header class="top">
@@ -815,6 +827,19 @@ input:is([id*="Stake"],[id*="Amt"]){color:var(--cash);font-weight:650}
       <span class="small muted">MMT 12:00 နောက် ပထမကြေး · 18:00 နောက် ညနေကြေး · ထို့နောက် မိနစ် ၃၀ တိုင်း · App ပြန်ဖွင့်လျှင် လက်ရှိကြေးမှတ်မည်</span>
       <span id="netStatus" class="small" role="status"></span>
     </div>
+    <details class="box" id="matchReview">
+      <summary class="box-h"><span>📊 Analysis History · App Analysis နှင့် ChatGPT</span><span class="box-arrow"></span></summary>
+      <div class="box-body">
+        <div class="row">
+          <button type="button" data-day-step="-1">‹ အရင်နေ့</button>
+          <input type="date" aria-label="Analysis ပွဲနေ့" id="matchReviewDate" style="width:auto">
+          <button type="button" data-day-step="1">နောက်နေ့ ›</button>
+          <button type="button" data-day-step="0">ယနေ့</button>
+        </div>
+        <p class="small muted">ပွဲနေ့ မနက် ၁၀ နာရီမှ နောက်နေ့ မနက် ၁၀ နာရီအထိ (MMT) · ပြီးပွဲအပါအဝင် တစ်နေ့လုံး ပြထားသည်။</p>
+        <div id="matchReviewList"></div>
+      </div>
+    </details>
     <div id="matchList" style="display:grid;gap:14px"></div>
   </section>
 
@@ -1353,7 +1378,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.20";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.21";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -5585,8 +5610,9 @@ function autoRefresh(){
     $("#autoList").innerHTML=list.map(analysisCard).join("")+waiting.join("")||"လာမည့် ၂၄ နာရီအတွင်း ပွဲမရှိပါ။";
   }
   if($("#reviewBox").open)reviewDay();
+  paintMatchReview();
 }
-function reviewSelections(m,counts){
+function reviewSelections(m,counts,horizontal=false){
   const p=m.pred||m.predReport,snapshot=autoSource(m)?.s;
   const upcoming=beforeKickoff(m);
   const lines=pdLines(m);
@@ -5635,27 +5661,63 @@ function reviewSelections(m,counts){
     ${ai&&valid?`<div class="small muted">${body?esc(autoName(m,line.giver))+" ":""}${esc(fmtML(line.ball,line.price))}</div>`:""}
     <span class="chip ${style}">${label}</span>${info}${ai&&!eligible?`<div class="muted small">${late?"နောက်ကျထည့်":"အချိန် မသေချာ"}</div>`:""}</td>`;
   };
+  if(horizontal){
+    const live=currentScore(m);
+    const status=completedScore(m)?"FT "+scoreTxt(m):m.noRes?"ရလဒ်မလို":live?live.score+" "+(live.ft?"FT":live.clock==="HT"?"HT":"LIVE "+live.clock):beforeKickoff(m)?"မကန်သေး":"ရလဒ်စောင့်";
+    return `<tr><th scope="row">
+      <div class="small muted">${esc([ddmm(m.date),m.time,m.league].filter(Boolean).join(" · "))}</div>
+      <button type="button" class="ghost" data-review-match="${esc(m.id)}">${esc(m.home)} vs ${esc(m.away)}</button>
+      <div class="small">${esc(status)}</div></th>
+      ${cell("body",false)}${cell("goal",false)}${cell("body",true)}${cell("goal",true)}</tr>`;
+  }
   return `<article><div class="row between"><button type="button" class="ghost" data-review-match="${esc(m.id)}">${esc(m.home)} vs ${esc(m.away)}</button>
     <b>${completedScore(m)?"FT "+scoreTxt(m):m.noRes?"ရလဒ်မလို":"ရလဒ်စောင့်"}</b></div>
     <div class="small muted">${esc([m.date,m.time,m.league].filter(Boolean).join(" · "))} · ChatGPT ${!p?"မထည့်ထား":late?"နောက်ကျထည့်":"ထည့်ပြီး"}</div>
     <table><thead><tr><th>ကြေး</th><th>App Analysis</th><th>ChatGPT</th></tr></thead>
     <tbody>${["body","goal"].map(k=>`<tr><th>${autoMarket(k)}</th>${cell(k,false)}${cell(k,true)}</tr>`).join("")}</tbody></table></article>`;
 }
-function dailyAnalysis(date){
+function dailyAnalysis(date,horizontal=false){
   const games=S.matches.filter(m=>mBiz(m)===date).sort((a,b)=>newsAt(a)-newsAt(b));
   const counts=[[],[],[],[]];
-  const cards=games.map(m=>reviewSelections(m,counts)).join("");
+  const cards=games.map(m=>reviewSelections(m,counts,horizontal)).join("");
   const totals=counts.map((xs,i)=>{
     const x=wpl(xs);
-    return `<div><b>${i<2?"App Analysis":"ChatGPT"} · ${autoMarket(i%2?"goal":"body")}</b><br>
-      <span class="pos">မှန် ${x.w}</span> · <span class="neg">မှား ${x.l}</span> · အမ်း ${x.p} · <b>${pct(x.pct,0)}</b></div>`;
+    const tag=horizontal?"th":"div";
+    return `<${tag}${horizontal?' scope="col"':""}><b>${i<2?"App Analysis":"ChatGPT"} · ${autoMarket(i%2?"goal":"body")}</b><br>
+      <span class="pos">မှန် ${x.w}</span> · <span class="neg">မှား ${x.l}</span> · အမ်း ${x.p} · <b>${pct(x.pct,0)}</b></${tag}>`;
   }).join("");
+  if(horizontal&&games.length)return `<div class="small muted">${games.length} ပွဲ · FT ${games.filter(completedScore).length} · အသေးစိတ်ကြည့်ရန် အသင်းအမည်ကို နှိပ်ပါ။</div>
+    <div class="analysis-scroll" tabindex="0" role="region" aria-label="ပွဲအလိုက် Analysis နှိုင်းယှဉ်ချက်">
+      <table><thead><tr><th scope="col">ပွဲစဉ် / ရလဒ်</th>${totals}</tr></thead>
+      <tbody>${cards}</tbody></table>
+    </div><div class="small muted">ပွဲကြိုမှတ်တမ်းသာ မှန်နှုန်းတွင် ပါဝင်သည်။</div>`;
   return games.length?`<p><b>${games.length} ပွဲ</b> · FT ${games.filter(completedScore).length} · ChatGPT မှတ်တမ်းရှိ ${games.filter(m=>m.pred||m.predReport).length}</p>
     <div class="history-counts small">${totals}</div>
     <p class="muted small">App Analysis · Yar Win Soe → အခြားအပေါ်ဒိုင် → နောက်ဆုံး Internet ကြေး။ ဘော်ဒီနှင့် ဂိုးပေါင်း နှစ်မျိုးလုံးတွင် ပေါက်သင့်ကြေးထက် ၂၀ ပြားနှင့်အထက် ပိုပေးလျှင် အပေါ်၊ လျော့ပေးလျှင် အောက်၊ ၂၀ ပြားအောက် ကွာလျှင် No Bet ဖြစ်သည်။ လက်ရှိတွက်ချက်နှင့် ပြန်တွက်ချက်ကို ပွဲကြိုမှန်နှုန်းတွင် မထည့်ပါ။</p><p class="muted small">မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။ တစ်စိတ်တစ်ပိုင်း မှန်၊ မှားကို တစ်ကြိမ်စီ ရေတွက်သည်။ နောက်ကျထည့်၊ အချိန်မသေချာ၊ No Bet နှင့် ရလဒ်စောင့်ဆဲကို မတွက်ပါ။</p>
     <div class="history-games">${cards}</div>`:'<p class="muted">ဒီပွဲနေ့အတွက် ပွဲမရှိပါ။</p>';
 }
-$("#reviewList").addEventListener("click",e=>{
+function paintMatchReview(){
+  if(!$("#matchReview").open||$("#v-matches").hidden)return;
+  const input=$("#matchReviewDate"),out=$("#matchReviewList");
+  if(!input.value)input.value=autoToday();
+  const html=dailyAnalysis(input.value,true);
+  if(out._markup===html)return;
+  const left=out.querySelector(".analysis-scroll")?.scrollLeft||0;
+  out.innerHTML=html;
+  out._markup=html;
+  const area=out.querySelector(".analysis-scroll");
+  if(area)area.scrollLeft=left;
+}
+$("#matchReview").addEventListener("toggle",paintMatchReview);
+$("#matchReviewDate").onchange=paintMatchReview;
+$("#matchReview").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-day-step]");
+  if(!btn)return;
+  const input=$("#matchReviewDate"),step=+btn.dataset.dayStep;
+  input.value=step?bizShift(input.value||autoToday(),step):autoToday();
+  paintMatchReview();
+});
+for(const list of $$("#reviewList,#matchReviewList"))list.addEventListener("click",e=>{
   const btn=e.target.closest("[data-review-match]");
   if(btn)openMatch(btn.dataset.reviewMatch);
 });
