@@ -694,9 +694,9 @@ button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;
       </div>
       <div class="row"><button class="primary" type="submit" id="mSave">မှတ်မည်</button><button class="ghost" type="button" id="mCancel" hidden>ပယ်ဖျက်</button><span class="small" id="mErr" style="color:var(--loss)"></span></div>
     </form></details>
-    <details class="box" id="autoBox" hidden><summary class="box-h"><span>📊 Auto Analysis · Database × AI</span><span class="box-arrow"></span></summary>
+    <details class="box" id="autoBox" hidden><summary class="box-h"><span>📊 Auto Analysis · App Analysis × AI</span><span class="box-arrow"></span></summary>
     <div class="box-body">
-    <p class="small muted">လာမည့် ၂၄ နာရီ · XI 11/11 နှင့် ကြေးရချိန် ပွဲကြိုတွက်ချက်သည်။ ကြေးကွာခြားချက်က DB အရွေးကို ဆုံးဖြတ်သည်။ ဖြစ်နိုင်ခြေကို DB ရဂိုး၊ ပေးဂိုး သို့မဟုတ် AI မျှော်မှန်းဂိုးမှ Poisson နည်းဖြင့် တွက်သည်။ အနည်းဆုံး တစ်သင်း ၃ ပွဲ မပြည့်ရင် DB ရာခိုင်နှုန်း မပြပါ။ အနိုင်၊ အရှုံးတွင် တစ်စိတ်တစ်ပိုင်းပါသည်။</p>
+    <p class="small muted">လာမည့် ၂၄ နာရီ · XI 11/11 နှင့် ကြေးရချိန် ပွဲကြိုတွက်ချက်သည်။ ကြေးကွာခြားချက်က App Analysis အရွေးကို ဆုံးဖြတ်သည်။ ဖြစ်နိုင်ခြေကို App Analysis ရဂိုး၊ ပေးဂိုး သို့မဟုတ် AI မျှော်မှန်းဂိုးမှ Poisson နည်းဖြင့် တွက်သည်။ အနည်းဆုံး တစ်သင်း ၃ ပွဲ မပြည့်ရင် App Analysis ရာခိုင်နှုန်း မပြပါ။ အနိုင်၊ အရှုံးတွင် တစ်စိတ်တစ်ပိုင်းပါသည်။</p>
     <div id="agentControls"></div>
     <div id="autoList" style="max-height:58vh;overflow:auto"></div></div></details>
     <details class="box" data-fold="vb" id="vbBox"><summary class="box-h"><span>📋 Viber / စာ ကူးထည့် (ကြေး · ရလဒ် · ထိုးစာရင်း အလိုလို ဝင်) <span class="small muted">· v<span class="appVerL"></span></span></span><span class="box-arrow" aria-hidden="true"></span></summary>
@@ -1094,11 +1094,11 @@ button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;
         <button id="dExport">CSV ထုတ်ရန်</button>
       </div>
     </div>
-    <details class="box" data-fold="pd" id="pdBox"><summary class="box-h"><span>🔮 ChatGPT ခန့်မှန်း မှတ်တမ်း · App တွက်ချက် နှိုင်းယှဉ်</span><span class="box-arrow" aria-hidden="true"></span></summary><div class="box-body" id="pdBody"></div></details>
-    <details class="box" id="reviewBox"><summary class="box-h"><span>📆 Analysis History · Database နှင့် ChatGPT</span><span class="box-arrow"></span></summary>
+    <details class="box" id="reviewBox"><summary class="box-h"><span>📆 Analysis History · App Analysis နှင့် ChatGPT</span><span class="box-arrow"></span></summary>
     <div class="box-body"><label>ပွဲနေ့ · မနက် ၁၀ နာရီမှ နောက်နေ့ မနက် ၁၀ နာရီအထိ (MMT)<input type="date" id="reviewDate"></label>
     <div class="row"><button type="button" data-review-offset="-1">‹ အရင်နေ့</button><button type="button" data-review-offset="0">ယနေ့</button><button type="button" data-review-offset="1">နောက်နေ့ ›</button></div>
     <div id="reviewList"></div><label>အားသာချက်၊ အားနည်းချက်နှင့် နောက်နေ့ ပြင်ဆင်ရန်<textarea id="reviewNotes" rows="3" style="width:100%"></textarea></label><button type="button" id="reviewSave">ဒီစက်မှာ မှတ်ချက်သိမ်းရန်</button></div></details>
+    <details class="box" data-fold="pd" id="pdBox"><summary class="box-h"><span>🔮 ChatGPT ခန့်မှန်း မှတ်တမ်း · App Analysis နှိုင်းယှဉ်</span><span class="box-arrow" aria-hidden="true"></span></summary><div class="box-body" id="pdBody"></div></details>
     <div class="panel dashFilters" id="dFilters">
       <label>မှ<input id="sFrom" type="date"></label>
       <label>အထိ<input id="sTo" type="date"></label>
@@ -1312,7 +1312,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.17";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.18";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3212,6 +3212,20 @@ function chatSelection(m,p){
     <strong>Analysis Conclusion</strong>
     <div class="analysis-text">${esc(conclusion||"မူရင်းစာတွင် မဖော်ပြထားပါ")}</div>`;
 }
+// Display the model line to one pya so the difference can be checked against the quote.
+function analysisFair(v,m,body){
+  const amount=Math.round(Math.abs(v)),ball=Math.floor((amount+99)/200);
+  return (body&&amount?(v>0?m.home:m.away)+" ":"")+fmtML(ball,200*ball-amount);
+}
+function analysisGap(delta){
+  const gap=Math.abs(delta);
+  if(gap<0.5)return "ပေါက်သင့်ကြေးနှင့် တူ";
+  const n=gap<20&&gap>=19.5?"၂၀ ပြားအောက်":Math.round(gap)+" ပြား";
+  return n+(delta>0?" ပိုပေး":" လျော့ပေး");
+}
+function analysisStrength(delta){
+  return Math.abs(delta)<20?"သင့်တင့်":delta>0?"ကြေးပြင်း":"ကြေးပျော့";
+}
 function matchSummary(m,c){
   const p=m.pred||m.predReport,txt=String(p?.txt||""),lines=pdLines(m);
   const name=s=>s==="home"?m.home:s==="away"?m.away:s==="over"?"Over":s==="under"?"Under":"No Bet";
@@ -3221,21 +3235,21 @@ function matchSummary(m,c){
     const signal=body?bodySignal(line,fair):goalSignal(line,fair);
     const pick=signal?.pick,ai=body?p?.bs:p?.gs;
     const actual=line?line.src+" "+(body?name(line.giver)+" ":"")+fmtML(line.ball,line.price):"ကြေး မရှိ";
-    const expected=fair==null?"မှတ်တမ်း မလုံလောက်":body?flLine(fair,m):flG(fair);
+    const expected=fair==null?"မှတ်တမ်း မလုံလောက်":analysisFair(fair,m,body);
     const diff=signal?.delta;
-    const strength=!signal?"":!pick?"သင့်တင့်":diff>0?"ကြေးပြင်း":"ကြေးပျော့";
+    const strength=signal?analysisStrength(diff):"";
     const label=side=>!side?"No Bet":body?name(side)+(line?(side===line.giver?" (အပေါ်)":" (အောက်)"):""):side==="over"?"Over (အပေါ်)":"Under (အောက်)";
     const market=body?"Body":"Goal";
     if(pick&&ai)agreements.push(`<span class="chip ${pick===ai?"win":"loss"}">${market} · ${pick===ai?"တူ":"ကွဲ"}</span>`);
     return `<tr><th scope="row">${market}<small style="display:block">${body?"ဘော်ဒီ":"ဂိုးပေါင်း"}</small></th>
-      <td>${signal?esc(label(pick)):"—"}
-      ${signal?`<small>${strength} · ${Math.round(Math.abs(diff))} ပြားကွာ</small>`:""}
-      <small>ပေါက်သင့် · ${esc(expected)}</small><small>လက်ရှိ · ${esc(actual)}</small></td></tr>`;
+      <td>${signal?esc(strength+" → "+label(pick)):"—"}
+      ${signal?`<small>${analysisGap(diff)}</small>`:""}
+      <small>ပေါက်သင့်ကြေး · ${esc(expected)}</small><small>လက်ရှိ · ${esc(actual)}</small></td></tr>`;
   };
   return `<section class="panel match-summary"><h3>Analysis အနှစ်ချုပ်</h3>
     <div class="summary-pair pick-compare">
       <article class="chat-selection"><b>ChatGPT</b>${chatSelection(m,p)}</article>
-      <article class="db-selection"><b>Database</b>
+      <article class="db-selection"><b>App Analysis</b>
         <table class="pick-table"><thead><tr><th>Market</th><th>Selection</th></tr></thead>
         <tbody>${row(true)}${row(false)}</tbody></table>
         <div class="small muted">ပြိုင်ဘက်တူ ${c?.rows?.length||0} သင်း · ၂၀ ပြားအောက် ကွာလျှင် ဘက်မရွေးပါ။</div>
@@ -5504,7 +5518,7 @@ function analysisCard(m){
     const label=k=>esc(autoName(m,k));
     const choice=pick?`<b>${label(pick)}</b>`:ai&&!p?"REC စောင့်နေသည်":"မရွေး";
     const chance=!prob?"—":pick?`${pct(prob.win)} / ${pct(prob.push)} / ${pct(prob.loss)}`:`${label(base)} ${pct(prob.win)} · အမ်း ${pct(prob.push)} · ${label(alt)} ${pct(prob.loss)}`;
-    return `<tr><td>${autoMarket(market)} · ${ai?p?.agent?"OpenAI API":"ChatGPT":"DB"}</td><td>${choice}</td><td>${chance}</td><td>${autoResult(result)}</td></tr>`;
+    return `<tr><td>${autoMarket(market)} · ${ai?p?.agent?"OpenAI API":"ChatGPT":"App Analysis"}</td><td>${choice}</td><td>${chance}</td><td>${autoResult(result)}</td></tr>`;
   }).join("");
   const unreliable=!p&&(m.autoDB?.xiKey&&m.autoDB.xiKey!==squadStamp(m)||newsBlocked(m));
   const quote=[s.body&&`${s.body.src} ${autoName(m,s.body.giver)} ${fmtML(s.body.ball,s.body.price)}`,s.goal&&`${s.goal.src} ဂိုး ${fmtML(s.goal.ball,s.goal.price)}`].filter(Boolean).join(" · ");
@@ -5512,8 +5526,8 @@ function analysisCard(m){
   return `<div class="panel" style="margin:8px 0;min-width:0"><strong>${esc(m.home)} vs ${esc(m.away)}</strong> · ${esc(ddmm(m.date))} ${esc(m.time)} ${completedScore(m)?` · ${+m.hg}–${+m.ag}`:""}
     <div class="small muted">${newsTime(t)} · ${esc(quote)}</div>
     ${stale||unreliable?'<div class="neg small">XI သို့မဟုတ် ကြေး ပြောင်းထားသည်။ မူလပွဲကြိုမှတ်တမ်းကို ပြထားသည်။</div>':""}
-    <div class="small">DB ပေါက်သင့် · ${s.fair==null?"—":esc(flLine(s.fair,m))} · ဂိုး ${s.fairG==null?"—":esc(flG(s.fairG))} · ပြိုင်ဘက်တူ ${s.common.length} သင်း ${s.db?" · "+(Math.abs(s.db.delta)<20?"သင့်တင့်":s.db.delta>0?"ပြင်း":"ပျော့")+" "+Math.round(Math.abs(s.db.delta))+" ပြား":""}</div>
-    <div class="small muted">မျှော်မှန်းဂိုး DB ${pair(s.lambda)} ${s.samples?`(${s.samples.join("/")} ပွဲ)`:""} · AI ${pair([p?.lh,p?.la])}</div>
+    <div class="small">App Analysis ပေါက်သင့် · ${s.fair==null?"—":esc(flLine(s.fair,m))} · ဂိုး ${s.fairG==null?"—":esc(flG(s.fairG))} · ပြိုင်ဘက်တူ ${s.common.length} သင်း ${s.db?" · "+(Math.abs(s.db.delta)<20?"သင့်တင့်":s.db.delta>0?"ပြင်း":"ပျော့")+" "+Math.round(Math.abs(s.db.delta))+" ပြား":""}</div>
+    <div class="small muted">မျှော်မှန်းဂိုး App Analysis ${pair(s.lambda)} ${s.samples?`(${s.samples.join("/")} ပွဲ)`:""} · AI ${pair([p?.lh,p?.la])}</div>
     <div class="tbl-wrap"><table class="mini"><thead><tr><th>နည်း</th><th>အရွေး</th><th>နိုင် / အမ်း / ရှုံး</th><th>ရလဒ်</th></tr></thead><tbody>${lines}</tbody></table></div>
     ${!p?`<div class="small muted">${esc(agentStatus(m))}</div>`:""}</div>`;
 }
@@ -5526,37 +5540,58 @@ function autoRefresh(){
   if($("#reviewBox").open)reviewDay();
 }
 function reviewSelections(m,counts){
-  const p=m.pred||m.predReport,s=autoSource(m)?.s;
+  const p=m.pred||m.predReport,snapshot=autoSource(m)?.s;
+  const upcoming=beforeKickoff(m);
+  const lines=pdLines(m);
+  let fresh;
+  function calculate(){
+    if(!fresh)fresh=savedComparison(m,lines);
+    return fresh;
+  }
   const late=p&&(p.late||p.t>=newsAt(m));
   const cell=(market,ai)=>{
     const body=market==="body",key=body?"bs":"gs";
     const tally=counts[(ai?2:0)+(body?0:1)];
+    const saved=snapshot?.[market]&&(body?snapshot.db:snapshot.fairG!=null&&"goalPick" in snapshot);
+    const recalc=!ai&&(!saved||(upcoming&&lines[market]&&JSON.stringify(lines[market])!==JSON.stringify(snapshot[market])));
+    if(recalc&&!lines[market])return '<td class="small muted">ကြေး မရှိ</td>';
+    const s=recalc?calculate():snapshot;
     const pick=ai?p?.[key]:body?s?.db?.pick:s?.goalPick;
     const line=ai?(body?p?.lb:p?.lg)||p?.comparison?.[market]:s?.[market];
     const original=ai&&p?.originalPicks?.[key];
     const blank=msg=>`<td class="muted small">${esc(msg)}</td>`;
     if(ai&&!p)return blank("မခန့်မှန်းထား");
-    if(!ai&&!s)return blank("ပွဲကြိုမှတ်တမ်း မရှိ");
+    const fair=body?s?.fair:s?.fairG;
+    const delta=body?s?.db?.delta:goalSignal(line,fair)?.delta;
+    const source=recalc?(upcoming?"လက်ရှိတွက်ချက်":"ပြန်တွက်ချက်"):"ပွဲကြိုမှတ်တမ်း";
+    const heading=!ai&&delta!=null?analysisStrength(delta)+" → ":"";
+    const info=ai?"":`<div class="small muted">${source} · ${esc(line?.src||"")}</div>
+      ${fair==null?"":`<div class="small">ပေါက်သင့်ကြေး · ${esc(analysisFair(fair,m,body))}</div>`}
+      <div class="small">ဖွင့်ကြေး · ${body?esc(autoName(m,line.giver))+" ":""}${esc(fmtML(line.ball,line.price))}</div>
+      ${delta==null?"":`<div class="small"><b>${analysisGap(delta)}</b></div>`}`;
     if(ai&&p.comparison&&["home","away","date","time"].some(k=>p.comparison[k]&&p.comparison[k]!==m[k]))return blank("မူရင်းပွဲစဉ် ပြောင်းထား");
     if(!pick){
-      if(!ai&&(!line||(body?!s.db:s.fairG==null)))return blank("ဒေတာ မလုံလောက်");
+      if(!ai){
+        if(body?!s.db:s.fairG==null)return blank("ယခင်ဒေတာ မလုံလောက်");
+        return `<td><b>${heading}No Bet</b>${info}</td>`;
+      }
       return blank(original||(ai&&p.originalPicks?"မဖော်ပြထား":"No Bet"));
     }
     const valid=(body?["home","away"]:["over","under"]).includes(pick)&&line&&
       [line.ball,line.price].every(x=>x!=null&&x!==""&&Number.isFinite(+x))&&(!body||["home","away"].includes(line.giver));
     const result=valid&&completedScore(m)?factorOf({...line,market,pick},+m.hg,+m.ag):null;
-    const eligible=!ai||(!late&&p.t>0&&p.t<newsAt(m));
+    const eligible=ai?(!late&&p.t>0&&p.t<newsAt(m)):!recalc;
     if(eligible&&result!=null)tally.push(result);
     const label=result==null?(!valid?"ကြေး မရှိ":m.noRes?"ရလဒ်မလို":"ရလဒ်စောင့်"):result===0?"ပြန်အမ်း":(result>0?"✓ မှန်":"✗ မှား")+(Math.abs(result)<1?" "+Math.round(Math.abs(result)*100)+"%":"");
     const style=result==null?"pending":result===0?"push":result>0?"win":"loss";
-    return `<td><b>${esc(original||autoName(m,pick))}</b>
-    ${valid?`<div class="small muted">${body?esc(autoName(m,line.giver))+" ":""}${esc(fmtML(line.ball,line.price))}</div>`:""}
-    <span class="chip ${style}">${label}</span>${!eligible?`<div class="muted small">${late?"နောက်ကျထည့်":"အချိန် မသေချာ"}</div>`:""}</td>`;
+    return `<td><b>${heading}${esc(original||autoName(m,pick))}${ai?"":(body?pick===line?.giver:pick==="over")?" (အပေါ်)":" (အောက်)"}</b>
+    ${ai&&valid?`<div class="small muted">${body?esc(autoName(m,line.giver))+" ":""}${esc(fmtML(line.ball,line.price))}</div>`:""}
+    <span class="chip ${style}">${label}</span>${info}${ai&&!eligible?`<div class="muted small">${late?"နောက်ကျထည့်":"အချိန် မသေချာ"}</div>`:""}</td>`;
   };
   return `<article><div class="row between"><button type="button" class="ghost" data-review-match="${esc(m.id)}">${esc(m.home)} vs ${esc(m.away)}</button>
     <b>${completedScore(m)?"FT "+scoreTxt(m):m.noRes?"ရလဒ်မလို":"ရလဒ်စောင့်"}</b></div>
     <div class="small muted">${esc([m.date,m.time,m.league].filter(Boolean).join(" · "))} · ChatGPT ${!p?"မထည့်ထား":late?"နောက်ကျထည့်":"ထည့်ပြီး"}</div>
-    <table><thead><tr><th>ကြေး</th><th>Database</th><th>ChatGPT</th></tr></thead>
+    <table><thead><tr><th>ကြေး</th><th>App Analysis</th><th>ChatGPT</th></tr></thead>
     <tbody>${["body","goal"].map(k=>`<tr><th>${autoMarket(k)}</th>${cell(k,false)}${cell(k,true)}</tr>`).join("")}</tbody></table></article>`;
 }
 function dailyAnalysis(date){
@@ -5565,12 +5600,12 @@ function dailyAnalysis(date){
   const cards=games.map(m=>reviewSelections(m,counts)).join("");
   const totals=counts.map((xs,i)=>{
     const x=wpl(xs);
-    return `<div><b>${i<2?"Database":"ChatGPT"} · ${autoMarket(i%2?"goal":"body")}</b><br>
+    return `<div><b>${i<2?"App Analysis":"ChatGPT"} · ${autoMarket(i%2?"goal":"body")}</b><br>
       <span class="pos">မှန် ${x.w}</span> · <span class="neg">မှား ${x.l}</span> · အမ်း ${x.p} · <b>${pct(x.pct,0)}</b></div>`;
   }).join("");
   return games.length?`<p><b>${games.length} ပွဲ</b> · FT ${games.filter(completedScore).length} · ChatGPT မှတ်တမ်းရှိ ${games.filter(m=>m.pred||m.predReport).length}</p>
     <div class="history-counts small">${totals}</div>
-    <p class="muted small">မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။ တစ်စိတ်တစ်ပိုင်း မှန်၊ မှားကို တစ်ကြိမ်စီ ရေတွက်သည်။ နောက်ကျထည့်၊ အချိန်မသေချာ၊ No Bet နှင့် ရလဒ်စောင့်ဆဲကို မတွက်ပါ။</p>
+    <p class="muted small">App Analysis · ဘော်ဒီနှင့် ဂိုးပေါင်း နှစ်မျိုးလုံးတွင် ပေါက်သင့်ကြေးထက် ၂၀ ပြားနှင့်အထက် ပိုပေးလျှင် အပေါ်၊ လျော့ပေးလျှင် အောက်၊ ၂၀ ပြားအောက် ကွာလျှင် No Bet ဖြစ်သည်။ လက်ရှိတွက်ချက်နှင့် ပြန်တွက်ချက်ကို ပွဲကြိုမှန်နှုန်းတွင် မထည့်ပါ။</p><p class="muted small">မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။ တစ်စိတ်တစ်ပိုင်း မှန်၊ မှားကို တစ်ကြိမ်စီ ရေတွက်သည်။ နောက်ကျထည့်၊ အချိန်မသေချာ၊ No Bet နှင့် ရလဒ်စောင့်ဆဲကို မတွက်ပါ။</p>
     <div class="history-games">${cards}</div>`:'<p class="muted">ဒီပွဲနေ့အတွက် ပွဲမရှိပါ။</p>';
 }
 $("#reviewList").addEventListener("click",e=>{
@@ -5595,7 +5630,7 @@ function reviewDay(){
     const forecasts=list.filter(x=>x.prob);
     const mean=forecasts.reduce((n,x)=>n+x.prob.win,0)/forecasts.length;
     const observed=forecasts.filter(x=>x.result>0).length/forecasts.length;
-    const name=(ai?"AI":"DB")+" · "+autoMarket(market);
+    const name=(ai?"AI":"App Analysis")+" · "+autoMarket(market);
     groups.push({name,score,mean,observed,n:forecasts.length});
   }
   const ranked=groups.filter(g=>g.score.w+g.score.l>0).sort((a,b)=>b.score.pct-a.score.pct);
@@ -5606,7 +5641,7 @@ function reviewDay(){
   <div class="tbl-wrap"><table><thead><tr><th>နည်း</th><th>နိုင် / ရှုံး / အမ်း</th><th>အမ်းဖယ် မှန်နှုန်း</th><th>ခန့်မှန်းနိုင်ချေ → တကယ်နိုင်နှုန်း (အမ်းပါ)</th></tr></thead><tbody>${groups.map(({name,score,mean,observed,n})=>`<tr><td>${name}</td><td>${score.w} / ${score.l} / ${score.p}</td><td>${pct(score.pct)}</td><td>${n?`${pct(mean)} → ${pct(observed)} (${n})`:"—"}</td></tr>`).join("")}</tbody></table></div>
   <p class="small muted">တစ်စိတ်တစ်ပိုင်း နိုင်၊ ရှုံးကို တစ်ပွဲစီ ရေတွက်သည်။ နည်းတစ်ခုစီ၏ ရွေးထားသည့် ပွဲအရေအတွက် မတူနိုင်ပါ။ တစ်ရက်တည်းမှ ရေရှည်အားသာချက် မဆုံးဖြတ်နိုင်ပါ။</p>
   ${misses.length?"<b>ပြန်စစ်ရန် · နိုင်ချေမြင့်ပြီး လွဲခဲ့သည့်အရွေးများမှစ၍</b>":""}
-  ${misses.map(({m,r})=>`<div class="small">${esc(m.home+" "+m.hg+"–"+m.ag+" "+m.away)} · ${r.ai?"AI":"DB"} ${autoMarket(r.market)} · ${esc(autoName(m,r.pick))} ${r.prob?pct(r.prob.win):"—"}</div>`).join("")}
+  ${misses.map(({m,r})=>`<div class="small">${esc(m.home+" "+m.hg+"–"+m.ag+" "+m.away)} · ${r.ai?"AI":"App Analysis"} ${autoMarket(r.market)} · ${esc(autoName(m,r.pick))} ${r.prob?pct(r.prob.win):"—"}</div>`).join("")}
   ${matches.map(m=>`<details><summary>${esc(m.time+" "+m.home+" – "+m.away)}</summary>${analysisCard(m)}</details>`).join("")}</details>`;
 }
 $("#autoBox").ontoggle=autoRefresh;
@@ -5717,12 +5752,12 @@ function comparisonView(p){
   };
   return `<div class="hybrid"><h4>သိမ်းချိန်က ပွဲကြို နှိုင်းယှဉ်ချက် · ${esc(s.model)}${s.model==="1.8.0"?" (ဂိုးပေါင်းစည်းမျဉ်းဟောင်း)":""}</h4>
     <div class="small muted">${esc(feedTime(p.t).slice(0,16).replace("T"," "))} MMT · ${esc(p.xi)} · ${esc(p.source||"")}</div>
-    <div class="tbl-wrap"><table><thead><tr><th>အမျိုးအစား</th><th>မှတ်ချိန်ကြေး</th><th>ပေါက်သင့်</th><th>Database</th><th>ChatGPT</th><th>နှိုင်းယှဉ်</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table><thead><tr><th>အမျိုးအစား</th><th>မှတ်ချိန်ကြေး</th><th>ပေါက်သင့်</th><th>App Analysis</th><th>ChatGPT</th><th>နှိုင်းယှဉ်</th></tr></thead><tbody>
     ${row("ဂိုးပေါင်း","g",s.goal,s.fairG==null?"—":flG(s.fairG))}
     ${row("ဘော်ဒီ","b",s.body,s.fair==null?"—":flLine(s.fair,s))}
     </tbody></table></div>
     <div class="small">နောက်ဆုံး ${s.n} ပွဲ · ပြိုင်ဘက်တူ ${s.common.length} သင်း ${esc(s.common.join("၊ "))}</div>
-    <div class="small muted">${s.db?`ဘော်ဒီ ${Math.abs(s.db.delta)<20?"သင့်တင့်":s.db.delta>0?"ပြင်း":"ပျော့"} · ${flP(s.db.delta)} ပြား`:"ဘော်ဒီနှိုင်းရန် အပေါ်ဒိုင်ကြေးနှင့် ပြိုင်ဘက်တူမှတ်တမ်း လိုသည်"} · ၂၀ ပြားအောက်ဆို Database ဘက်မရွေးပါ။</div></div>`;
+    <div class="small muted">${s.db?`ဘော်ဒီ ${Math.abs(s.db.delta)<20?"သင့်တင့်":s.db.delta>0?"ပြင်း":"ပျော့"} · ${flP(s.db.delta)} ပြား`:"ဘော်ဒီနှိုင်းရန် အပေါ်ဒိုင်ကြေးနှင့် ပြိုင်ဘက်တူမှတ်တမ်း လိုသည်"} · ၂၀ ပြားအောက်ဆို App Analysis ဘက်မရွေးပါ။</div></div>`;
 }
 function comparisonStats(matches){
   const rows=[];
@@ -5748,9 +5783,9 @@ function comparisonStats(matches){
       rows.push(`<tr><td>${key==="b"?"ဘော်ဒီ":"ဂိုး"} · ${label}</td><td>${list.length}</td><td>${summary(0)}</td><td>${summary(1)}</td></tr>`);
     }
   }
-  return `<h4>Database × ChatGPT · ပွဲကြိုမှတ်တမ်း</h4>
+  return `<h4>App Analysis × ChatGPT · ပွဲကြိုမှတ်တမ်း</h4>
     <p class="small muted">နှစ်ဘက်လုံး ရွေးထားတဲ့ ပြီးပွဲများ · နိုင် / ရှုံး / အမ်း · အမ်းပွဲဖယ်ပြီး နိုင်နှုန်းတွက်သည်။ တစ်စိတ်တစ်ပိုင်းနိုင်၊ ရှုံးကို တစ်ပွဲစီရေတွက်သည်။</p>
-    ${rows.length?`<div class="tbl-wrap"><table><thead><tr><th>အုပ်စု</th><th>ပွဲ</th><th>Database</th><th>ChatGPT</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:"နှိုင်းယှဉ်ရန် မှတ်တမ်း စောင့်နေသည်။"}`;
+    ${rows.length?`<div class="tbl-wrap"><table><thead><tr><th>အုပ်စု</th><th>ပွဲ</th><th>App Analysis</th><th>ChatGPT</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:"နှိုင်းယှဉ်ရန် မှတ်တမ်း စောင့်နေသည်။"}`;
 }
 function chatBrief(ms){
   const games=ms.map(m=>{
@@ -6159,7 +6194,7 @@ function pdStatsRender(){const el=$("#pdBody");if(!el||!$("#pdBox").open)return;
   <div class="tbl-wrap"><table class="mini"><thead><tr><th></th><th>ခန့်မှန်း</th><th>ပွဲပြီး</th><th>မှန်</th><th>ပျမ်းမျှ</th><th>ကြေးကောင်းတုန်း ရွေးနိုင်</th></tr></thead><tbody>
   ${agg(rows,"<b>အားလုံး</b>")}${agg(rows.filter(x=>x.k==="b"),"ဘော်ဒီ")}${agg(rows.filter(x=>x.k==="g"),"ဂိုး")}${["🟢","🟡","⚠","❌"].map(k=>V(k).length?agg(V(k),k+" "+({"🟢":"Value ကောင်း","🟡":"Value နည်း","⚠":"သံသယ","❌":"Value မရှိ"})[k]):"").join("")}
   </tbody></table></div>
-  <h4 style="margin:12px 0 6px">🧮 ပြီးပွဲ ပြန်တွက်ချက်မှု · ကြေးပြင်းရင် ပေးသူ၊ ပျော့ရင် ယူသူ၊ ဂိုးမြင့်ရင် Over၊ နိမ့်ရင် Under</h4>
+  <h4 style="margin:12px 0 6px">🧮 App Analysis · YWS ပြီးပွဲ ပြန်တွက်ချက်မှု · ကြေးပြင်းရင် ပေးသူ၊ ပျော့ရင် ယူသူ၊ ဂိုးမြင့်ရင် Over၊ နိမ့်ရင် Under</h4>
   <div class="tbl-wrap"><table class="mini"><thead><tr><th></th><th>ပွဲ</th><th>မှန်</th><th>ပျမ်းမျှ</th></tr></thead><tbody>
   ${aagg(A,"<b>အားလုံး</b>")}${aagg(A.filter(x=>x.mk==="b"),"ဘော်ဒီ")}${aagg(A.filter(x=>x.mk==="g"),"ဂိုး")}${aagg(A.filter(x=>x.d>=40),"ကွာ ၄၀ ပြား+")}${aagg(A.filter(x=>x.d<40),"ကွာ ၂၀–၃၉ ပြား")}
   </tbody></table></div>
