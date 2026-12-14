@@ -1371,7 +1371,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.23";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.24";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -5713,7 +5713,10 @@ function reviewSelections(m,counts){
       [line.ball,line.price].every(x=>x!=null&&x!==""&&Number.isFinite(+x))&&(!body||["home","away"].includes(line.giver));
     const result=valid&&completedScore(m)?factorOf({...line,market,pick},+m.hg,+m.ag):null;
     const eligible=ai?(!late&&p.t>0&&p.t<newsAt(m)):!recalc;
-    if(eligible&&result!=null)tally.push(result);
+    if(result!=null){
+      tally.all.push(result);
+      if(eligible)tally.pre.push(result);
+    }
     const label=result==null?(!valid?"ကြေး မရှိ":m.noRes?"ရလဒ်မလို":"ရလဒ်စောင့်"):result===0?"ပြန်အမ်း":(result>0?"✓ မှန်":"✗ မှား")+(Math.abs(result)<1?" "+Math.round(Math.abs(result)*100)+"%":"");
     const style=result==null?"pending":result===0?"push":result>0?"win":"loss";
     return `<td><b>${heading}${esc(original||autoName(m,pick))}${ai?"":(body?pick===line?.giver:pick==="over")?" (အပေါ်)":" (အောက်)"}</b>
@@ -5730,19 +5733,22 @@ function reviewSelections(m,counts){
 }
 function dailyAnalysis(date){
   const games=S.matches.filter(m=>mBiz(m)===date).sort((a,b)=>newsAt(a)-newsAt(b));
-  const counts=[[],[],[],[]];
+  const counts=Array.from({length:4},()=>({all:[],pre:[]}));
   const cards=games.map(m=>reviewSelections(m,counts)).join("");
-  const totals=counts.map((xs,i)=>{
-    const x=wpl(xs);
-    return `<th scope="col"><b>${i<2?"App Analysis":"ChatGPT"} · ${autoMarket(i%2?"goal":"body")}</b><br>
-      <span class="pos">မှန် ${x.w}</span> · <span class="neg">မှား ${x.l}</span> · အမ်း ${x.p} · <b>${pct(x.pct,0)}</b></th>`;
+  const totals=counts.map(({all,pre},i)=>{
+    const x=wpl(all),early=wpl(pre);
+    const summary=x.n?`<span class="pos">မှန် ${x.w}</span> · <span class="neg">မှား ${x.l}</span> · အမ်း ${x.p} · <b>${pct(x.pct,0)}</b>`:"ရေတွက်ရန် ရလဒ်မရှိသေး";
+    const prior=early.w+early.l>0?`ပွဲကြို ${early.w+early.l} ကြိမ် · ${pct(early.pct,0)}`:"ပွဲကြိုမှန်နှုန်း —";
+    return `<th scope="col"><b>${i<2?"App Analysis":"ChatGPT"} · ${autoMarket(i%2?"goal":"body")}</b>
+      <div>${summary}</div>
+      ${all.length!==pre.length?`<div class="muted">${prior}</div>`:""}</th>`;
   }).join("");
   if(!games.length)return '<p class="muted">ဒီပွဲနေ့အတွက် ပွဲမရှိပါ။</p>';
   return `<div class="small muted">${games.length} ပွဲ · FT ${games.filter(completedScore).length} · အသေးစိတ်ကြည့်ရန် အသင်းအမည်ကို နှိပ်ပါ။</div>
     <div class="analysis-scroll" tabindex="0" role="region" aria-label="ပွဲအလိုက် Analysis နှိုင်းယှဉ်ချက်">
       <table><thead><tr><th scope="col">ပွဲစဉ် / ရလဒ်</th>${totals}</tr></thead>
       <tbody>${cards}</tbody></table>
-    </div><div class="small muted">ပွဲကြိုမှတ်တမ်းသာ မှန်နှုန်းတွင် ပါဝင်သည်။</div>`;
+    </div><div class="small muted">စုစုပေါင်းတွင် ပြန်တွက်ထားသောပွဲနှင့် နောက်ကျထည့်သော ခန့်မှန်းချက်များ ပါဝင်သည်။ ပွဲကြိုမှန်နှုန်းကို ပွဲမစမီ သိမ်းထားသည့် မှတ်တမ်းဖြင့်သာ တွက်သည်။ မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။</div>`;
 }
 function paintMatchReview(){
   if(!$("#matchReview").open||$("#v-stats").hidden)return;
