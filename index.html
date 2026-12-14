@@ -630,6 +630,27 @@ input:is([id*="Stake"],[id*="Amt"]){color:var(--cash);font-weight:650}
 #matchReview th:first-child{position:sticky;left:0;background:var(--surface);box-shadow:2px 0 4px #0001;width:18%;z-index:1;vertical-align:middle}
 #matchReview [data-review-match]{max-width:100%;white-space:normal;color:var(--accent);font-weight:700;padding:4px}
 @media(max-width:650px){#matchReview .box-body{padding:8px}#matchReview th:first-child{width:112px}#matchReview table{min-width:840px!important}}
+body:has(:is(#v-matches,#v-match):not([hidden])) .wrap{max-width:none;width:100%}
+@media(min-width:1200px){
+  #matchList table.mtable{width:100%!important}
+  #matchList .mtable td.team{white-space:normal;overflow-wrap:anywhere}
+  #matchList .k-lg{white-space:normal}
+}
+#mdBody,.qs-log,#qsTable{min-width:0;max-width:100%}
+.qs-scroll{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:9px}
+.qs-scroll table{width:100%;min-width:1080px!important;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.qs-scroll thead{position:sticky;top:0;z-index:1}
+.qs-scroll :is(td,th){text-align:center;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;padding:7px 3px;border-right:1px solid var(--line);line-height:1.55}
+.qs-scroll thead tr:first-child th:nth-child(2),.qs-scroll thead tr:first-child th:nth-child(4){width:10%}
+.qs-scroll .qs-body{color:var(--body-ink);border-left:1px solid var(--line)}
+.qs-scroll .qs-goal{color:var(--goal-ink)}
+.qs-scroll td>b{font:700 15px var(--f-mono)}
+.qs-scroll small{display:block;font-size:11px;line-height:1.65}
+.qs-scroll tr.selected td{background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.qs-scroll tr.selected td:first-child{box-shadow:inset 3px 0 var(--accent)}
+.qs-scroll thead tr:first-child th:nth-child(n+7){color:var(--accent);background:var(--accent-soft)}
+.qs-log summary{cursor:pointer}
+.qs-log .hist{max-height:320px;overflow:auto}
 </style>
 
 <header class="top">
@@ -1371,7 +1392,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.24";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.25";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2340,7 +2361,64 @@ function withObservation(m,did,text,stamp){
   if(!did)return {...m,lines,line};
   return {...m,dl:{...m.dl,[did]:{...m.dl?.[did],lines,line}}};
 }
+function internetQuotes(m){
+  const net=(m.espnPrices||[]).map(q=>({at:+q.at||0,text:q.line,src:"NET ≈ ESPN"}));
+  const last=m.lines?.at(-1);
+  if(m.line)net.push({at:last?.text===m.line?+last.at||0:0,text:m.line,src:netEstimateActive(m)?"NET ≈ ESPN":"NET"});
+  return net.sort((a,b)=>b.at-a.at);
+}
+function sheetResult(m){
+  if(completedScore(m))return `<b class="score">${esc(scoreTxt(m))}</b><small>FT</small>`;
+  const live=currentScore(m);
+  return live?`<b class="score">${esc(live.score)}</b><small class="neg">${esc(live.ft?"FT":live.clock==="HT"?"HT":"LIVE "+live.clock)}</small>`:"—";
+}
+function sheetRow(m,selected,yws,tzo){
+  const net=internetQuotes(m);
+  const noon=Date.parse(mBiz(m)+"T12:00:00+06:30");
+  const observations=net.filter(q=>q.src==="NET ≈ ESPN"&&q.text&&q.at>=noon);
+  const open=observations.at(-1),evening=observations.filter(q=>q.at>=noon+21600000).at(-1);
+  function dealer(id){
+    const d=m.dl?.[id];
+    return d?.line?{text:d.line,at:d.lines?.at(-1)?.at}:null;
+  }
+  function pair(quotes){
+    const fields={};
+    for(const q of quotes){
+      if(!q?.text)continue;
+      const pl=parseLine(q.text,m.home,m.away);
+      for(const key of ["body","goal"])if(!fields[key]&&pl[key]){
+        const v=pl[key],team=key==="body"?(v.giver==="away"?m.away:m.home):"";
+        const stamp=q.at?feedTime(+q.at).slice(11,16):"";
+        fields[key]=`<td class="qs-${key}"><b>${esc(fmtML(v.ball,v.price))}</b>
+          ${team?`<small>${esc(team)}</small>`:""}
+          <small class="muted">${q.src==="NET ≈ ESPN"?"≈ ":""}${stamp}</small></td>`;
+      }
+      if(fields.body&&fields.goal)break;
+    }
+    return (fields.body||'<td class="qs-body">—</td>')+(fields.goal||'<td class="qs-goal">—</td>');
+  }
+  return `<tr${selected?' class="selected"':""}>
+    <td>${esc(m.time||"—")}<small class="muted">${esc(ddmm(m.date))}</small></td>
+    <td>${esc(m.home)}</td><td data-qs-result="${esc(m.id)}">${sheetResult(m)}</td><td>${esc(m.away)}</td>
+    ${pair([open])}${pair([evening])}${pair(net)}${pair([dealer(yws)])}${pair([dealer(tzo)])}</tr>`;
+}
+function quoteSheet(m,day){
+  const games=day?S.matches.filter(x=>mBiz(x)===mBiz(m)).sort((a,b)=>newsAt(a)-newsAt(b)):[m];
+  const groups=["12:00<br>စတည်ကြေး","18:00<br>ညနေကြေး","Internet<br>Update ကြေး","Yar Win Soe","Thin Zar Oo"];
+  const y=S.dealers.find(d=>/yar[\s._-]*win|^\s*yws\b/i.test(d.name))?.id,t=tzoId();
+  return `<div class="qs-scroll" role="region" aria-label="ကြေးနှိုင်းယှဉ်ဇယား" tabindex="0"><table>
+    <thead><tr>${["Time","Home","Result","Away"].map(h=>`<th scope="col" rowspan="2">${h}</th>`).join("")}
+    ${groups.map(h=>`<th colspan="2" scope="colgroup">${h}</th>`).join("")}</tr>
+    <tr>${groups.map(()=>'<th scope="col" class="qs-body">Body</th><th scope="col" class="qs-goal">G O/U</th>').join("")}</tr></thead>
+    <tbody>${games.map(x=>sheetRow(x,x.id===m.id,y,t)).join("")}</tbody></table></div>`;
+}
+$("#mdBody").addEventListener("change",e=>{
+  if(e.target.id!=="qsDay")return;
+  const m=S.matches.find(x=>x.id===viewMatch);
+  if(m)$("#qsTable").innerHTML=quoteSheet(m,e.target.checked);
+});
 function lineLog(m){
+  const day=$("#qsDay")?.checked||false;
   const ids=Object.keys(m.dl||{}).filter(id=>lineHistory(m,id).length);
   const options=S.dealers.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
   const history=["",...ids].map(id=>{
@@ -2348,11 +2426,14 @@ function lineLog(m){
     const label=id?dealerName(id):"Internet";
     return `<div><b>${esc(label)}</b> <span class="small muted">· ${rows.length} ကြိမ်</span>${rows.length?histHtml(rows,"text"):""}</div>`;
   }).join("");
-  return `<details class="panel md-sec" open><summary><b>ကြေး မှတ်တမ်း / ကြေးအသစ် မှတ်ရန်</b> · မြန်မာအချိန်</summary>
+  return `<details class="panel md-sec qs-log" open><summary><b>ကြေး မှတ်တမ်း / ကြေးအသစ် မှတ်ရန်</b> · မြန်မာအချိန်</summary>
     <div style="display:grid;gap:12px;margin-top:10px">
       ${beforeKickoff(m)&&newsCode(m)?'<div><button type="button" data-md="netUpdate">↻ Update ကြေး</button> <span class="small muted">ESPN · ခန့်မှန်းကြေးသာ · ကိုယ်တိုင်ထည့်ထားသောကြေးကို မပြောင်းပါ။</span></div>':""}
-      ${netTrail(m)}
-      ${lhHtml(m)}${history}
+      <div class="row between"><label class="chk"><input id="qsDay" type="checkbox" ${day?"checked":""}>တစ်နေ့လုံး ပြရန် · ${esc(mBiz(m))}</label>
+        <span class="small muted">MMT · Body အောက်တွင် ကြေးပေးအသင်း · ≈ ESPN ခန့်မှန်းကြေး · မှတ်ယူချိန်အမှန်</span></div>
+      <div id="qsTable">${quoteSheet(m,day)}</div>
+      <details data-fold="quote-history" ${FOLD["quote-history"]?"open":""}><summary>ကြေးပြောင်းလဲမှု မှတ်တမ်းအပြည့်အစုံ</summary>
+        ${netTrail(m)}${lhHtml(m)}${history}</details>
       ${m.hg==null?`<label>ကြေးရင်းမြစ်<select id="mdSource"><option value="">Internet · iBet 789</option>${options}</select></label>
       ${lineClock("md")}
       <div class="lineup" style="max-width:none"><div id="mdQuoteBox" style="min-width:0;width:100%">${lineFieldsHtml("mdQuote",m)}</div>
@@ -4961,6 +5042,10 @@ function livePaint(){
     const m=map.get(el.dataset.liveStatus);
     if(m)el.innerHTML=liveStatusLabel(m);
   }
+  for(const el of $$("[data-qs-result]")){
+    const game=map.get(el.dataset.qsResult)||S.matches.find(x=>x.id===el.dataset.qsResult);
+    if(game)el.innerHTML=sheetResult(game);
+  }
   const selected=map.get(viewMatch);
   $("#liveDetail").hidden=!selected;
 
@@ -5934,10 +6019,7 @@ function pdLines(m){
     offer(q.text,q.src);
     if(result.body&&result.goal)return result;
   }
-  const net=(m.espnPrices||[]).map(q=>({at:+q.at||0,text:q.line,src:"NET ≈ ESPN"}));
-  const last=m.lines?.at(-1);
-  if(m.line)net.push({at:last?.text===m.line?+last.at||0:0,text:m.line,src:netEstimateActive(m)?"NET ≈ ESPN":"NET"});
-  for(const q of net.sort((a,b)=>b.at-a.at)){
+  for(const q of internetQuotes(m)){
     offer(q.text,q.src);
     if(result.body&&result.goal)break;
   }
