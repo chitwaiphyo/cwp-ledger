@@ -1298,7 +1298,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.11";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.12";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2648,16 +2648,17 @@ function planFeed(games,cfg){
     if(excluded[g.id]>Date.now())continue;
     const done=g.hg!==null;
     if(done?!cfg.results:!cfg.fixtures)continue;
+    const sameTeam=(row,k)=>pitchTeam(row[k],g.league)===pitchTeam(g[k],g.league);
     const nearby=S.matches.filter(m=>m.id===g.id||Math.abs(Date.parse(m.date)-Date.parse(g.date))<=86400000&&
-      (auditName(m.home)===auditName(g.home)||auditName(m.away)===auditName(g.away)));
+      (sameTeam(m,"home")||sameTeam(m,"away")));
     if(!nearby.length){
       if(!cfg.fixtures)continue;
-      if(done&&H().some(r=>r.date===g.date&&auditName(r.home)===auditName(g.home)&&auditName(r.away)===auditName(g.away)))continue;
+      if(done&&H().some(r=>r.date===g.date&&sameTeam(r,"home")&&sameTeam(r,"away")))continue;
       plans.push({game:g});
       continue;
     }
     const m=nearby[0];
-    if(nearby.length!==1||m.league!==g.league||m.date!==g.date||auditName(m.home)!==auditName(g.home)||auditName(m.away)!==auditName(g.away)){
+    if(nearby.length!==1||m.league!==g.league||m.date!==g.date||(m.time&&m.time!==g.time)||(/^espn_\d+$/.test(m.id)&&m.id!==g.id)||!sameTeam(m,"home")||!sameTeam(m,"away")){
       skipped++;continue;
     }
     if(!done||m.hg!=null&&m.hg!==""||m.ag!=null&&m.ag!=="")continue;
@@ -4115,7 +4116,7 @@ const pitchKey=m=>JSON.stringify([m.id,newsKey(m),m.lu?.h?.xi,m.lu?.a?.xi,m.lu?.
 const pitchNeeds=x=>x?.xi?.length===11&&x.formation&&!shapeRows(x);
 // Use league-specific names only for live score and lineup matching.
 const pitchAliases=new Map([
-  ["Serie A",new Map([["internazionale","inter milan"],["internazionale milano","inter milan"],["intermilan","inter milan"],["inter milano","inter milan"],["inter","inter milan"],["milan","ac milan"]])],
+  ["Serie A",new Map([["fio","fiorentina"],["acf fiorentina","fiorentina"],["parma calcio","parma"],["parma calcio 1913","parma"],["parma 1913","parma"],["internazionale","inter milan"],["internazionale milano","inter milan"],["intermilan","inter milan"],["inter milano","inter milan"],["inter","inter milan"],["milan","ac milan"]])],
   ["La Liga",new Map([["athletic club","athletic bilbao"],["deportivo","deportivo la coruna"],["deportivo coruna","deportivo la coruna"],["depor","deportivo la coruna"],["bilbao","athletic bilbao"],["athletic club bilbao","athletic bilbao"],["ath bilbao","athletic bilbao"],["athletic","athletic bilbao"],["atletico","atletico madrid"]])],
   ["Bundesliga",new Map([["mainz","mainz 05"],["mainz05","mainz 05"],["fsv mainz 05","mainz 05"],["sc freiburg","freiburg"],["1 fsv mainz 05","mainz 05"]])],
   ["Ligue 1",new Map([["stade rennais","rennes"],["as monaco","monaco"]])],
@@ -4438,11 +4439,12 @@ async function checkFixtureESPN(m){
       try{
         board=await newsFetch(livePath(m)).catch(()=>null);
         if(!current())return;
-        const result=await resolveScore(m,board);
+        const result=await resolveScore(m,board,true);
         if(!current())return;
         livePaint();
         if(result){
           notes.push(result.ft?"FT "+result.score:"Live ရပြီ");
+          if(result.ft&&liveIssues.has(key))notes.push(liveIssues.get(key));
           batchRender();
           if(result.ft||completedScore(current()))return;
         }else{
@@ -4497,10 +4499,10 @@ function scoreboardResult(m,events){
   return readScore(c,e?.status)||readScore(c,c?.status);
 }
 const ftSaving=new Set();
-async function saveWagerFT(m,item){
+async function saveWagerFT(m,item,single){
   const key=liveKey(m);
   const bets=S.bets.filter(b=>b.matchId===m.id);
-  if(ftSaving.has(key)||(!m.pred&&!m.predReport&&!m.autoDB&&!bets.some(b=>!b.clearedId&&liveUnsettled(b))))return;
+  if(ftSaving.has(key)||(!single&&!m.pred&&!m.predReport&&!m.autoDB&&!bets.some(b=>!b.clearedId&&liveUnsettled(b))))return;
   const issue=msg=>liveIssues.set(key,msg);
   if(!$("#feedFT").checked)return issue("FT Auto ပိတ်ထား");
   if(!newsOnline())return issue("Sync ပြီးမှ ပြန်စစ်ရန်");
@@ -4511,10 +4513,11 @@ async function saveWagerFT(m,item){
   ftSaving.add(key);
   try{
     await commitFeed([{match:current,bets:bets.filter(liveUnsettled),game:{hg:item.hg,ag:item.ag}}]);
+    if(single)toast(m.home+" "+item.score+" "+m.away+" · FT သိမ်းပြီး");
   }catch{issue("FT မသိမ်းရသေး · ပြန်စစ်ရန်")}
   finally{ftSaving.delete(key)}
 }
-async function resolveScore(m,board){
+async function resolveScore(m,board,single=false){
   const key=liveKey(m),events=Array.isArray(board?.events)?board.events:null;
   const event=events&&liveEvent(m,events);
   let item=event&&scoreboardResult(m,[event]);
@@ -4530,7 +4533,7 @@ async function resolveScore(m,board){
     liveIssues.delete(key);
     if(liveUnsettled(m)){
       liveCache.set(key,item);
-      if(item.ft)await saveWagerFT(m,item);
+      if(item.ft)await saveWagerFT(m,item,single);
     }
   }else{
     const state=event?.status?.type;
