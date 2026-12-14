@@ -738,7 +738,21 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
  #matchList .mtable:has(.k-btts) .k-bets{min-width:100px}
  #matchList .mtable:has(.k-btts) :is(td,th){padding-inline:3px}
 }
-.bt-slots{min-width:465px}.bt-slots :is(th,td){padding:9px;text-align:center;border:1px solid var(--line)}.bt-slots td:last-child{background:var(--accent-soft);color:var(--accent)}
+.bt-slots{min-width:515px;table-layout:fixed}
+.bt-slots :is(th,td){padding:7px 3px;text-align:center;border:1px solid var(--line)}
+.bt-slots th[rowspan]{width:19%}
+.bt-slots th[colspan]:last-child{background:var(--accent-soft);color:var(--accent)}
+.bt-slots td b{font-size:16px;letter-spacing:.02em}
+.bt-slots small{display:block;font-size:11px;margin-top:2px}
+.bt-yes,.bt-slots .bt-yes,.lb-btts .bt-yes{color:var(--win)}
+.bt-no,.bt-slots .bt-no,.lb-btts .bt-no{color:var(--loss)}
+.bt-slots .bt-yes{background:color-mix(in srgb,var(--win-soft) 54%,var(--surface))}
+.bt-slots .bt-no{background:color-mix(in srgb,var(--loss-soft) 54%,var(--surface))}
+.bt-pair{display:inline-flex;flex-wrap:wrap;gap:4px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+.bt-pair span{white-space:nowrap}
+.lb-btts label{flex:1;min-width:0;display:grid;gap:2px;font-weight:700}
+.lb-btts label input{width:100%;color:var(--ink)}
+
 #hPending:not(:empty){border-left:3px solid var(--body-ink);padding:10px;background:var(--surface-2);max-height:280px;overflow:auto}
 #recordDialog{max-height:88dvh;overflow:auto}
 </style>
@@ -1501,7 +1515,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.30";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.31";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2411,7 +2425,7 @@ function lineFieldsHtml(p,m){
   return `<div class="linebox">
     <div class="lb lb-body"><span class="lb-t">ဘော်ဒီ</span><select id="${p}Giver" aria-label="ကြေးပေးသူ"><option value="home"${pl.body?.giver!=="away"?" selected":""}>${esc(m?.home||"အိမ်ကွင်း")} ပေး</option><option value="away"${pl.body?.giver==="away"?" selected":""}>${esc(m?.away||"အဝေးကွင်း")} ပေး</option></select><input id="${p}Body" value="${esc(bl)}" placeholder="1+50" aria-label="ဘော်ဒီ ကြေး"></div>
     <div class="lb lb-goal"><span class="lb-t">ဂိုးပေါင်း</span><input id="${p}Goal" value="${esc(gl)}" placeholder="2+80" aria-label="ဂိုးပေါင်း ကြေး"></div>
-    <div class="lb lb-btts"><span class="lb-t">BTTS</span><input id="${p}By" type="number" step="0.01" min="1" value="${pl.btts?.yes??""}" placeholder="Yes 1.85" aria-label="BTTS Yes odds"><input id="${p}Bn" type="number" step="0.01" min="1" value="${pl.btts?.no??""}" placeholder="No 1.95" aria-label="BTTS No odds"></div>
+    <div class="lb lb-btts"><span class="lb-t">BTTS</span><label class="bt-yes">Yes<input id="${p}By" type="number" step="0.01" min="1" value="${pl.btts?.yes??""}" placeholder="1.85" aria-label="BTTS Yes odds"></label><label class="bt-no">No<input id="${p}Bn" type="number" step="0.01" min="1" value="${pl.btts?.no??""}" placeholder="1.95" aria-label="BTTS No odds"></label></div>
   </div>`;
 }
 function readLineFields(p,home,away){
@@ -3179,26 +3193,35 @@ function btTimePanel(m){
  for(const dealer of S.dealers)add(dealer.name,lineHistory(m,dealer.id));
  const implied=(m.espnPrices||[]).filter(x=>x.body&&x.goal).map(h=>({at:h.at,h}));
  if(implied.length)sources.push({label:"≈ ESPN · Fair",observations:implied});
- const cell=o=>{
-   if(!o)return '<span class="muted">—</span>';
+ const price=o=>{
+   if(!o)return null;
    let q=o.q;
    if(o.h){
      const {body,goal}=o.h;
-     if(![body.x,body.p,goal.x,goal.p].every(Number.isFinite))return "—";
+     if(![body.x,body.p,goal.x,goal.p].every(Number.isFinite))return null;
      const model=netMeans(body,goal);
-     if(!model)return "—";
+     if(!model)return null;
      const p=(1-Math.exp(-model.home))*(1-Math.exp(model.home-model.sum));
-     if(!(p>0&&p<1))return "—";
+     if(!(p>0&&p<1))return null;
      q={yes:1/p,no:1/(1-p)};
    }
-   return '<b class="num">'+btPrice(q)+'</b><br><small class="muted">'+(o.at?feedTime(o.at).slice(11,16):"")+'</small>';
+   return q;
+ };
+ const cells=o=>{
+   const q=price(o);
+   return ["yes","no"].map(side=>{
+     const value=btNumber(q?.[side]);
+     const stamp=value!=="—"&&o?.at?feedTime(o.at).slice(11,16):"";
+     return `<td class="bt-${side}"><b>${value}</b><small class="muted">${stamp}</small></td>`;
+   }).join("");
  };
  const rows=sources.map(({label,observations})=>{
    const a=observations.filter(o=>o.at<end).sort((x,y)=>x.at-y.at);
    const noon=a.find(o=>o.at>=start),evening=a.find(o=>o.at>=start+21600000);
-   return '<tr><th>'+esc(label)+'</th>'+[noon,evening,a.at(-1)].map(o=>'<td>'+cell(o)+'</td>').join("")+'</tr>';
+   return '<tr><th scope="row">'+esc(label)+'</th>'+[noon,evening,a.at(-1)].map(cells).join("")+'</tr>';
  }).join("");
- return '<div><b>BTTS · Yes / No</b> <small>MMT · ပွဲကြိုကြေး</small><div class="tbl-wrap"><table class="bt-slots"><thead><tr><th>ရင်းမြစ်</th><th>12:00 စတည်</th><th>18:00 ညနေ</th><th>Update</th></tr></thead><tbody>'+(rows||'<tr><th>Internet</th><td>—</td><td>—</td><td>—</td></tr>')+'</tbody></table></div><small class="muted">အချိန်ကျော်ပြီး ပထမဆုံးရသည့်ကြေး · Update သည် နောက်ဆုံးကြေး။ ≈ ESPN သည် ဘော်ဒီနှင့် ဂိုးပေါင်းမှ တွက်ထားသော ခန့်မှန်းကြေး။</small></div>';
+ const headers='<th scope="col" class="bt-yes">Yes</th><th scope="col" class="bt-no">No</th>';
+ return '<div><b>BTTS</b> <small>· MMT · ပွဲကြိုကြေး</small><div class="small"><b class="bt-yes">Yes</b> — နှစ်သင်းလုံး ဂိုးသွင်းသည်။ <b class="bt-no">No</b> — အနည်းဆုံး တစ်သင်း ဂိုးမသွင်းပါ။</div><div class="tbl-wrap"><table class="bt-slots" aria-label="BTTS ကြေး"><thead><tr><th rowspan="2" scope="col">ရင်းမြစ်</th><th colspan="2" scope="colgroup">12:00 စတည်</th><th colspan="2" scope="colgroup">18:00 ညနေ</th><th colspan="2" scope="colgroup">Update</th></tr><tr>'+headers.repeat(3)+'</tr></thead><tbody>'+(rows||'<tr><th scope="row">Internet</th>'+cells(null).repeat(3)+'</tr>')+'</tbody></table></div><small class="muted">အချိန်ကျော်ပြီး ပထမဆုံးရသည့်ကြေး · Update သည် နောက်ဆုံးကြေး။ ≈ ESPN သည် ဘော်ဒီနှင့် ဂိုးပေါင်းမှ တွက်ထားသော ခန့်မှန်းကြေး။</small></div>';
 }
 
 function netMeans(body,goal){
@@ -3672,8 +3695,9 @@ function btRecord(r){
  if(g?.quote)return g.quote;
  return marketDB?null:btArchive(r);
 }
+const btNumber=x=>x>1&&Number.isFinite(x)?x.toFixed(2):"—";
 function btPrice(q){
- return [q?.yes,q?.no].map(x=>x>1&&Number.isFinite(x)?x.toFixed(2):"—").join(" / ");
+ return `<span class="bt-pair"><span class="bt-yes">Yes ${btNumber(q?.yes)}</span><span class="bt-no">No ${btNumber(q?.no)}</span></span>`;
 }
 function btHistory(r){
  const q=btRecord(r),result=r.hg>0&&r.ag>0?"Yes":"No";
@@ -3720,7 +3744,7 @@ function btView(m,index,short=false){
  const offer=q?'<div>'+esc(q.src)+' · '+btPrice(q)+'</div>':'<div class="muted">လက်ရှိကြေး မရ</div>';
  const market=q?.yes>1&&q?.no>1?Math.round(1000*q.no/(q.no+q.yes))/10:null;
  const implied=short||market==null?"":'<small>ကြေးအရ · Yes '+market+'% / No '+(100-market).toFixed(1)+'%</small>';
- const detail=short?'':'<small>Yes / No · နှစ်သင်းလုံး ဂိုးသွင်းမည် / မသွင်းပါ<br>Poisson · ပွဲရက်မတိုင်မီ တစ်သင်းလျှင် ၃–၁၀ ပွဲ'+(o?' ('+o.sample+')':'')+' · Fair သည် App ခန့်မှန်းကြေးဖြစ်သည်။</small>';
+ const detail=short?'':'<small>Yes — နှစ်သင်းလုံး ဂိုးသွင်းမည်။ No — အနည်းဆုံး တစ်သင်း ဂိုးမသွင်းပါ။<br>Poisson · ပွဲရက်မတိုင်မီ တစ်သင်းလျှင် ၃–၁၀ ပွဲ'+(o?' ('+o.sample+')':'')+' · Fair သည် App ခန့်မှန်းကြေးဖြစ်သည်။</small>';
  return (short?heading:o?`<b>ရွေးချယ်မှု · ${o.pick}</b><br>Yes ${o.yes}% / No ${o.no}%`:heading)+fair+offer+implied+detail;
 }
 
