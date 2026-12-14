@@ -771,7 +771,7 @@ button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;
     <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">
       <button type="button" class="small" id="netUpdate">↻ Update ကြေး</button>
       <label class="chk"><input type="checkbox" id="netAuto" checked> ESPN · မလေးကြေး → မြန်မာကြေး ခန့်မှန်း</label>
-      <span class="small muted">MMT 12:00 · 18:00 မှ ပွဲမစမီ မိနစ် ၃၀ တိုင်း · App ဖွင့်ကြည့်နေချိန်</span>
+      <span class="small muted">MMT 12:00 နောက် ပထမကြေး · 18:00 နောက် ညနေကြေး · ထို့နောက် မိနစ် ၃၀ တိုင်း · App ပြန်ဖွင့်လျှင် လက်ရှိကြေးမှတ်မည်</span>
       <span id="netStatus" class="small" role="status"></span>
     </div>
     <div id="matchList" style="display:grid;gap:14px"></div>
@@ -1312,7 +1312,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.16";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.17";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2819,6 +2819,11 @@ function estimateNet(m,event){
   }
   return null;
 }
+function netMilestones(m,at,prices){
+  const noon=Date.parse(mBiz(m)+"T12:00:00+06:30"),evening=noon+21600000;
+  const first=t=>at>=t&&!prices.some(q=>q.at>=t&&q.at<at);
+  return [first(noon)?"စတည်ကြေး":"",first(evening)?"ညနေကြေး":""].filter(Boolean).join(" / ");
+}
 function netSlot(m,now){
   if(!m.time||!beforeKickoff(m)||m.noRes||!newsCode(m))return null;
   const day=mBiz(m);
@@ -2834,9 +2839,12 @@ function netTrail(m){
   const quotes=m.espnPrices||[];
   if(!quotes.length)return "";
   const signed=v=>(v>0?"+":"")+v.toFixed(3);
+  const marked=quotes.map(q=>({...q,label:q.milestone??netMilestones(m,q.at,quotes)}));
+  const keyPrices=marked.filter(q=>q.label).map(q=>`<div><b>${esc(q.label)}</b> · ${esc(feedTime(q.at).slice(11,16))} MMT · ≈ ${esc(q.line)}</div>`).join("");
   return `<div><b>ESPN · မလေးကြေး → မြန်မာကြေး ခန့်မှန်း</b>
+    ${keyPrices}
     <div class="small muted">စစ်ချိန် MMT · ဘော်ဒီ (အိမ် / အဝေး) · ဂိုးပေါင်း (Over / Under)</div>
-    <ol class="hist">${quotes.map(q=>`<li><b>${esc(feedTime(q.at).slice(0,16).replace("T"," "))}</b> · ${esc(q.provider)} · ${q.manual?"Update":q.at-q.slot>=120000?"နောက်ကျစစ်":"Auto"}
+    <ol class="hist">${marked.map(q=>`<li><b>${esc(feedTime(q.at).slice(0,16).replace("T"," "))}</b> · ${esc(q.provider)} · ${q.label?esc(q.label)+" · ":""}${q.manual?"Update":q.at-q.slot>=120000?"နောက်ကျစစ်":"Auto"}
       <div class="small">${esc(q.body.x)} (${signed(q.body.left)} / ${signed(q.body.right)}) · ${esc(q.goal.x)} (${signed(q.goal.left)} / ${signed(q.goal.right)})</div>
       <span class="line-tag">≈ ${esc(q.line)}</span>${q.reference?" · နှိုင်းယှဉ်ရန်သာ":""}</li>`).join("")}</ol></div>`;
 }
@@ -2850,10 +2858,10 @@ async function recordNet(m,quote,at,manual){
     const current={...fbDec(snap),id:m.id};
     if(newsKey(current)!==newsKey(m)||!beforeKickoff(current)||current.noRes)return false;
     const slot=netSlot(current,at),prices=current.espnPrices||[];
-    if(!manual&&(!slot||prices.some(q=>q.slot===slot&&!q.manual)))return false;
+    if(!manual&&(!slot||prices.some(q=>q.slot===slot)))return false;
     if(prices.some(q=>q.at>=at))return false;
     const reference=!!current.line&&!netEstimateActive(current);
-    const row={...quote,at,slot,manual,reference};
+    const row={...quote,at,slot,manual,reference,milestone:netMilestones(current,at,prices)};
     const next={...current,espnPrices:[...prices,row]};
     if(!reference){
       next.line=quote.line;
@@ -2874,7 +2882,7 @@ async function updateNet(manual=false,only=null){
     if(only&&only!==m.id||!m.time||m.noRes||!beforeKickoff(m)||!newsCode(m))continue;
     const slot=netSlot(m,now),key=newsKey(m);
     if(manual){if(!only&&newsAt(m)-now>86400000)continue}
-    else if(!slot||m.espnPrices?.some(q=>q.slot===slot&&!q.manual)||netRetry.get(key+slot)>now)continue;
+    else if(!slot||m.espnPrices?.some(q=>q.slot===slot)||netRetry.get(key+slot)>now)continue;
     const path=livePath(m);
     if(!groups.has(path))groups.set(path,[]);
     groups.get(path).push(m);
@@ -2908,7 +2916,14 @@ $("#netAuto").onchange=e=>{
 };
 $("#netUpdate").onclick=()=>updateNet(true);
 setInterval(()=>updateNet(),15000);
-document.addEventListener("visibilitychange",()=>updateNet());
+function resumeNet(){
+  if(document.hidden||!$("#netAuto").checked)return;
+  netRetry.clear();
+  updateNet();
+}
+document.addEventListener("visibilitychange",resumeNet);
+window.addEventListener("pageshow",resumeNet);
+window.addEventListener("online",resumeNet);
 
 function autoFeed(){
   if(feedReady&&$("#feedAuto").checked&&!document.hidden&&Date.now()-feedLast>=1800000)runFeed();
