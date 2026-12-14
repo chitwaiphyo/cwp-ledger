@@ -661,6 +661,75 @@ body:has(:is(#v-matches,#v-match):not([hidden])) .wrap{max-width:none;width:100%
 .qs-pick .chk{white-space:nowrap;color:var(--ink)}
 #lordBox{flex-wrap:wrap;max-width:100%}
 @media(max-width:1199px){#matchList .qt-pair small{display:inline;margin-left:6px}}
+/* Shared raised controls. Keep result colours and availability states independent. */
+button,.btnlike,summary.tg,.qs-pick>summary{
+  --key-face:color-mix(in srgb,var(--body-ink) 9%,var(--surface));
+  --key-text:var(--body-ink);
+  --key-edge:color-mix(in srgb,var(--body-ink) 47%,var(--surface));
+  --key-light:rgba(255,255,255,.14);
+  --key-depth:2px;
+  font-weight:650;
+  box-shadow:inset 0 1px rgba(255,255,255,.23),0 var(--key-depth) var(--key-edge),0 3px 5px #071e351c;
+  transition:box-shadow .12s,filter .12s,transform .12s;
+}
+button:is(.primary,.chat-copy),button[aria-pressed="true"],.btnlike{
+  --key-face:#08734c;--key-text:white;--key-edge:#04462e;
+}
+button:is([data-act=edit],[data-md=edit],[data-adj],[data-journal],.copy-ss){
+  --key-face:#ffe5a3;--key-text:#633900;--key-edge:#bf801b;
+}
+button:is(.danger,[data-act=del],[data-md=del]){
+  --key-face:var(--loss-soft);--key-text:var(--loss);--key-edge:color-mix(in srgb,var(--loss) 62%,var(--surface));
+}
+button.armed{--key-face:#b42329;--key-text:white;--key-edge:#75161c}
+button:is(#liveRefresh,#liveDetailRefresh,#stmtRefresh),#matchList .fixture-check button{
+  --key-face:#175abd;--key-text:#fff;--key-edge:#0d387a;
+}
+button#batchUpdate,summary.tg,.qs-pick>summary{
+  --key-face:#7240b2;--key-text:#fff;--key-edge:#462078;
+}
+button:is(#netUpdate,[data-md=netUpdate],[data-act=lineUp]){
+  --key-face:#00766e;--key-text:white;--key-edge:#00453e;
+}
+button[data-lsw]{--key-face:var(--surface-2);--key-text:var(--ink);--key-edge:var(--muted);min-width:27px}
+button.chat-copy.has-forecast{--key-face:#111;--key-text:white;--key-edge:#000}
+body button:not(:disabled):not(.chat-copy),body .btnlike,#matchList .fixture-check button:enabled,
+#mvLineTg .tg,.qs-pick>summary,body button.chat-copy:enabled:not(.has-forecast){
+  color:var(--key-text);border:1px solid var(--key-edge);background:linear-gradient(var(--key-light),transparent 80%),var(--key-face);
+}
+#mvLineTg .tg[aria-pressed="true"]{color:var(--key-text);background:linear-gradient(var(--key-light),transparent),var(--key-face);border-color:var(--key-edge)}
+#mvLineTg .tg[aria-pressed="false"]{opacity:1;color:var(--muted);background:var(--surface);border:1px dashed var(--muted);box-shadow:none}
+.qs-pick>summary{padding:5px 11px;border-radius:8px}
+body button:disabled:not(.has-forecast),#matchList .fixture-check button:disabled{
+  box-shadow:none;opacity:1;background:var(--surface-2);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed;
+}
+nav.tabs a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);border-radius:8px 8px 0 0;font-weight:700}
+details.box>summary.box-h{background:linear-gradient(transparent,color-mix(in srgb,var(--accent) 8%,transparent));box-shadow:inset 0 1px #ffffff22,0 2px 0 var(--line)}
+details.box>summary .box-arrow{border-top-color:var(--accent)}
+#v-matches .check-tools{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:14px;margin:14px 0}
+.check-tools>div{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.check-tools .check-key{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;min-height:44px;width:100%;white-space:normal;--key-depth:3px;margin-bottom:3px}
+.check-key::before{content:"↻";font:700 20px/1 system-ui}
+.check-tools .check-key[aria-busy=true]{background:var(--key-face);color:white;border-color:var(--key-edge);cursor:progress}
+.check-key[aria-busy=true]::before{animation:check-turn .95s linear infinite}
+@keyframes check-turn{to{transform:rotate(360deg)}}
+.check-tools .small,.check-tools .chk{font-size:12.5px;line-height:1.6;overflow-wrap:anywhere}
+.check-tools [role=status]:empty{display:none}
+.check-tools [role=status]{color:var(--ink);font-weight:550}
+#mvLineTg,#lordBox{row-gap:9px!important}
+#matchList .acts{row-gap:6px!important}
+#matchList .acts button{--key-depth:1px}
+@media(max-width:760px){
+  #v-matches .check-tools{grid-template-columns:1fr;gap:12px}
+  .check-tools>div{gap:5px}
+  .check-tools .check-key{min-height:42px}
+}
+@media (hover:hover){
+  button:enabled:hover,.btnlike:hover,summary.tg:hover,.qs-pick>summary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+}
+button:enabled:active,.btnlike:active,summary.tg:active,.qs-pick>summary:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #071e3533}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){button,.btnlike,summary.tg,.qs-pick>summary{transition:none}.check-key[aria-busy=true]::before{animation:none}}
 </style>
 
 <header class="top">
@@ -835,19 +904,26 @@ body:has(:is(#v-matches,#v-match):not([hidden])) .wrap{max-width:none;width:100%
         <button type="button" class="ghost" id="mvReset">မူလအတိုင်း</button>
       </div>
       <div class="small" id="mvCount"></div>
-      <div class="row"><button type="button" class="small" id="liveRefresh">↻ Live Score စစ်ရန်</button><label class="chk"><input id="liveAuto" type="checkbox" checked> ၁ မိနစ်တိုင်း</label><span class="small muted" role="status" id="liveStatus"></span></div>
     </div></details>
-    <div class="row" style="margin:12px 0">
-      <button type="button" id="batchCopy" class="chat-copy" disabled>All Copy (0)</button>
-      <button type="button" id="batchUpdate">↻ လူစာရင်း အားလုံးစစ်ရန်</button>
-      <span class="small muted">ChatGPT · Ready ပွဲအားလုံး · + SS ဆိုလျှင် လူစာရင်းပုံ သီးခြားပို့ပါ</span>
-      <span class="small" id="batchStatus" role="status"></span>
-    </div>
-    <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">
-      <button type="button" class="small" id="netUpdate">↻ Update ကြေး</button>
-      <label class="chk"><input type="checkbox" id="netAuto" checked> ESPN · မလေးကြေး → မြန်မာကြေး ခန့်မှန်း</label>
-      <span class="small muted">MMT 12:00 နောက် ပထမကြေး · 18:00 နောက် ညနေကြေး · ထို့နောက် မိနစ် ၃၀ တိုင်း · App ပြန်ဖွင့်လျှင် လက်ရှိကြေးမှတ်မည်</span>
-      <span id="netStatus" class="small" role="status"></span>
+    <div class="check-tools" role="group" aria-label="ESPN အချက်အလက် စစ်ရန်">
+      <div>
+        <button type="button" class="check-key" id="liveRefresh">Live Score စစ်ရန်</button>
+        <label class="chk"><input id="liveAuto" type="checkbox" checked>၁ မိနစ်တိုင်း အလိုအလျောက်စစ်ရန်</label>
+        <span class="small" role="status" id="liveStatus"></span>
+      </div>
+      <div>
+        <button type="button" class="check-key" id="batchUpdate">လူစာရင်း အားလုံးစစ်ရန်</button>
+        <span class="small" id="batchStatus" role="status"></span>
+        <div class="row"><button type="button" id="batchCopy" class="chat-copy small" disabled>All Copy (0)</button>
+        <span class="small muted">ChatGPT · Ready ပွဲအားလုံး</span></div>
+        <span class="small muted">+ SS ဆိုလျှင် လူစာရင်းပုံ သီးခြားပို့ပါ</span>
+      </div>
+      <div>
+        <button type="button" class="check-key" id="netUpdate">Update ကြေး</button>
+        <label class="chk"><input type="checkbox" id="netAuto" checked> ESPN · မလေးကြေး → မြန်မာကြေး ခန့်မှန်း</label>
+        <span id="netStatus" class="small" role="status"></span>
+        <span class="small muted">MMT 12:00 နောက် ပထမကြေး · 18:00 နောက် ညနေကြေး · ထို့နောက် မိနစ် ၃၀ တိုင်း · App ပြန်ဖွင့်လျှင် လက်ရှိကြေးမှတ်မည်</span>
+      </div>
     </div>
     <div id="matchList" style="display:grid;gap:14px"></div>
   </section>
@@ -1404,7 +1480,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.26";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.27";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3107,6 +3183,14 @@ function netTrail(m){
       <span class="line-tag">≈ ${esc(q.line)}</span>${q.reference?" · ကိုယ်တိုင်ထည့်ထားသည့်ကြေး မပြောင်းပါ":""}</li>`).join("")}</ol></div>`;
 }
 const netRetry=new Map();
+function checkState(id,busy,unavailable=false){
+  const button=$(id);
+  if(!button.dataset.label)button.dataset.label=button.textContent;
+  button.disabled=busy||unavailable;
+  button.setAttribute("aria-busy",String(busy));
+  const label=busy?button.dataset.label+" …":button.dataset.label;
+  if(button.textContent!==label)button.textContent=label;
+}
 let netRunning=false;
 async function recordNet(m,quote,at,manual){
   const ref=FS.collection("matches").doc(m.id);
@@ -3146,7 +3230,7 @@ async function updateNet(manual=false,only=null){
     groups.get(path).push(m);
   }
   if(!groups.size){if(manual)message("စစ်ရန် ပွဲမရှိပါ။");return}
-  netRunning=true;$("#netUpdate").disabled=true;
+  netRunning=true;checkState("#netUpdate",true);
   status.textContent="ESPN ကြေး စစ်နေသည်…";
   let saved=0,ref=0,missing=0,failed=0;
   try{
@@ -3165,7 +3249,7 @@ async function updateNet(manual=false,only=null){
       }
     }));
     message(`${feedTime(Date.now()).slice(11,16)} MMT · ကြေးဝင် ${saved} ပွဲ · ကိုယ်တိုင်ထည့်ထား ${ref} · ကြေးမရ ${missing}${failed?" · Sync / ချိတ်မရ "+failed:""}`);
-  }finally{netRunning=false;$("#netUpdate").disabled=false}
+  }finally{netRunning=false;checkState("#netUpdate",false)}
 }
 try{$("#netAuto").checked=localStorage.getItem("cwp-net-auto")!=="off"}catch{}
 $("#netAuto").onchange=e=>{
@@ -5123,7 +5207,7 @@ async function refreshLive(manual=false){
   }
   if(!groups.size)return;
   liveBusy=true;
-  $("#stmtRefresh").disabled=$("#liveRefresh").disabled=$("#liveDetailRefresh").disabled=true;
+  checkState("#liveRefresh",true);$("#stmtRefresh").disabled=$("#liveDetailRefresh").disabled=true;
   status.textContent="ESPN စစ်နေသည်…";
   let failed=0,found=0;
   try{
@@ -5141,7 +5225,7 @@ async function refreshLive(manual=false){
     livePaint();
     if(!$("#v-statement").hidden)renderDaily();
     if(manual)toast(!$("#v-match").hidden&&!completedScore(S.matches.find(x=>x.id===viewMatch)||{})&&!$("#mdBody .result-live .score")?"ဒီပွဲအတွက် ESPN ရလဒ် မရသေးပါ။":status.textContent);
-  }finally{liveBusy=false;$("#stmtRefresh").disabled=$("#liveRefresh").disabled=$("#liveDetailRefresh").disabled=false}
+  }finally{liveBusy=false;checkState("#liveRefresh",false);$("#stmtRefresh").disabled=$("#liveDetailRefresh").disabled=false}
 }
 try{$("#liveAuto").checked=localStorage.getItem("cwp-live-score")!=="off"}catch{}
 $("#liveAuto").onchange=e=>{
@@ -6161,7 +6245,7 @@ function batchRender(){
   const games=readyGames(),copy=$("#batchCopy");
   copy.disabled=!games.length;
   copy.textContent=`All Copy (${games.length})`;
-  $("#batchUpdate").disabled=batchRunning||!batchPool().some(m=>newsCode(m));
+  checkState("#batchUpdate",batchRunning,!batchPool().some(m=>newsCode(m)));
   const byId=new Map(S.matches.map(m=>[m.id,m]));
   for(const btn of $$(".chat-copy:not(#batchCopy)")){
     const m=byId.get(btn.closest(".mrow")?.dataset.id||viewMatch);
