@@ -3511,7 +3511,7 @@ function btView(m,index,short=false){
  const market=q?.yes>1&&q?.no>1?Math.round(1000*q.no/(q.no+q.yes))/10:null;
  const implied=short||market==null?"":'<small>ကြေးအရ · Yes '+market+'% / No '+(100-market).toFixed(1)+'%</small>';
  const detail=short?'':'<small>Yes / No · နှစ်သင်းလုံး ဂိုးသွင်းမည် / မသွင်းပါ<br>Poisson · ပွဲရက်မတိုင်မီ တစ်သင်းလျှင် ၃–၁၀ ပွဲ'+(o?' ('+o.sample+')':'')+' · Fair သည် App ခန့်မှန်းကြေးဖြစ်သည်။</small>';
- return (short?heading:o?`<b>${o.pick}</b> · Yes ${o.yes}% / No ${o.no}%`:heading)+fair+offer+implied+detail;
+ return (short?heading:o?`<b>ရွေးချယ်မှု · ${o.pick}</b><br>Yes ${o.yes}% / No ${o.no}%`:heading)+fair+offer+implied+detail;
 }
 
 function renderHistory(){
