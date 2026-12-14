@@ -582,6 +582,53 @@ button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;
 .match-summary .analysis-text{white-space:pre-wrap;line-height:1.9}
 .match-summary .pick-agreement{margin:12px 0;display:flex;flex-wrap:wrap;gap:8px}
 
+/* Consistent market and result colours across views. */
+:root{
+  --body-ink:#194f9d;--goal-ink:#7040a1;--cash:#086661;--wait:#845100;
+  --win:#096a43;--loss:#ac3029;--push:#515d70;--push-soft:#e9eef5;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --body-ink:#9ac4ff;--goal-ink:#dab4ff;--cash:#79e0d4;--wait:#ffce76;
+  --win:#70dfad;--loss:#ff968d;--push:#c1cee0;--push-soft:#283543;
+}}
+:root[data-theme="dark"]{
+  --body-ink:#9ac4ff;--goal-ink:#dab4ff;--cash:#79e0d4;--wait:#ffce76;
+  --win:#70dfad;--loss:#ff968d;--push:#c1cee0;--push-soft:#283543;
+}
+body{font-variant-numeric:tabular-nums}
+details.box>summary{color:var(--accent);border-radius:inherit}
+details.box[open]>summary{background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-radius:var(--r) var(--r) 0 0}
+.view :is(h2,h3,h4),.panel>summary{color:var(--accent)}
+.view thead th{color:var(--ink);background:color-mix(in srgb,var(--body-ink) 7%,var(--surface))}
+:is(.htable,.mini,.mtable,.pick-table,.per) tbody tr:nth-child(even){background-color:color-mix(in srgb,var(--body-ink) 3%,var(--surface))}
+@media (hover:hover){.view tbody tr:hover{background-color:color-mix(in srgb,var(--accent) 7%,var(--surface))}}
+:where(.view) :where(.num,.big,.score,td.num){color:var(--body-ink)}
+.k-time,.k-date,.htable td:first-child{color:var(--body-ink);font-weight:600}
+:where(.line-tag,.ahaIn input){--market:var(--body-ink)}
+.line-tag.goal,.htable td:nth-child(7) .line-tag,.ahaIn :is([data-nl="o"],[data-ah="o"]){--market:var(--goal-ink)}
+.line-tag:not(.plain),.ahaIn input:not(.betfill):not(.gapfill){
+  color:var(--market);background:color-mix(in srgb,var(--market) 9%,var(--surface));
+  border-color:color-mix(in srgb,var(--market) 33%,var(--surface));opacity:1
+}
+.ahaIn input.gapfill{color:var(--win)}
+:is(.chip,#v-statement .stmt-state).pending{color:var(--wait);background:color-mix(in srgb,var(--wait) 13%,var(--surface))}
+.stk,.bet-dlr span b,.lsum .num:not(.pos,.neg,.muted),:is(#v-statement,#v-dealers,#v-ledger) td.num:not(.pos,.neg,.muted,.stmt-state),
+input:is([id*="Stake"],[id*="Amt"]){color:var(--cash);font-weight:650}
+.kpi .pos,.view .num.pos,.view .big.pos{color:var(--win)}
+.kpi .neg,.view .num.neg,.view .big.neg{color:var(--loss)}
+.pick-compare .db-selection,#reviewBox,#reviewList .history-counts>div:nth-child(-n+2){--section:var(--body-ink)}
+.pick-compare .chat-selection,#pdBox,#reviewList .history-counts>div:nth-child(n+3){--section:var(--goal-ink)}
+.pick-compare article,#reviewList .history-counts>div{border-top:3px solid var(--section)}
+.pick-compare article>b,#reviewList .history-counts>div>b:first-child,:is(#pdBox,#reviewBox)>summary{color:var(--section)}
+:is(#pdBox,#reviewBox)[open]>summary,.pick-compare .pick-table thead th{background:color-mix(in srgb,var(--section) 9%,var(--surface));color:var(--section)}
+#reviewList article thead th:nth-child(2),#reviewList article td:nth-child(2)>b{color:var(--body-ink)}
+#reviewList article thead th:nth-child(3),#reviewList article td:nth-child(3)>b{color:var(--goal-ink)}
+:is(.pick-table,#reviewList article table) tbody tr:first-child>th,.htable thead th:nth-child(5){color:var(--body-ink)}
+:is(.pick-table,#reviewList article table) tbody tr:nth-child(2)>th,.htable thead th:nth-child(7){color:var(--goal-ink)}
+#reviewList article td>b{display:block;margin-bottom:4px}
+.pick-table td small,.analysis-text{color:var(--ink)}
+.pick-compare .pick-table td{color:var(--section)}
+.gap-value{color:var(--cash);font-weight:650}
 </style>
 
 <header class="top">
@@ -1312,7 +1359,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.18";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.19";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2846,7 +2893,7 @@ function netTrail(m){
     <div class="small muted">စစ်ချိန် MMT · ဘော်ဒီ (အိမ် / အဝေး) · ဂိုးပေါင်း (Over / Under)</div>
     <ol class="hist">${marked.map(q=>`<li><b>${esc(feedTime(q.at).slice(0,16).replace("T"," "))}</b> · ${esc(q.provider)} · ${q.label?esc(q.label)+" · ":""}${q.manual?"Update":q.at-q.slot>=120000?"နောက်ကျစစ်":"Auto"}
       <div class="small">${esc(q.body.x)} (${signed(q.body.left)} / ${signed(q.body.right)}) · ${esc(q.goal.x)} (${signed(q.goal.left)} / ${signed(q.goal.right)})</div>
-      <span class="line-tag">≈ ${esc(q.line)}</span>${q.reference?" · နှိုင်းယှဉ်ရန်သာ":""}</li>`).join("")}</ol></div>`;
+      <span class="line-tag">≈ ${esc(q.line)}</span>${q.reference?" · ကိုယ်တိုင်ထည့်ထားသည့်ကြေး မပြောင်းပါ":""}</li>`).join("")}</ol></div>`;
 }
 const netRetry=new Map();
 let netRunning=false;
@@ -2951,7 +2998,7 @@ function allRecs(){const sg=dataSig();if(AR_C&&AR_SIG===sg)return AR_C;AR_SIG=sg
 function allRecs0(includeDuplicates=false){
   const out=H().slice();const seen=new Set(out.map(r=>r.date+"|"+teamKey(r.home)+"|"+teamKey(r.away)));
   S.matches.forEach(m=>{if(m.hg==null)return;const k=m.date+"|"+teamKey(m.home)+"|"+teamKey(m.away);if(!includeDuplicates&&seen.has(k))return;seen.add(k);
-    const yid=ahaDealerDefault();const lt=(yid&&dLine(m,yid))||m.line;const pl=parseLine(lt,m.home,m.away);const first=parseLine((mLines(m)[0]||{}).text,m.home,m.away);
+    const pl=pdLines(m);const first=parseLine((mLines(m)[0]||{}).text,m.home,m.away);
     out.push({date:m.date,time:m.time||"",league:m.league,home:m.home,away:m.away,hg:+m.hg,ag:+m.ag,giver:pl.body?pl.body.giver:"",
       body:pl.body?fmtML(pl.body.ball,pl.body.price):"",goal:pl.goal?fmtML(pl.goal.ball,pl.goal.price):"",
       bE:first.body?fmtML(first.body.ball,first.body.price):"",gE:first.goal?fmtML(first.goal.ball,first.goal.price):"",src:"m",id:m.id})});
@@ -3243,7 +3290,7 @@ function matchSummary(m,c){
     if(pick&&ai)agreements.push(`<span class="chip ${pick===ai?"win":"loss"}">${market} · ${pick===ai?"တူ":"ကွဲ"}</span>`);
     return `<tr><th scope="row">${market}<small style="display:block">${body?"ဘော်ဒီ":"ဂိုးပေါင်း"}</small></th>
       <td>${signal?esc(strength+" → "+label(pick)):"—"}
-      ${signal?`<small>${analysisGap(diff)}</small>`:""}
+      ${signal?`<small><b class="gap-value">${analysisGap(diff)}</b></small>`:""}
       <small>ပေါက်သင့်ကြေး · ${esc(expected)}</small><small>လက်ရှိ · ${esc(actual)}</small></td></tr>`;
   };
   return `<section class="panel match-summary"><h3>Analysis အနှစ်ချုပ်</h3>
@@ -3252,7 +3299,7 @@ function matchSummary(m,c){
       <article class="db-selection"><b>App Analysis</b>
         <table class="pick-table"><thead><tr><th>Market</th><th>Selection</th></tr></thead>
         <tbody>${row(true)}${row(false)}</tbody></table>
-        <div class="small muted">ပြိုင်ဘက်တူ ${c?.rows?.length||0} သင်း · ၂၀ ပြားအောက် ကွာလျှင် ဘက်မရွေးပါ။</div>
+        <div class="small muted">Yar Win Soe → အခြားအပေါ်ဒိုင် → နောက်ဆုံး Internet ကြေး<br>ပြိုင်ဘက်တူ ${c?.rows?.length||0} သင်း · ၂၀ ပြားအောက် ကွာလျှင် ဘက်မရွေးပါ။</div>
       </article>
       ${agreements.length?`<div class="pick-agreement small" style="grid-column:1/-1">နှိုင်းယှဉ်ချက် ${agreements.join("")}</div>`:""}
     </div>
@@ -4528,9 +4575,9 @@ function luTeamBlock(m,side,team){const k=teamKey(team);const cur=luSide(m,side)
 let FLRECS=[];
 function fairPanel(m,recs,c=fairCalc(m,recs,FLN)){
   FLRECS=recs;
-  const yid=ahaDealerDefault();const yl=yid?dLine(m,yid):"";
+  const selected=pdLines(m);
   const sel=`<select id="flN" style="width:auto">${[10,20,40].map(v=>`<option value="${v}"${FLN===v?" selected":""}>အသင်းတစ်သင်း နောက်ဆုံး ${v} ပွဲ</option>`).join("")}</select>`;
-  const cmp=(yl?flCompare(m,yl,dealerName(yid)+" ကြေး",c):"")+(m.line!==yl?flCompare(m,m.line,"Internet ကြေး",c):"");
+  const cmp=[selected.body,selected.goal].map((l,i)=>l?flCompare(m,(i?"ဂိုး":l.giver==="home"?m.home:m.away)+" "+fmtML(l.ball,l.price),l.src+" ကြေး",c):"").join("");
   const key=JSON.stringify([m.id,m.home,m.away,m.league]);
   const previous=$(m.id==="_cmp"?"#hcFair .fair-box":"#mdBody .fair-box");
   const same=previous?.dataset.match===key;
@@ -4931,11 +4978,15 @@ function mvApplyUI(){
 const FLQ=new Map(),FLQM=new Map();let FLQR=null,FLQRK="";
 function flqLine(m){const y=ahaDealerDefault();return (y&&dLine(m,y))||m.line||""}
 /* Yar ကြေး ဦးစား · Yar မှာ ဘော်ဒီ/ဂိုး မပါမှ Internet ကြေး */
-function flqPL(m){const y=ahaDealerDefault();const py=parseLine((y&&dLine(m,y))||"",m.home,m.away),pn=parseLine(m.line||"",m.home,m.away);return {body:py.body||pn.body,goal:py.goal||pn.goal}}
-function flQuick(m,primary=false){const y=primary?S.dealers.find(d=>/yar\s*win/i.test(d.name))?.id:ahaDealerDefault();const t=((y&&dLine(m,y))||"")+"§"+(m.line||"");if(t==="§")return null;const rk=historyRevision+"|"+HC.key+"|"+S.matches.filter(x=>x.hg!=null).length+"|"+FLN;
+function flqPL(m){return pdLines(m)}
+function flQuick(m,primary=false){
+  const pl=pdLines(m);
+  if(!pl.body&&!pl.goal){FLQM.delete(m.id);return null}
+  const t=JSON.stringify(pl);
+  const rk=historyRevision+"|"+HC.key+"|"+S.matches.filter(x=>x.hg!=null).length+"|"+FLN;
   const k=[primary,m.id,m.home,m.away,m.date,m.league].join("|")+"|"+t+"|"+rk+"|"+m.hg+"-"+m.ag;if(FLQ.has(k)){if(!primary)FLQM.set(m.id,FLQ.get(k));return FLQ.get(k)}
   if(FLQRK!==rk){FLQR=allRecs();FLQRK=rk}
-  const recs=FLQR.filter(r=>!(r.src==="m"&&r.id===m.id));const pl=primary?pdLines(m):flqPL(m);let o=null;
+  const recs=FLQR.filter(r=>!(r.src==="m"&&r.id===m.id));let o=null;
   try{const c=fairCalc(m,recs,FLN);o={};
     if(pl.body&&c.fair!=null){const g=pl.body.giver;const d=bodySignal(pl.body,c.fair).delta;let r=null;
       if(m.hg!=null){const mg=(g==="home"?m.hg-m.ag:m.ag-m.hg)-pl.body.ball;r=mg>=1?1:mg<=-1?-1:pl.body.price/100}o.b={d:Math.trunc(d),r,common:c.rows.length}}
@@ -5452,7 +5503,7 @@ function outcomes(pair,line,market,pick){
 const autoKey=m=>JSON.stringify([squadStamp(m),pdLines(m)]);
 const autoToday=()=>{const t=feedTime(Date.now());return bizDate(t.slice(0,10),t.slice(11,16))};
 const completedScore=m=>[m.hg,m.ag].every(x=>x!=null&&x!==""&&Number.isInteger(+x)&&+x>=0);
-const autoEligible=m=>beforeKickoff(m)&&!m.noRes&&!m.pred&&!!pdFmt([m])&&
+const autoEligible=m=>beforeKickoff(m)&&!m.noRes&&(!AUTO_ANALYSIS_ENABLED||!m.pred)&&!!pdFmt([m])&&
   (AUTO_ANALYSIS_ENABLED?!newsBlocked(m)&&batchFailed.get(m.id)!==newsKey(m):newsAt(m)-Date.now()<=86400000);
 const autoErrors=new Map();
 const AUTO_ANALYSIS_ENABLED=false;
@@ -5483,20 +5534,22 @@ function scheduleAnalysis(){
   })().finally(()=>{autoRunning=false;autoRefresh();if(AUTO_ANALYSIS_ENABLED)runAgent()});
 }
 function autoSource(m){
-  const p=m.pred,manual=p?.comparison;
-  const s=manual||m.autoDB?.comparison,t=manual?p.t:m.autoDB?.t;
-  if(!s||!t||t>=newsAt(m)||s.date!==m.date||s.time!==m.time||s.home!==m.home||s.away!==m.away)return null;
-  if(!manual&&beforeKickoff(m)&&(!autoEligible(m)||m.autoDB.key!==autoKey(m)))return null;
-  return {s,t,p:manual?p:null};
+  const valid=(s,t)=>s&&t>0&&t<newsAt(m)&&s.date===m.date&&s.time===m.time&&s.home===m.home&&s.away===m.away;
+  const p=valid(m.pred?.comparison,m.pred?.t)?m.pred:null,auto=m.autoDB;
+  if(valid(auto?.comparison,auto?.t)&&(!p||auto.t>p.t)&&
+     (!beforeKickoff(m)||(autoEligible(m)&&auto.key===autoKey(m))))
+    return {s:auto.comparison,t:auto.t,p};
+  return p?{s:p.comparison,t:p.t,p}:null;
 }
 function autoRows(m){
   const snapshot=autoSource(m);
   if(!snapshot)return [];
   const {s,p}=snapshot,rows=[];
   for(const market of ["goal","body"]){
-    const body=market==="body",line=s[market];
-    if(!line)continue;
+    const body=market==="body";
     for(const ai of [false,true]){
+      const line=ai&&p?((body?p.lb:p.lg)||p.comparison[market]):s[market];
+      if(!line)continue;
       const pick=ai?(body?p?.bs:p?.gs):(body?s.db?.pick:s.goalPick);
       const base=body?"home":"over",alt=body?"away":"under";
       const prob=outcomes(ai?[p?.lh,p?.la]:s.lambda,line,market,pick||base);
@@ -5568,7 +5621,7 @@ function reviewSelections(m,counts){
     const info=ai?"":`<div class="small muted">${source} · ${esc(line?.src||"")}</div>
       ${fair==null?"":`<div class="small">ပေါက်သင့်ကြေး · ${esc(analysisFair(fair,m,body))}</div>`}
       <div class="small">ဖွင့်ကြေး · ${body?esc(autoName(m,line.giver))+" ":""}${esc(fmtML(line.ball,line.price))}</div>
-      ${delta==null?"":`<div class="small"><b>${analysisGap(delta)}</b></div>`}`;
+      ${delta==null?"":`<div class="small"><b class="gap-value">${analysisGap(delta)}</b></div>`}`;
     if(ai&&p.comparison&&["home","away","date","time"].some(k=>p.comparison[k]&&p.comparison[k]!==m[k]))return blank("မူရင်းပွဲစဉ် ပြောင်းထား");
     if(!pick){
       if(!ai){
@@ -5605,7 +5658,7 @@ function dailyAnalysis(date){
   }).join("");
   return games.length?`<p><b>${games.length} ပွဲ</b> · FT ${games.filter(completedScore).length} · ChatGPT မှတ်တမ်းရှိ ${games.filter(m=>m.pred||m.predReport).length}</p>
     <div class="history-counts small">${totals}</div>
-    <p class="muted small">App Analysis · ဘော်ဒီနှင့် ဂိုးပေါင်း နှစ်မျိုးလုံးတွင် ပေါက်သင့်ကြေးထက် ၂၀ ပြားနှင့်အထက် ပိုပေးလျှင် အပေါ်၊ လျော့ပေးလျှင် အောက်၊ ၂၀ ပြားအောက် ကွာလျှင် No Bet ဖြစ်သည်။ လက်ရှိတွက်ချက်နှင့် ပြန်တွက်ချက်ကို ပွဲကြိုမှန်နှုန်းတွင် မထည့်ပါ။</p><p class="muted small">မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။ တစ်စိတ်တစ်ပိုင်း မှန်၊ မှားကို တစ်ကြိမ်စီ ရေတွက်သည်။ နောက်ကျထည့်၊ အချိန်မသေချာ၊ No Bet နှင့် ရလဒ်စောင့်ဆဲကို မတွက်ပါ။</p>
+    <p class="muted small">App Analysis · Yar Win Soe → အခြားအပေါ်ဒိုင် → နောက်ဆုံး Internet ကြေး။ ဘော်ဒီနှင့် ဂိုးပေါင်း နှစ်မျိုးလုံးတွင် ပေါက်သင့်ကြေးထက် ၂၀ ပြားနှင့်အထက် ပိုပေးလျှင် အပေါ်၊ လျော့ပေးလျှင် အောက်၊ ၂၀ ပြားအောက် ကွာလျှင် No Bet ဖြစ်သည်။ လက်ရှိတွက်ချက်နှင့် ပြန်တွက်ချက်ကို ပွဲကြိုမှန်နှုန်းတွင် မထည့်ပါ။</p><p class="muted small">မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။ တစ်စိတ်တစ်ပိုင်း မှန်၊ မှားကို တစ်ကြိမ်စီ ရေတွက်သည်။ နောက်ကျထည့်၊ အချိန်မသေချာ၊ No Bet နှင့် ရလဒ်စောင့်ဆဲကို မတွက်ပါ။</p>
     <div class="history-games">${cards}</div>`:'<p class="muted">ဒီပွဲနေ့အတွက် ပွဲမရှိပါ။</p>';
 }
 $("#reviewList").addEventListener("click",e=>{
@@ -5820,8 +5873,39 @@ async function saveForecast(m,pred){
   }catch{return false}
 }
 
-function pdLines(m){const Y=S.dealers.find(d=>/yar\s*win/i.test(d.name))?.id;const py=parseLine((Y&&dLine(m,Y))||"",m.home,m.away),pn=parseLine(m.line||"",m.home,m.away);
-  return {body:py.body?Object.assign({src:"YWS"},py.body):pn.body?Object.assign({src:netEstimateActive(m)?"NET ≈ ESPN":"NET"},pn.body):null,goal:py.goal?Object.assign({src:"YWS"},py.goal):pn.goal?Object.assign({src:netEstimateActive(m)?"NET ≈ ESPN":"NET"},pn.goal):null}}
+// Resolve each market independently. Keep manually entered prices intact.
+function pdLines(m){
+  const result={body:null,goal:null};
+  const offer=(text,src)=>{
+    if(!text)return;
+    const parsed=parseLine(text,m.home,m.away);
+    for(const market of ["body","goal"]){
+      const line=parsed[market];
+      if(!result[market]&&line&&Number.isFinite(+line.price)&&Number.isFinite(+line.ball))
+        result[market]={src,...line};
+    }
+  };
+  const dealers=[];
+  for(const d of S.dealers){
+    const q=m.dl?.[d.id];
+    if(!q?.line)continue;
+    const yws=/yar[\s._-]*win|^\s*yws\b/i.test(d.name);
+    dealers.push({yws,src:yws?"YWS":d.name,text:q.line,at:+q.lines?.at(-1)?.at||0});
+  }
+  dealers.sort((a,b)=>b.yws-a.yws||b.at-a.at);
+  for(const q of dealers){
+    offer(q.text,q.src);
+    if(result.body&&result.goal)return result;
+  }
+  const net=(m.espnPrices||[]).map(q=>({at:+q.at||0,text:q.line,src:"NET ≈ ESPN"}));
+  const last=m.lines?.at(-1);
+  if(m.line)net.push({at:last?.text===m.line?+last.at||0:0,text:m.line,src:netEstimateActive(m)?"NET ≈ ESPN":"NET"});
+  for(const q of net.sort((a,b)=>b.at-a.at)){
+    offer(q.text,q.src);
+    if(result.body&&result.goal)break;
+  }
+  return result;
+}
 const pdAmt=l=>200*(+l.ball)-(+l.price);
 const pdVerd=v=>v==null||!isFinite(v)?"":v<3?"❌":v<6?"🟡":v<=12?"🟢":"⚠";
 function pdFmt(ms){return ms.map(m=>({m,l:pdLines(m)})).filter(x=>x.l.body||x.l.goal).map(({m,l})=>{const src=l.body&&l.goal&&l.body.src!==l.goal.src?"Body "+l.body.src+" / Goal "+l.goal.src:(l.body||l.goal).src;const b=l.body?`${l.body.giver==="away"?m.away:m.home} ${fmtML(l.body.ball,l.body.price)}`:"";const g=l.goal?fmtML(l.goal.ball,l.goal.price):"";
@@ -6131,7 +6215,7 @@ function pdRender(){reviewedText=$("#vbText").value;const el=$("#vbPrev");if(!VB
     const verification=has?"မှတ်တမ်း ရှိပြီး":!m?"ရက်၊ ပွဲချိန်နှင့် အသင်းအမည်ကို စစ်ပါ":!reportWindow(m)?"ပွဲပြီး သို့မဟုတ် ပွဲချိန် မကိုက်ပါ":x.duplicate?"ပွဲထပ်နေသည်":x.invalid?"မူရင်း Pick ကို စစ်ပါ":!x.ok?"ပွဲအချက်အလက် ပြန်စစ်ပါ":newsBlocked(m)?'<span class="small">XI အတည်မပြုရသေးပါ။ ပွဲမှတ်တမ်း သိမ်းနိုင်သည်။</span>':`<div class="small">${esc(x.xi+" "+x.source)}<br>${squadStale(m)?'<strong class="neg">⚠ ပွဲစဉ် သို့မဟုတ် XI ပြောင်းထားသည်။</strong><br>':""}${esc(m.home)} · ${esc(m.lu.h.formation||"Formation ?")} · ${shapeSummary(m.lu.h)}<br>${esc(m.away)} · ${esc(m.lu.a.formation||"Formation ?")} · ${shapeSummary(m.lu.a)}</div><label class="chk"><input type="checkbox" data-xi="${i}">XI တိုက်စစ်ပြီး (ရွေးချယ်နိုင်သည်)</label>`;
     return `<tr><td>${m?`${esc(ddmm(m.date))} ${esc(m.time||"")} <b>${vsH(m.home,m.away,mGiver(m))}</b>`:`<span class="chip loss">ပွဲ မတွေ့</span><br><span class="small">${esc(x.h)} vs ${esc(x.a)}</span>`}${x.txt?'<br><span class="chip">📝 အသေးစိတ်ပါ</span>':""}<br><strong>${esc(reportLabel(x))}</strong><br>${verification}</td>
       <td class="small">${x.report?reportChoices(x):`${x.lh!=null?`λ ${x.lh}-${x.la}<br>`:""}${x.fair?`ပေါက်သင့် ${esc(x.fair)}<br>`:""}ဘော်ဒီ · <b>${esc(x.pb||"—")}</b> ${x.bs&&x.vb!=null?x.vb+"% "+pdVerd(x.vb):""}<br>ဂိုးပေါင်း · <b>${esc(x.pg||"—")}</b> ${x.gs&&x.vg!=null?x.vg+"% "+pdVerd(x.vg):""}`}</td>
-      <td class="small">${l.body?`${l.body.src} ${esc(l.body.giver==="away"?m.away:m.home)} ${fmtML(l.body.ball,l.body.price)}`:"ဘော်ဒီ —"}<br>${l.goal?`${l.goal.src} ဂိုး ${fmtML(l.goal.ball,l.goal.price)}`:"ဂိုး —"}</td>
+      <td class="small">${l.body?`${esc(l.body.src)} ${esc(l.body.giver==="away"?m.away:m.home)} ${fmtML(l.body.ball,l.body.price)}`:"ဘော်ဒီ —"}<br>${l.goal?`${esc(l.goal.src)} ဂိုး ${fmtML(l.goal.ball,l.goal.price)}`:"ဂိုး —"}</td>
       <td><input type="checkbox" data-vbon="${i}" ${x.ok?"checked":"disabled"}></td></tr>`}).join("")}</tbody></table>
     <div class="row" style="margin-top:8px"><button type="button" class="primary" id="vbApply">✓ ခန့်မှန်းချက် မှတ်မည်</button><span class="small muted">${VB.filter(x=>x.ok).length}/${VB.length} ပွဲ ကိုက် · ကြေးကို App ထဲက ယခု Yar ကြေး (မရှိရင် Internet) နဲ့ မှတ်ပါမယ်</span></div>`}
 async function pdApply(){
@@ -6178,8 +6262,8 @@ function pdEval(m){const p=m.pred;if(!p)return null;const L=pdLines(m);const o={
   return o}
 /* App's own ပြင်း/ပျော့ suggestion vs result (settled matches) */
 function pdAppRows(){const out=[];for(const m of S.matches){if(m.hg==null||m.hg==="")continue;let o;try{o=flQuick(m,true)}catch(e){continue}if(!o)continue;
-    if(o.b?.common&&pdLines(m).body?.src==="YWS"&&o.b.r!=null&&Math.abs(o.b.d)>=20)out.push({mk:"b",r:Math.sign(o.b.d)*o.b.r,d:Math.abs(o.b.d)});
-    if(o.g&&pdLines(m).goal?.src==="YWS"&&o.g.r!=null&&Math.abs(o.g.d)>=20)out.push({mk:"g",r:Math.sign(o.g.d)*o.g.r,d:Math.abs(o.g.d)})}return out}
+    if(o.b&&o.b.r!=null&&Math.abs(o.b.d)>=20)out.push({mk:"b",r:Math.sign(o.b.d)*o.b.r,d:Math.abs(o.b.d)});
+    if(o.g&&o.g.r!=null&&Math.abs(o.g.d)>=20)out.push({mk:"g",r:Math.sign(o.g.d)*o.g.r,d:Math.abs(o.g.d)})}return out}
 function pdStatsRender(){const el=$("#pdBody");if(!el||!$("#pdBox").open)return;
   const P=S.matches.filter(m=>m.pred).sort((a,b)=>(b.date+(b.time||"")).localeCompare(a.date+(a.time||"")));
   const rows=[];P.forEach(m=>{const e=pdEval(m)||{};["b","g"].forEach(k=>{if(e[k])rows.push({m,k,...e[k]})})});
@@ -6194,7 +6278,7 @@ function pdStatsRender(){const el=$("#pdBody");if(!el||!$("#pdBox").open)return;
   <div class="tbl-wrap"><table class="mini"><thead><tr><th></th><th>ခန့်မှန်း</th><th>ပွဲပြီး</th><th>မှန်</th><th>ပျမ်းမျှ</th><th>ကြေးကောင်းတုန်း ရွေးနိုင်</th></tr></thead><tbody>
   ${agg(rows,"<b>အားလုံး</b>")}${agg(rows.filter(x=>x.k==="b"),"ဘော်ဒီ")}${agg(rows.filter(x=>x.k==="g"),"ဂိုး")}${["🟢","🟡","⚠","❌"].map(k=>V(k).length?agg(V(k),k+" "+({"🟢":"Value ကောင်း","🟡":"Value နည်း","⚠":"သံသယ","❌":"Value မရှိ"})[k]):"").join("")}
   </tbody></table></div>
-  <h4 style="margin:12px 0 6px">🧮 App Analysis · YWS ပြီးပွဲ ပြန်တွက်ချက်မှု · ကြေးပြင်းရင် ပေးသူ၊ ပျော့ရင် ယူသူ၊ ဂိုးမြင့်ရင် Over၊ နိမ့်ရင် Under</h4>
+  <h4 style="margin:12px 0 6px">🧮 App Analysis · ပြီးပွဲ ပြန်တွက်ချက်မှု · ကြေးပြင်းရင် ပေးသူ၊ ပျော့ရင် ယူသူ၊ ဂိုးမြင့်ရင် Over၊ နိမ့်ရင် Under</h4>
   <div class="tbl-wrap"><table class="mini"><thead><tr><th></th><th>ပွဲ</th><th>မှန်</th><th>ပျမ်းမျှ</th></tr></thead><tbody>
   ${aagg(A,"<b>အားလုံး</b>")}${aagg(A.filter(x=>x.mk==="b"),"ဘော်ဒီ")}${aagg(A.filter(x=>x.mk==="g"),"ဂိုး")}${aagg(A.filter(x=>x.d>=40),"ကွာ ၄၀ ပြား+")}${aagg(A.filter(x=>x.d<40),"ကွာ ၂၀–၃၉ ပြား")}
   </tbody></table></div>
@@ -6216,7 +6300,7 @@ function officialPrediction(m){const p=m.pred;if(!p)return "";const e=pdEval(m)|
   const res=k=>e[k]&&e[k].r!=null?(e[k].r>0?' <span class="pos">✓ မှန်</span>':e[k].r<0?' <span class="neg">✗ မှား</span>':" ပြန်အမ်း"):"";
   return `<div class="panel" style="margin-top:12px"><h3 style="margin:0 0 6px">🔮 ${p.agent?"OpenAI API":"ChatGPT"} ခန့်မှန်းချက်</h3>${comparisonView(p)}
    <div class="small">${p.lh!=null?`ခန့်မှန်းဂိုး <b>${esc(m.home)} ${p.lh} – ${p.la} ${esc(m.away)}</b> · `:""}${p.fair?`ပေါက်သင့်ကြေး <b>${esc(p.fair)}</b>`:""}</div>
-   <div class="small" style="margin-top:4px">${p.bs?`ဘော်ဒီ: <b>${esc(p.bs==="home"?m.home:m.away)}</b> ${p.lb?`(${p.lb.src} ${esc(p.lb.giver==="away"?m.away:m.home)} ${fmtML(p.lb.ball,p.lb.price)})`:""} ${p.vb!=null?p.vb+"%":""} ${pdVerd(p.vb)}${res("b")}<br>`:""}${p.gs?`ဂိုး: <b>${p.gs==="over"?"ပေါ်":"အောက်"}</b> ${p.lg?`(${p.lg.src} ${fmtML(p.lg.ball,p.lg.price)})`:""} ${p.vg!=null?p.vg+"%":""} ${pdVerd(p.vg)}${res("g")}`:""}${!p.bs&&!p.gs?"❌ No Bet":""}</div>
+   <div class="small" style="margin-top:4px">${p.bs?`ဘော်ဒီ: <b>${esc(p.bs==="home"?m.home:m.away)}</b> ${p.lb?`(${esc(p.lb.src)} ${esc(p.lb.giver==="away"?m.away:m.home)} ${fmtML(p.lb.ball,p.lb.price)})`:""} ${p.vb!=null?p.vb+"%":""} ${pdVerd(p.vb)}${res("b")}<br>`:""}${p.gs?`ဂိုး: <b>${p.gs==="over"?"ပေါ်":"အောက်"}</b> ${p.lg?`(${esc(p.lg.src)} ${fmtML(p.lg.ball,p.lg.price)})`:""} ${p.vg!=null?p.vg+"%":""} ${pdVerd(p.vg)}${res("g")}`:""}${!p.bs&&!p.gs?"❌ No Bet":""}</div>
    ${app?`<div class="small muted" style="margin-top:4px">🧮 ${app}</div>`:""}
    <div class="small muted" style="margin-top:4px">မှတ်ချိန်: ${new Date(p.t).toLocaleString("en-GB",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>
    ${p.txt?`<details style="margin-top:8px"><summary class="small"><b>📝 ChatGPT အသေးစိတ် ဖွင့်ကြည့်ရန်</b></summary><div class="small" style="white-space:pre-wrap;margin-top:6px;line-height:1.6">${esc(p.txt)}</div></details>`:'<div class="small muted" style="margin-top:6px">အသေးစိတ် စာ မပါ (REC စာကြောင်း တစ်ခုတည်း ထည့်ထားလို့)</div>'}</div>`}
