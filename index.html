@@ -1053,7 +1053,7 @@ button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;
     </div>
     <div class="panel" id="perPanel" style="display:grid;gap:12px;border-color:var(--accent)">
       <h3 style="margin:0">📅 Period statement</h3>
-      <div class="row" id="perPresets" style="gap:6px"><button type="button" class="small" data-pp="7">Last 7 days</button><button type="button" class="small" data-pp="week">This week</button><button type="button" class="small" data-pp="month">This month</button><button type="button" class="small" data-pp="last">Last month</button></div>
+      <div class="row" id="perPresets" style="gap:6px"><button type="button" class="small" data-pp="open">မရှင်းရသေးသမျှ</button><button type="button" class="small" data-pp="7">Last 7 days</button><button type="button" class="small" data-pp="week">This week</button><button type="button" class="small" data-pp="month">This month</button><button type="button" class="small" data-pp="last">Last month</button></div>
       <div class="row"><label>Report<select id="perMode" style="width:auto"></select></label><label>From<input id="perFrom" type="date"></label><label>To<input id="perTo" type="date"></label><label class="chk"><input type="checkbox" id="perUnit" checked> Show unit accounts in U</label></div>
       <div class="row" id="perDealers" style="gap:10px"></div>
       <div id="perOut" style="display:grid;gap:8px"></div>
@@ -1306,7 +1306,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.14";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.15";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3512,25 +3512,60 @@ $("#opAdd").addEventListener("click",async()=>{const d=dealerOf($("#opDealer").v
 $("#opList").addEventListener("click",e=>{const b=e.target.closest("[data-opdel]");if(!b)return;const id=b.closest("tr").dataset.id;arm(b,()=>del("payments",id))});
 
 /* ---------- Period statement (daily table, per dealer group, English) ---------- */
-const PER={from:"",to:"",dealers:null,unit:true,mode:"groups"};
+const PER={auto:true,from:"",to:"",dealers:null,unit:true,mode:"groups"};
 function dGroup(d){return (d.group||"").trim()||d.name.replace(/\s*acc(ount)?[\s\-_.]*\S*$/i,"").trim()||d.name}
 function perGroups(){const m=new Map();S.dealers.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(d=>{const g=dGroup(d);if(!m.has(g))m.set(g,[]);m.get(g).push(d)});return m}
-function perDays(a,b){const out=[];if(!a||!b||a>b)return out;let d=new Date(a+"T12:00");const e=new Date(b+"T12:00");while(d<=e&&out.length<370){out.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1)}return out}
-function dayNet(did,date){const bs=S.bets.filter(b=>b.dealerId===did&&b.date===date);const pend=bs.filter(b=>!settle(b)).length;
-  const a=S.payments.find(p=>p.kind==="adj"&&p.dealerId===did&&p.date===date);const calc=dayCalc(did,date);
-  return {net:a?calc+adjDiff(a):calc,n:bs.length,pend,adj:!!a,has:bs.length>0||!!a}}
 function perReports(){
-  const sel=d=>!PER.dealers||PER.dealers.includes(d.id);const G=perGroups();
-  if(PER.mode==="all")return [{title:"All dealers",ds:S.dealers.filter(sel).sort((a,b)=>a.name.localeCompare(b.name))}];
-  const list=[...G.entries()].map(([g,ds])=>({title:g,ds:ds.filter(sel)})).filter(r=>r.ds.length);
-  return PER.mode==="groups"?list:list.filter(r=>r.title===PER.mode);
+  const groups=perGroups();
+  const reports=PER.mode==="all"?[{title:"All dealers",ds:S.dealers.slice().sort((a,b)=>a.name.localeCompare(b.name))}]:
+    [...groups].filter(([g])=>PER.mode==="groups"||g===PER.mode).map(([title,ds])=>({title,ds}));
+  const accounts=new Map();
+  for(const r of reports){
+    r.ds=r.ds.filter(d=>!PER.dealers||PER.dealers.includes(d.id));
+    for(const d of r.ds)accounts.set(d.id,{days:new Map(),opening:0});
+  }
+  const dates=new Set();
+  function cell(row){
+    const a=accounts.get(row.dealerId);
+    if(!a||row.clearedId||!row.date)return;
+    dates.add(row.date);
+    if(!PER.auto&&(row.date<PER.from||row.date>PER.to))return;
+    if(!a.days.has(row.date))a.days.set(row.date,{net:0,n:0,pend:0,adj:false,has:true});
+    return a.days.get(row.date);
+  }
+  for(const b of S.bets){
+    const c=cell(b);if(!c)continue;
+    const s=settle(b);c.n++;
+    if(s)c.net+=s.net;else c.pend++;
+  }
+  for(const p of S.payments){
+    const a=accounts.get(p.dealerId);
+    if(!a||p.clearedId)continue;
+    if(isOpen(p)){a.opening+=+p.amount||0;continue}
+    if(isDayAdj(p)){const c=cell(p);if(c){c.net+=adjDiff(p);c.adj=true}}
+  }
+  if(PER.auto){
+    const sorted=[...dates].sort();
+    PER.from=sorted[0]||"";PER.to=sorted.at(-1)||"";
+  }
+  for(const r of reports){
+    r.ds=r.ds.filter(d=>{const a=accounts.get(d.id);return a.days.size||a.opening});
+    const cols=r.ds.map(d=>accounts.get(d.id));
+    const days=[...new Set(cols.flatMap(a=>[...a.days.keys()]))].sort();
+    const rows=days.map(date=>{
+      const cells=cols.map(a=>a.days.get(date)||{net:0,n:0,has:false});
+      return {date,cells,tot:cells.reduce((sum,c)=>sum+c.net,0),has:true};
+    });
+    const tots=cols.map((a,i)=>rows.reduce((sum,r)=>sum+r.cells[i].net,0));
+    const opens=cols.map(a=>a.opening);
+    r.data={days,rows,tots,opens,grand:tots.reduce((a,b)=>a+b,0),openT:opens.reduce((a,b)=>a+b,0)};
+  }
+  return reports.filter(r=>r.ds.length);
 }
-function perData(ds){
-  const days=perDays(PER.from,PER.to);
-  const rows=days.map(date=>{const cells=ds.map(d=>dayNet(d.id,date));return {date,cells,tot:cells.reduce((a,c)=>a+c.net,0),has:cells.some(c=>c.has)}});
-  const tots=ds.map((d,i)=>rows.reduce((a,r)=>a+r.cells[i].net,0));const nb=ds.map((d,i)=>rows.reduce((a,r)=>a+r.cells[i].n,0));
-  const opens=ds.map(d=>adjDocs(d.id).filter(p=>isOpen(p)&&!p.clearedId).reduce((a,p)=>a+(+p.amount||0),0));
-  return {days,ds,rows,tots,nb,opens,grand:tots.reduce((a,b)=>a+b,0),openT:opens.reduce((a,b)=>a+b,0)};
+function perRange(D){
+  if(!D.days.length)return "Brought forward";
+  const a=D.days[0],b=D.days.at(-1);
+  return a===b?dE(a)+" "+a.slice(0,4):dE(a)+(a.slice(0,4)!==b.slice(0,4)?" "+a.slice(0,4):"")+" – "+dE(b)+" "+b.slice(0,4);
 }
 const uv=(d,v)=>PER.unit&&isUnitD(d)&&d.unitValue?v/d.unitValue:null;
 const wdE=dt=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(dt+"T12:00").getDay()];
@@ -3540,7 +3575,7 @@ const nE=v=>{const r=Math.round(v);return (r>0?"+":r<0?"-":"")+Math.abs(r).toLoc
 const uE=u=>(u>0.004?"+":u<-0.004?"-":"")+Math.abs(u).toFixed(2);
 const totLabel=r=>r.ds.length>1?`${r.title} total (Ks)`:"Total (Ks)";
 function perTableHtml(rep){
-  const D=perData(rep.ds);
+  const D=rep.data;
   const cell=(d,c)=>{if(!c.has)return '<td class="num muted">—</td>';const u=uv(d,c.net);
     return `<td class="num ${cls(c.net)}">${u!=null?`<b>${uE(u)} U</b><br><span class="small ${cls(c.net)}" style="font-weight:600">${nE(c.net)} ကျပ်</span>`:`<b>${nE(c.net)}</b>`}${c.pend?`<br><span class="small neg">${c.pend} pending</span>`:""}${c.adj?' <span class="small" title="Adjusted to dealer statement">📋</span>':""}</td>`};
   const tc=(d,v)=>{const u=uv(d,v);return `<td class="num ${cls(v)}"><b>${u!=null?uE(u)+" U":nE(v)}</b>${u!=null?`<br><span class="small ${cls(v)}" style="font-weight:600">${nE(v)} ကျပ်</span>`:""}</td>`};
@@ -3548,53 +3583,64 @@ function perTableHtml(rep){
   const tcR=(d,v)=>{const u=uv(d,v);return `<td class="num ${cls(v)}"><b class="big" style="font-size:19px">${u!=null?uE(u)+" U":nE(v)}</b>${u!=null?`<br><span class="num ${cls(v)}" style="font-size:15px;font-weight:700">${nE(v)} ကျပ်</span>`:""}${rate(d)}</td>`};
   const one=rep.ds.length===1&&uv(rep.ds[0],1)!=null;
   const multi=rep.ds.length>1;
-  return `<div class="per-title"><b>Statement — ${esc(rep.title)}</b> <span class="num">${dE(D.days[0])} – ${dE(D.days[D.days.length-1])} ${D.days[D.days.length-1].slice(0,4)}</span> <span class="small muted">(${D.days.length} days)</span></div>
+  return `<div class="per-title"><b>Statement — ${esc(rep.title)}</b> <span class="num">${perRange(D)}</span> <span class="small muted">(${D.days.length} ${D.days.length===1?"day":"days"})</span></div>
   <div class="tbl-wrap"><table class="per"><thead><tr><th>Date</th>${rep.ds.map(d=>`<th class="r">${esc(d.name)}${uv(d,1)!=null?' <span class="small muted">(U)</span>':""}</th>`).join("")}${multi||true?`<th class="r">${esc(totLabel(rep))}</th>`:""}</tr></thead><tbody>
   ${D.rows.map(r=>`<tr${r.has?"":' class="muted"'}><td class="num">${wdE(r.date)} ${dE(r.date)}</td>${r.cells.map((c,i)=>cell(rep.ds[i],c)).join("")}<td class="num ${r.has?cls(r.tot):""}"><b>${r.has?nE(r.tot):"—"}</b></td></tr>`).join("")}
   <tr class="dayhead"><td><b>Period total</b></td>${rep.ds.map((d,i)=>tcR(d,D.tots[i])).join("")}${one?tcR(rep.ds[0],D.grand):`<td class="num ${cls(D.grand)}"><b class="big" style="font-size:20px">${nE(D.grand)}</b><br><span class="small muted">ကျပ်</span></td>`}</tr>
-  ${Math.abs(D.openT)>0.5?`<tr><td>Brought forward</td>${rep.ds.map((d,i)=>Math.abs(D.opens[i])>0.5?tc(d,D.opens[i]):'<td class="num muted">—</td>').join("")}<td class="num ${cls(D.openT)}"><b>${nE(D.openT)}</b></td></tr>
+  ${D.opens.some(v=>Math.abs(v)>0.5)?`<tr><td>Brought forward</td>${rep.ds.map((d,i)=>Math.abs(D.opens[i])>0.5?tc(d,D.opens[i]):'<td class="num muted">—</td>').join("")}<td class="num ${cls(D.openT)}"><b>${nE(D.openT)}</b></td></tr>
   <tr class="dayhead"><td><b>Balance incl. brought forward</b></td>${rep.ds.map((d,i)=>tc(d,D.tots[i]+D.opens[i])).join("")}<td class="num ${cls(D.grand+D.openT)}"><b>${nE(D.grand+D.openT)}</b></td></tr>`:""}
   </tbody></table></div>`;
 }
+let lastPeriodPreview;
 function renderPeriod(){
   const el=$("#perOut");if(!el)return;
-  if(!PER.from){PER.to=today();PER.from=dayOff(-6)}$("#perFrom").value=PER.from;$("#perTo").value=PER.to;$("#perUnit").checked=PER.unit;
+  $("#perUnit").checked=PER.unit;
   const G=perGroups();if(PER.mode!=="all"&&PER.mode!=="groups"&&!G.has(PER.mode))PER.mode="groups";
   $("#perMode").innerHTML=`<option value="groups">Each dealer separately</option><option value="all">All dealers in one table</option>${[...G.entries()].map(([g,ds])=>`<option value="${esc(g)}">${esc(g)}${ds.length>1?` (${ds.length} accounts)`:""}</option>`).join("")}`;$("#perMode").value=PER.mode;
   $("#perDealers").innerHTML=S.dealers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(d=>`<label class="chk"><input type="checkbox" data-pd="${esc(d.id)}"${!PER.dealers||PER.dealers.includes(d.id)?" checked":""}> ${esc(d.name)}</label>`).join("");
-  if(!perDays(PER.from,PER.to).length){el.innerHTML='<span class="small muted">Choose a valid date range.</span>';return}
-  const reps=perReports();if(!reps.length){el.innerHTML='<span class="small muted">Select at least one dealer.</span>';return}
+  const reps=perReports();
+  $("#perFrom").value=PER.from;$("#perTo").value=PER.to;
+  $("#perPresets [data-pp=open]").setAttribute("aria-pressed",String(PER.auto));
+  const invalid=!PER.auto&&(!PER.from||!PER.to||PER.from>PER.to);
+  const msg=invalid?"ရက်အပိုင်းအခြား ပြန်ရွေးပါ။":PER.dealers?.length===0?"ဒိုင်ရွေးပါ။":!reps.length?"ရှင်းရန်ကျန် မရှိပါ။":"";
+  $("#perXlsx").disabled=$("#perPng").disabled=!!msg;
+  const stamp=JSON.stringify([PER.unit,reps]);
+  if(lastPeriodPreview!==stamp){
+    lastPeriodPreview=stamp;
+    $("#perImg").hidden=true;$("#perImg").replaceChildren();
+  }
+  if(msg){el.innerHTML='<span class="small muted">'+msg+'</span>';return}
   el.innerHTML=reps.map(perTableHtml).join('<hr style="border:none;border-top:1px dashed var(--line);margin:8px 0">')+
   `<div class="small muted">Plus = to receive (I won) · Minus = to pay (I lost) · 📋 = adjusted to dealer statement · pending = result not entered · U = units</div>`;
 }
-function perSet(){PER.from=$("#perFrom").value;PER.to=$("#perTo").value;renderPeriod()}
+function perSet(){PER.auto=false;PER.from=$("#perFrom").value;PER.to=$("#perTo").value;renderPeriod()}
 $("#perFrom").addEventListener("change",perSet);$("#perTo").addEventListener("change",perSet);
 $("#perMode").addEventListener("change",e=>{PER.mode=e.target.value;renderPeriod()});
 $("#perUnit").addEventListener("change",e=>{PER.unit=e.target.checked;renderPeriod()});
 $("#perDealers").addEventListener("change",e=>{const ids=$$("#perDealers input[data-pd]").filter(i=>i.checked).map(i=>i.dataset.pd);PER.dealers=ids.length===S.dealers.length?null:ids;renderPeriod()});
-$("#perPresets").addEventListener("click",e=>{const b=e.target.closest("[data-pp]");if(!b)return;const t=today();const k=b.dataset.pp;
+$("#perPresets").addEventListener("click",e=>{const b=e.target.closest("[data-pp]");if(!b)return;const t=today();const k=b.dataset.pp;PER.auto=k==="open";
   if(k==="7"){PER.from=dayOff(-6);PER.to=t}
   if(k==="week"){const d=new Date(t+"T12:00");const off=(d.getDay()+6)%7;PER.from=dayOff(-off);PER.to=t}
   if(k==="month"){PER.from=t.slice(0,8)+"01";PER.to=t}
   if(k==="last"){const d=new Date(t.slice(0,8)+"01T12:00");d.setDate(0);PER.to=d.toISOString().slice(0,10);PER.from=PER.to.slice(0,8)+"01"}
   renderPeriod()});
-function perAOA(rep){const D=perData(rep.ds);const H=["Date","Day"];rep.ds.forEach(d=>{if(uv(d,1)!=null){H.push(d.name+" (U)");H.push(d.name+" (Ks)")}else H.push(d.name+" (Ks)")});H.push(totLabel(rep));
-  const A=[[`Statement — ${rep.title} — ${D.days[0]} to ${D.days[D.days.length-1]}`],[],H];const R2=v=>Math.round(v*100)/100;
+function perAOA(rep){const D=rep.data;const H=["Date","Day"];rep.ds.forEach(d=>{if(uv(d,1)!=null){H.push(d.name+" (U)");H.push(d.name+" (Ks)")}else H.push(d.name+" (Ks)")});H.push(totLabel(rep));
+  const A=[[`Statement — ${rep.title} — ${perRange(D)}`],[],H];const R2=v=>Math.round(v*100)/100;
   D.rows.forEach(r=>{const row=[r.date,wdE(r.date)];r.cells.forEach((c,i)=>{const d=rep.ds[i];if(uv(d,1)!=null)row.push(c.has?R2(uv(d,c.net)):"");row.push(c.has?Math.round(c.net):"")});row.push(r.has?Math.round(r.tot):"");A.push(row)});
   const tr=["Period total",""];rep.ds.forEach((d,i)=>{if(uv(d,1)!=null)tr.push(R2(uv(d,D.tots[i])));tr.push(Math.round(D.tots[i]))});tr.push(Math.round(D.grand));A.push(tr);
-  if(Math.abs(D.openT)>0.5){const o=["Brought forward",""],g=["Balance incl. brought forward",""];rep.ds.forEach((d,i)=>{if(uv(d,1)!=null){o.push(R2(uv(d,D.opens[i])));g.push(R2(uv(d,D.tots[i]+D.opens[i])))}o.push(Math.round(D.opens[i]));g.push(Math.round(D.tots[i]+D.opens[i]))});o.push(Math.round(D.openT));g.push(Math.round(D.grand+D.openT));A.push(o,g)}
+  if(D.opens.some(v=>Math.abs(v)>0.5)){const o=["Brought forward",""],g=["Balance incl. brought forward",""];rep.ds.forEach((d,i)=>{if(uv(d,1)!=null){o.push(R2(uv(d,D.opens[i])));g.push(R2(uv(d,D.tots[i]+D.opens[i])))}o.push(Math.round(D.opens[i]));g.push(Math.round(D.tots[i]+D.opens[i]))});o.push(Math.round(D.openT));g.push(Math.round(D.grand+D.openT));A.push(o,g)}
   A.push([],["Plus = to receive, Minus = to pay. Generated "+today()]);
   return {A,D}}
 function loadScript(src){return new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 const safeName=t=>t.replace(/[\\\/?*\[\]:]/g," ").slice(0,31)||"Sheet";
 $("#perXlsx").addEventListener("click",async e=>{const b=e.currentTarget;if(!dl){toast("File download is not available here");return}b.disabled=true;
-  try{await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");const reps=perReports();if(!reps.length)return;const wb=XLSX.utils.book_new();let D0;
-    reps.forEach(rep=>{const {A,D}=perAOA(rep);D0=D;const ws=XLSX.utils.aoa_to_sheet(A);ws["!cols"]=A[2].map((h,i)=>({wch:i===0?12:i===1?6:Math.max(12,String(h).length+2)}));XLSX.utils.book_append_sheet(wb,ws,safeName(rep.title))});
+  try{await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");const reps=perReports();if(!reps.length)return;const wb=XLSX.utils.book_new();
+    reps.forEach(rep=>{const {A}=perAOA(rep);const ws=XLSX.utils.aoa_to_sheet(A);ws["!cols"]=A[2].map((h,i)=>({wch:i===0?12:i===1?6:Math.max(12,String(h).length+2)}));XLSX.utils.book_append_sheet(wb,ws,safeName(rep.title))});
     const out=XLSX.write(wb,{bookType:"xlsx",type:"array"});const nm=reps.length===1?reps[0].title.replace(/\s+/g,"-"):"Statements";
-    await dl.save({filename:`${nm}_${D0.days[0]}_${D0.days[D0.days.length-1]}.xlsx`,data:out});
+    await dl.save({filename:`${nm}_${PER.from||"opening"}_${PER.to||"balance"}.xlsx`,data:out});
   }catch(err){if(!(err&&err.code==="declined"))toast("Could not create Excel — check connection and retry")}finally{b.disabled=false}});
 function perCanvas(rep){
-  const D=perData(rep.ds);const font='"Noto Sans Myanmar","Padauk","Myanmar Text","IBM Plex Sans","Segoe UI",Roboto,Arial,sans-serif';
+  const D=rep.data;const font='"Noto Sans Myanmar","Padauk","Myanmar Text","IBM Plex Sans","Segoe UI",Roboto,Arial,sans-serif';
   const G="#17694a",R="#b3261e",M="#5b6b65",K="#14211c";const col=v=>v>0.5?G:v<-0.5?R:M;
   const cols=["Date",...rep.ds.map(d=>d.name+(uv(d,1)!=null?" (U)":"")),totLabel(rep)];
   const L=(t,sz,w,c)=>({t,sz,w,c});
@@ -3606,7 +3652,7 @@ function perCanvas(rep){
   const one=rep.ds.length===1&&uv(rep.ds[0],1)!=null;
   const rows=D.rows.map(r=>({h:r.has,bold:false,c:[[L(`${wdE(r.date)} ${dE(r.date)}`,14,500,r.has?K:M)],...r.cells.map((c,i)=>cell(rep.ds[i],c)),[r.has?L(nE(r.tot),15,700,col(r.tot)):L("—",15,500,M)]]}));
   rows.push({tot:true,c:[[L("Period total",14,700,K)],...rep.ds.map((d,i)=>tcR(d,D.tots[i])),one?tcR(rep.ds[0],D.grand):[L(nE(D.grand),20,700,col(D.grand)),L("ကျပ်",12,400,M)]]});
-  if(Math.abs(D.openT)>0.5){rows.push({c:[[L("Brought forward",14,500,K)],...rep.ds.map((d,i)=>Math.abs(D.opens[i])>0.5?tc(d,D.opens[i]):[L("—",15,500,M)]),[L(nE(D.openT),15,700,col(D.openT))]]});
+  if(D.opens.some(v=>Math.abs(v)>0.5)){rows.push({c:[[L("Brought forward",14,500,K)],...rep.ds.map((d,i)=>Math.abs(D.opens[i])>0.5?tc(d,D.opens[i]):[L("—",15,500,M)]),[L(nE(D.openT),15,700,col(D.openT))]]});
     rows.push({tot:true,c:[[L("Balance incl. brought forward",14,700,K)],...rep.ds.map((d,i)=>tc(d,D.tots[i]+D.opens[i])),[L(nE(D.grand+D.openT),15,700,col(D.grand+D.openT))]]})}
   const lh=l=>l.sz*1.45;const rowH=r=>Math.max(40,14+Math.max(...r.c.map(c=>c.reduce((s,l)=>s+lh(l),0))));
   const sc=2,pad=24,hh=46;
@@ -3617,8 +3663,8 @@ function perCanvas(rep){
   const cv=document.createElement("canvas");cv.width=Math.ceil(W*sc);cv.height=Math.ceil(H*sc);const x=cv.getContext("2d");x.scale(sc,sc);
   x.fillStyle="#ffffff";x.fillRect(0,0,W,H);x.textBaseline="middle";x.textAlign="left";
   x.fillStyle=K;x.font=`700 22px ${font}`;const t1=`Statement — ${rep.title}`;x.fillText(t1,pad,pad+18);let tx=pad+x.measureText(t1).width+12;
-  x.font=`600 16px ${font}`;const t2=`${dE(D.days[0])} – ${dE(D.days[D.days.length-1])} ${D.days[D.days.length-1].slice(0,4)}`;x.fillText(t2,tx,pad+19);tx+=x.measureText(t2).width+8;
-  x.font=`400 13px ${font}`;x.fillStyle=M;x.fillText(`(${D.days.length} days)`,tx,pad+19);
+  x.font=`600 16px ${font}`;const t2=`${perRange(D)}`;x.fillText(t2,tx,pad+19);tx+=x.measureText(t2).width+8;
+  x.font=`400 13px ${font}`;x.fillStyle=M;x.fillText(`(${D.days.length} ${D.days.length===1?"day":"days"})`,tx,pad+19);
   x.fillText(`Plus = to receive (I won) · Minus = to pay (I lost)${rep.ds.some(d=>uv(d,1)!=null)?" · U = units":""} · ${today()}`,pad,pad+50);
   const top=pad+74;let y=top;const xs=[pad];let acc=pad+c0;xs.push(acc);cw.forEach(w=>{acc+=w;xs.push(acc)});
   x.fillStyle=G;x.fillRect(pad,y,W-pad*2,hh);x.fillStyle="#fff";x.font=`700 14px ${font}`;
@@ -3634,7 +3680,7 @@ function perCanvas(rep){
 }
 $("#perPng").addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;
   try{const reps=perReports();const prev=$("#perImg");prev.hidden=false;prev.innerHTML='<div class="small muted">Preview — on a phone, press and hold an image to save or share it.</div>';
-    const outs=[];for(const rep of reps){const {cv,D}=perCanvas(rep);const blob=await new Promise(r=>cv.toBlob(r,"image/png"));outs.push({blob,name:`${rep.title.replace(/\s+/g,"-")}_${D.days[0]}_${D.days[D.days.length-1]}.png`});
+    const outs=[];for(const rep of reps){const {cv,D}=perCanvas(rep);const blob=await new Promise(r=>cv.toBlob(r,"image/png"));outs.push({blob,name:`${rep.title.replace(/\s+/g,"-")}_${D.days[0]||"opening"}_${D.days.at(-1)||"balance"}.png`});
       prev.insertAdjacentHTML("beforeend",`<img alt="Statement ${esc(rep.title)}" style="max-width:100%;border:1px solid var(--line);border-radius:8px" src="${URL.createObjectURL(blob)}">`)}
     if(dl){for(const o of outs){try{await dl.save({filename:o.name,data:o.blob})}catch(err){if(err&&err.code==="declined")continue;toast("Could not save — press and hold the preview to save");break}}}
   }catch(err){toast("Could not create image")}finally{b.disabled=false}});
