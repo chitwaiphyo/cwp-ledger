@@ -1067,7 +1067,10 @@ button.chat-copy:disabled{background:#edf0ee;color:#525e58;border-color:#ccd5cf;
       <div class="row"><button type="button" class="primary" id="dCopy">စာသား ကူးမည် (Viber/Telegram)</button><button type="button" id="dCsv">CSV ထုတ်မည်</button></div>
       <textarea id="dText" rows="8" hidden readonly></textarea>
     </div>
-    <div class="panel"><h3>ရှင်းပြီး မှတ်တမ်း</h3><div class="tbl-wrap" id="clearHist"></div></div>
+    <details class="box" id="clearHistBox">
+      <summary class="box-h"><span>ရှင်းပြီး မှတ်တမ်း</span><span class="box-arrow"></span></summary>
+      <div class="box-body"><div class="tbl-wrap" id="clearHist"></div></div>
+    </details>
   </section>
 
   <!-- STATS -->
@@ -1298,7 +1301,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.12";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.13";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
