@@ -1514,7 +1514,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.36";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.37";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3597,7 +3597,7 @@ const btArchive=(()=>{
    return matches.length===1?matches[0]:null;
  };
 })();
-const marketSources={0:"Flashscore",1:"Betfair Exchange",2:"FootyStats",7:"FootyStats",3:"FootyStats · Avg",9:"OddsPortal",10:"Betano",12:"Betsson",31:"OddsIntel · Close",13:"≈ FD Model",22:"≈ Minmaxer Fair",21:"≈ Minmaxer Fair",23:"≈ Minmaxer Fair"};
+const marketSources={49:"SportsGambler",40:"OddsPapi · bet365",41:"OddsPapi · Pinnacle",42:"OnlyOdds · Coral",43:"OnlyOdds · Ladbrokes",44:"OnlyOdds · William Hill",45:"OnlyOdds · QuickBet",46:"OnlyOdds · All British Casino",47:"Odds-API.io · bet365",48:"Odds-API.io · Unibet",0:"Flashscore",1:"Betfair Exchange",2:"FootyStats",7:"FootyStats",3:"FootyStats · Avg",9:"OddsPortal",10:"Betano",12:"Betsson",31:"OddsIntel · Close",13:"≈ FD Model",22:"≈ Minmaxer Fair",21:"≈ Minmaxer Fair",23:"≈ Minmaxer Fair"};
 const present=v=>v!==""&&v!=null;
 const historyReady=r=>[0,3,4,5,6].every(i=>present(r[i]));
 let marketDB,marketLoading;
@@ -3633,7 +3633,13 @@ function marketCatalog(data){
    return g;
  }
  // Allow for a delayed kickoff only on fully identified, completed fixtures.
- const btAliases=new Map([["dinamo kiev","Dynamo Kyiv"],["fc copenhagen","F.C. København"],["copenhagen","F.C. København"],["djurgargens","Djurgården"],["fk rigas","Rigas Futbola Skola"],["rigas","Rigas Futbola Skola"],["atico","Atlético Madrid"]]);
+ const qualifyingDays=new Map();
+ for(const [id,date,time,league,home,away,hg,ag,yes,no] of data.qualifiers||[]){
+   if(!qualifyingDays.has(date))qualifyingDays.set(date,[]);
+   qualifyingDays.get(date).push({id,date,time,league,normLeague:normTeam(league),home:[home],away:[away],hg,ag,quote:{yes,no,src:"Flashscore",kind:"market"}});
+ }
+ const reviewedCompetitions=new Set(["FS-rgV21P4s", "FS-2eo4a3Zg", "720422", "720516", "720521", "720660", "720413", "704826", "704857", "720489", "720477", "720488", "720479", "720484", "720481", "720476", "720487", "720485", "720482", "720483", "720475", "720490", "720486", "720478", "720480", "704912", "711656", "712394", "733672", "748195", "748197", "748211", "748216", "740709", "748357", "748354", "748356", "748360", "401858736", "401858737", "401858760", "401858734", "401882926", "401882925", "401876476", "401880221", "401880175", "401880173", "401880176"]);
+ const btAliases=new Map([["cabo verde","Cape Verde"],["fenerbache","Fenerbahce"],["slavia praha","Slavia Prague"],["dinamo kiev","Dynamo Kyiv"],["fc copenhagen","F.C. København"],["copenhagen","F.C. København"],["djurgargens","Djurgården"],["fk rigas","Rigas Futbola Skola"],["rigas","Rigas Futbola Skola"],["atico","Atlético Madrid"]]);
  // Reconcile archive calendar shifts only for a unique full fixture, never for financial settlement.
  function findBT(r){
    if(!historyReady(r)||!r[2]||!/^\d{4}-\d{2}-\d{2}$/.test(r[0]))return;
@@ -3647,9 +3653,10 @@ function marketCatalog(data){
    const matches=new Set();
    for(let n=-2;n<=2;n++){
      const day=new Date(stamp+n*86400000).toISOString().slice(0,10);
-     for(const g of days.get(day)||[]){
-       if(g.date!==day||g.normLeague!==league)continue;
+     for(const g of [...(days.get(day)||[]),...(qualifyingDays.get(day)||[])]){
+       if(g.date!==day||g.normLeague!==league&&(!reviewedCompetitions.has(g.id)||Math.abs(n)>1))continue;
        if(g.home.some(x=>teamKey(x)===keys[0])&&g.away.some(x=>teamKey(x)===keys[1]))matches.add(g);
+       else if(g.league==="World Cup 2026"&&g.away.some(x=>teamKey(x)===keys[0])&&g.home.some(x=>teamKey(x)===keys[1]))matches.add({...g,hg:g.ag,ag:g.hg});
      }
    }
    if(matches.size!==1)return;
@@ -3659,7 +3666,7 @@ function marketCatalog(data){
      if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(r[1]))return;
      const minutes=t=>60*Number(t.split(":")[0])+Number(t.split(":")[1]);
      const diff=minutes(g.time)-minutes(r[1]);
-     if(Math.abs((Date.parse(g.date)-stamp)/60000+diff)>180&&!(g.time<"06:30"&&Date.parse(g.date)-stamp===86400000&&Math.abs(diff)<=60))return;
+     if(!(g.league==="World Cup 2026"&&diff===0&&Math.abs(Date.parse(g.date)-stamp)===86400000)&&Math.abs((Date.parse(g.date)-stamp)/60000+diff)>180&&!(g.time<"06:30"&&Date.parse(g.date)-stamp===86400000&&Math.abs(diff)<=60))return;
    }
    return g;
  }
@@ -3669,7 +3676,7 @@ async function loadMarkets(force=false){
  if(marketLoading)return marketLoading;
  if(marketDB&&!force)return marketDB;
  marketLoading=(async()=>{
-   const res=await fetch("history-markets.json?v=1.9.30",{cache:force?"reload":"default",signal:AbortSignal.timeout(22000)});
+   const res=await fetch("history-markets.json?v=1.9.37",{cache:force?"reload":"default",signal:AbortSignal.timeout(22000)});
    if(!res.ok)throw Error();
    marketDB=marketCatalog(await res.json());
    return marketDB;
@@ -3749,7 +3756,7 @@ async function fillHistory(btOnly){
        if(btOnly){
          if(!game){unmatched++;return r}
          const next=r.slice();
-         next[17]={...game.quote,event:game.id,marketDate:game.date,marketTime:game.time};
+         next[17]={...game.quote,event:game.id,marketDate:game.date,marketTime:game.time,marketLeague:game.league};
          count++;changed=true;
          return next;
        }
@@ -3797,7 +3804,7 @@ function btPrice(q){
 function btHistory(r){
  const q=btRecord(r),result=r.hg>0&&r.ag>0?"Yes":"No";
  const tag=q?.src===11?"OddsIntel · Close":typeof q?.src==="number"?"≈ Fair · Minmaxer":q?.src;
- return '<b>'+result+'</b><br>'+(q?btPrice(q)+'<br><small>'+esc(tag)+(q.marketDate&&q.marketDate!==r.date?'<br>MMT '+esc(q.marketDate)+' '+esc(q.marketTime):'')+'</small>':'<span class="muted">ကြေးမရ</span>');
+ return '<b>'+result+'</b><br>'+(q?btPrice(q)+'<br><small>'+esc(tag)+(q.marketLeague&&q.marketLeague!==r.league?"<br>⚠ "+esc(q.marketLeague):"")+(q.marketDate&&q.marketDate!==r.date?'<br>MMT '+esc(q.marketDate)+' '+esc(q.marketTime):'')+'</small>':'<span class="muted">ကြေးမရ</span>');
 }
 // Index once per fixture redraw. Exclude the target day, repeated results and incomplete games.
 let btCache;
