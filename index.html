@@ -494,6 +494,13 @@ section.view svg{max-width:100%;height:auto}
 .recActions{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
 .recActions button{padding:3px 7px;font-size:12px}
 #syncFixtures .chk input{width:auto}
+#feedLeagues{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+#feedLeagues fieldset{margin:0;min-width:0;padding:7px 10px 10px;border:1px solid var(--line);border-radius:10px}
+#feedLeagues legend{font-weight:700;color:var(--accent);padding:0 6px}
+#feedLeagues label{display:flex;align-items:center;gap:9px;cursor:pointer;padding:6px 8px;border-radius:6px;line-height:1.6}
+#feedLeagues label:has(:checked){background:var(--accent-soft);color:var(--accent);font-weight:650}
+#feedLeagues input{margin:0;flex:none;width:16px;height:16px;accent-color:var(--accent)}
+#feedLeagues input:disabled{cursor:wait}
 .lineClock{display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin:8px 0}
 .lineClock input{width:auto;max-width:100%}
 .lineClock button{padding:7px 10px}
@@ -828,7 +835,10 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
     <details class="box" id="syncFixtures">
       <summary class="box-h"><span>ပွဲစဉ်နှင့် ရလဒ် Auto · ESPN · Team News</span><span class="box-arrow"></span></summary>
       <div class="box-body" style="display:grid;gap:12px">
-        <div class="row" id="feedLeagues"></div>
+        <div class="row between"><strong>History · League &amp; Cup</strong><span id="feedCount" class="small"></span></div>
+        <div id="feedLeagues"></div>
+        <div id="feedMissing" class="small muted" hidden></div>
+        <div class="small muted">FT သာ အလိုအလျောက် သိမ်းမည်။ အချိန်ပို / ပင်နယ်တီ အထိ ကန်သည့်ပွဲများတွင် မိနစ် ၉၀ ရလဒ်ကို ကိုယ်တိုင် စစ်သိမ်းပါ။</div>
         <div class="row">
           <label class="chk"><input type="checkbox" id="feedNew" checked> ပွဲစဉ်အသစ်</label>
           <label class="chk"><input type="checkbox" id="feedFT" checked> ရလဒ်လွတ်နေသည့်ပွဲ (FT) · Live စစ်ချိန် ထိုးထားသောပွဲနှင့် ခန့်မှန်းမှတ်တမ်းရှိပွဲများကိုပါ သိမ်းရန်</label>
@@ -836,7 +846,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
         <div class="small muted">မြန်မာအချိန်ဖြင့် မနေ့၊ ဒီနေ့၊ မနက်ဖြန် ပွဲများ။ FT ထည့်ပါက ချိတ်ထားသော စောင့်ဆဲစာရင်းများကို တွက်ပါမည်။</div>
         <div class="row"><button id="feedOnce">ယခု သွင်းရန်</button><label class="chk"><input id="feedAuto" type="checkbox"> ဒီစက်မှာ App ဖွင့်ချိန်နှင့် မိနစ် ၃၀ တိုင်း</label></div>
         <label class="chk"><input id="newsAuto" type="checkbox" checked> Team News · ပွဲမစမီ 60 / 45 / 30 / 15 မိနစ်အလို ESPN စစ်ရန်</label>
-<div class="small muted">App ဖွင့်ကြည့်နေချိန် · အထက်ပါလိဂ် ၆ ခု၏ ရှိပြီးသားပွဲများ · ဒဏ်ရာ၊ ပွဲပယ်နှင့် ရာသီဥတုကို ကိုယ်တိုင်ဖြည့်ပါ။</div>
+<div class="small muted">App ဖွင့်ကြည့်နေချိန် · ESPN ချိတ်ဆက်ထားသည့် ပြိုင်ပွဲများမှ ရှိပြီးသားပွဲများ · ဒဏ်ရာ၊ ပွဲပယ်နှင့် ရာသီဥတုကို ကိုယ်တိုင်ဖြည့်ပါ။</div>
 <div id="newsStatus" class="small" role="status"></div>
 <div id="feedStatus" class="small" role="status"></div>
       </div>
@@ -1515,7 +1525,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.31";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.32";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -2992,7 +3002,19 @@ document.addEventListener("click",async e=>{
 $("#recordDuplicates").onchange=()=>{histPage=1;renderHistory()};
 
 
-const feedSports={"eng.1":"Premier League","eng.2":"Championship","esp.1":"La Liga","ger.1":"Bundesliga","ita.1":"Serie A","fra.1":"Ligue 1"};
+const feedGroups=[
+ ["League",{"eng.1":"Premier League","eng.2":"Championship","esp.1":"La Liga","ger.1":"Bundesliga","ita.1":"Serie A","fra.1":"Ligue 1"}],
+ ["UEFA · FIFA",{"uefa.champions":"UEFA Champions League","uefa.europa":"UEFA Europa League","uefa.europa.conf":"UEFA Conference League","uefa.nations":"UEFA Nations League","fifa.world":"World Cup 2026"}],
+ ["ပြည်တွင်းဖလား",{"eng.fa":"FA Cup","eng.league_cup":"EFL Cup","esp.copa_del_rey":"Copa del Rey","ger.dfb_pokal":"DFB-Pokal","ita.coppa_italia":"Coppa Italia","fra.coupe_de_france":"Coupe de France"}],
+ ["Super Cup",{"uefa.super_cup":"UEFA Super Cup","eng.charity":"Community Shield","ger.super_cup":"DFL-Supercup","fra.super_cup":"Trophée des Champions","esp.super_cup":"Spanish Super Cup","ita.super_cup":"Italian Super Cup"}]
+];
+const feedExtra={"eng.3": "League One", "esp.2": "Segunda División", "ita.2": "Serie B", "ger.2": "2. Bundesliga", "fra.2": "Ligue 2", "ned.1": "Eredivisie", "por.1": "Primeira Liga", "sco.1": "Scottish Premiership", "bel.1": "Belgian Pro League", "tur.1": "Süper Lig", "aut.1": "Austrian Bundesliga", "sui.1": "Swiss Super League", "den.1": "Danish Superliga", "gre.1": "Greek Super League", "nor.1": "Eliteserien", "swe.1": "Allsvenskan", "mya.1": "Myanmar National League", "tha.1": "Thai League 1", "jpn.1": "J1 League", "kor.1": "K League 1", "chn.1": "Chinese Super League", "aus.1": "A-League Men", "ksa.1": "Saudi Pro League", "usa.1": "MLS", "mex.1": "Liga MX", "bra.1": "Brasileirão", "arg.1": "Argentina Primera", "fifa.friendly": "International / Friendly", "aff.championship": "AFF / ASEAN Cup"};
+const feedSports=Object.assign({},feedExtra,...feedGroups.map(g=>g[1]));
+const feedAliases={"England Championship":"eng.2","English League Championship":"eng.2","EFL Championship":"eng.2","Champions League":"uefa.champions","Europa League":"uefa.europa","Conference League":"uefa.europa.conf","UEFA Europa Conference League":"uefa.europa.conf","Carabao Cup":"eng.league_cup","Spain Super":"esp.super_cup","Italy Super":"ita.super_cup","Supercopa":"esp.super_cup","Supercoppa":"ita.super_cup","Super Cup":"uefa.super_cup"};
+const feedCodes=new Map([...Object.entries(feedSports).map(([code,name])=>[name.toLowerCase(),code]),...Object.entries(feedAliases).map(([name,code])=>[name.toLowerCase(),code])]);
+function feedCode(name){return feedCodes.get(String(name||"").trim().toLowerCase())}
+const feedSuper=new Set(["uefa.super_cup","esp.super_cup","ita.super_cup"]);
+function feedLabel(code){return feedSuper.has(code)?"Super Cup":feedSports[code]}
 const feedKey="cwp-fixtures-v1";
 function excludedFixtures(){
   try{return JSON.parse(localStorage.getItem("cwp-excluded-fixtures"))||{}}catch{return {}}
@@ -3004,7 +3026,41 @@ function excludeFixture(id){
   try{localStorage.setItem("cwp-excluded-fixtures",JSON.stringify(excluded))}catch{}
 }
 let feedReady=false, feedBusy=false,feedLast=0;
-$("#feedLeagues").innerHTML=Object.entries(feedSports).map(([code,name])=>`<label class="chk"><input type="checkbox" value="${code}">${name}</label>`).join("");
+function feedField(title,entries){
+ return '<fieldset><legend>'+esc(title)+'</legend>'+Object.entries(entries).map(([code,name])=>`<label><input type="checkbox" value="${code}">${esc(name)}</label>`).join("")+'</fieldset>';
+}
+$("#feedLeagues").innerHTML=feedGroups.map(g=>feedField(...g)).join("");
+function feedCount(){
+ const selected=feedConfig().leagues;
+ $("#feedCount").textContent=selected.length+" / "+$$("#feedLeagues input").length+" ရွေးထားသည်";
+}
+let feedHistorySig="";
+function syncHistorySports(){
+ const sig=historyRevision+":"+S.history.length+":"+S.matches.length;
+ if(feedHistorySig===sig||feedBusy)return;
+ feedHistorySig=sig;
+ const names=new Set(S.history.flatMap(d=>d.rows?.map(r=>r[2])||[]));
+ S.matches.forEach(m=>{if(m.hg!=null)names.add(m.league)});
+ const extra={},missing=[];
+ for(const name of names){
+   if(!name)continue;
+   const code=feedCode(name);
+   if(!code)missing.push(name);
+   else if(feedExtra[code])extra[code]=name;
+ }
+ const box=$("#feedLeagues");
+ const checked=new Set(feedConfig().leagues);
+ try{for(const code of JSON.parse(localStorage.getItem(feedKey))?.leagues||[])checked.add(code)}catch{}
+ box.querySelector("[data-extra]")?.remove();
+ if(Object.keys(extra).length){
+   box.insertAdjacentHTML("beforeend",feedField("History · အခြားလိဂ်များ",extra));
+   box.lastElementChild.dataset.extra="1";
+   box.lastElementChild.querySelectorAll("input").forEach(i=>i.checked=checked.has(i.value));
+ }
+ $("#feedMissing").hidden=!missing.length;
+ $("#feedMissing").textContent=missing.length?"ESPN မချိတ်ရသေးသော History ပြိုင်ပွဲ · "+missing.join("၊ "):"";
+ feedCount();
+}
 function feedConfig(){
   return {leagues: $$("#feedLeagues input:checked").map(x=>x.value),auto:$("#feedAuto").checked,fixtures:$("#feedNew").checked,results:$("#feedFT").checked};
 }
@@ -3017,7 +3073,9 @@ try{
     $("#feedFT").checked=saved.results;
   }
 }catch{}
+feedCount();
 $("#syncFixtures").onchange=e=>{
+  feedCount();
   if(e.target.id==="newsAuto")return;
   const cfg=feedConfig();
   if(!cfg.leagues.length||!(cfg.fixtures||cfg.results)){
@@ -3029,7 +3087,7 @@ $("#syncFixtures").onchange=e=>{
   else if(cfg.leagues.length&&(cfg.fixtures||cfg.results))$("#feedStatus").textContent="Auto ပိတ်ထားပါတယ်။";
 };
 function feedTime(ms){return new Date(ms+390*60000).toISOString()}
-function feedGame(event,league){
+function feedGame(event,league,code=feedCode(league)){
   const state=event.status?.type;
   const done=state?.completed===true&&state.name==="STATUS_FULL_TIME";
   if(!done&&state?.name!=="STATUS_SCHEDULED")return;
@@ -3039,7 +3097,7 @@ function feedGame(event,league){
   if(!home?.team?.displayName||!away?.team?.displayName||!Number.isFinite(ms)||!/^\d+$/.test(event.id))return;
   if(done&&![home.score,away.score].every(x=>/^\d{1,2}$/.test(String(x))))return;
   const local=feedTime(ms);
-  return {id:"espn_"+event.id,league,home:dispTeam(home.team.displayName),away:dispTeam(away.team.displayName),date:local.slice(0,10),time:local.slice(11,16),hg:done?+home.score:null,ag:done?+away.score:null};
+  return {id:"espn_"+event.id,league,...(feedSuper.has(code)?{competitionCode:code}:{}),home:dispTeam(home.team.displayName),away:dispTeam(away.team.displayName),date:local.slice(0,10),time:local.slice(11,16),hg:done?+home.score:null,ag:done?+away.score:null};
 }
 function planFeed(games,cfg){
   const plans=[];
@@ -3059,7 +3117,7 @@ function planFeed(games,cfg){
       continue;
     }
     const m=nearby[0];
-    if(nearby.length!==1||m.league!==g.league||m.date!==g.date||(m.time&&m.time!==g.time)||(/^espn_\d+$/.test(m.id)&&m.id!==g.id)||!sameTeam(m,"home")||!sameTeam(m,"away")){
+    if(nearby.length!==1||(m.league!==g.league&&newsCode(m)!==newsCode(g))||(m.competitionCode&&newsCode(m)!==newsCode(g))||m.date!==g.date||(m.time&&m.time!==g.time)||(/^espn_\d+$/.test(m.id)&&m.id!==g.id)||!sameTeam(m,"home")||!sameTeam(m,"away")){
       skipped++;continue;
     }
     if(!done||m.hg!=null&&m.hg!==""||m.ag!=null&&m.ag!=="")continue;
@@ -3104,24 +3162,30 @@ async function runFeed(){
   status.textContent="ESPN စစ်နေပါတယ်…";
   try{
     const dates=[-1,0,1].map(i=>feedTime(feedLast+i*86400000).slice(0,10));
-    const requests=cfg.leagues.flatMap(code=>[-2,-1,0,1].map(async offset=>{
-      const date=feedTime(feedLast+offset*86400000).slice(0,10).replaceAll("-","");
-      const res=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${code}/scoreboard?dates=${date}`,{signal:AbortSignal.timeout(18000),cache:"no-store"});
-      if(!res.ok)throw Error();
-      return (await res.json()).events.map(e=>feedGame(e,feedSports[code]));
-    }));
-    const games=new Map();
-    let failed=0;
-    for(const result of await Promise.allSettled(requests)){
-      if(result.status==="rejected"){failed++;continue}
-      for(const g of result.value)if(g&&dates.includes(g.date))games.set(g.id,g);
+    const requests=cfg.leagues.flatMap(code=>[-2,-1,0,1].map(offset=>({code,date:feedTime(feedLast+offset*86400000).slice(0,10).replaceAll("-","")})));
+    const games=new Map(),failedCodes=new Set();
+    let failed=0,next=0,completed=0;
+    async function worker(){
+      while(next<requests.length){
+        const {code,date}=requests[next++];
+        try{
+          const board=await newsFetch(code+"/scoreboard?dates="+date+"&limit=200");
+          if(!Array.isArray(board.events))throw Error();
+          for(const event of board.events){
+            const g=feedGame(event,feedLabel(code),code);
+            if(g&&dates.includes(g.date))games.set(g.id,g);
+          }
+        }catch{failed++;failedCodes.add(feedSports[code])}
+        status.textContent="ESPN စစ်နေသည် · "+(++completed)+" / "+requests.length;
+      }
     }
+    await Promise.all(Array.from({length:Math.min(5,requests.length)},worker));
     if(failed===requests.length)throw Error();
     const {plans,skipped}=planFeed(games.values(),cfg);
     await commitFeed(plans);
     const added=plans.filter(p=>!p.match).length;
     const scored=plans.filter(p=>p.game.hg!==null).length;
-    status.textContent=`${feedTime(feedLast).slice(11,16)} · အသစ် ${added} · ရလဒ် ${scored} · စစ်ရန် ${skipped} · မရသော request ${failed}`;
+    status.textContent=`${feedTime(feedLast).slice(11,16)} · အသစ် ${added} · ရလဒ် ${scored} · စစ်ရန် ${skipped} · မရသော request ${failed}`+(failedCodes.size?" · "+[...failedCodes].join(", "):"");
   }catch(e){status.textContent="Sync မအောင်မြင်ပါ။ အင်တာနက်နှင့် စာရင်းကိုစစ်ပြီး ပြန်ကြိုးစားပါ။"}
   finally{feedBusy=false;$$("#syncFixtures input,#feedOnce").forEach(el=>el.disabled=false)}
 }
@@ -3625,7 +3689,7 @@ async function supplementMarkets(cat,docs){
  const paths=new Map();
  for(const doc of docs)for(const r of doc.rows){
    if(!r[0]||!r[3]&&!r[4]||historyReady(r)&&r[0]<="2026-12-14"||cat.find(r))continue;
-   const code=newsCode({league:r[2]})||({"UEFA Champions League":"uefa.champions","UEFA Europa League":"uefa.europa","World Cup 2026":"fifa.world"})[r[2]];
+   const code=feedCode(r[2]);
    if(!code)continue;
    const year=r[0].slice(0,4);
    paths.set(code+"/"+year,{code,year,league:r[2]});
@@ -4855,7 +4919,7 @@ function luTeamPrev(m,k,n=3){return S.matches.filter(x=>x.id!==m.id&&x.lu&&x.dat
 const newsFields={xi:"Starting XI",bench:"အရန်",formation:"Formation",injured:"ဒဏ်ရာရ",suspended:"ပွဲပယ်",out:"မပါ",sub:"လဲ"};
 const newsAt=m=>Date.parse(`${m.date}T${m.time}+06:30`);
 const newsTime=t=>feedTime(t).slice(0,16).replace("T"," ")+" MMT";
-const newsCode=m=>/^(England Championship|English League Championship|EFL Championship)$/i.test(m.league)?"eng.2":Object.keys(feedSports).find(k=>feedSports[k]===m.league);
+const newsCode=m=>m.league==="Super Cup"&&feedSuper.has(m.competitionCode)?m.competitionCode:feedCode(m.league);
 const newsKey=m=>JSON.stringify([m.date,m.time,m.home,m.away,m.league]);
 const newsLog=m=>Array.isArray(m.news)?m.news.filter(x=>x.key===newsKey(m)):[];
 const newsXI=x=>(x?.xi||[]).map(v=>v.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase()).sort();
@@ -7404,6 +7468,7 @@ function ballSvg(){return `<svg class="ball" viewBox="0 0 48 48" aria-hidden="tr
 
 /* ---------- render ---------- */
 function render(){
+  syncHistorySports();
   liveTick();batchRender();autoRefresh();
   clearTimeout(autoTimer);autoTimer=setTimeout(scheduleAnalysis,2500);
   fillDealerSelects();
