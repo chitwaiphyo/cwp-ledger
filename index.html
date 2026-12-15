@@ -1354,17 +1354,6 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
       <div class="grid2"><label>အသင်း A<select id="dA"></select></label><label>အသင်း B<select id="dB"></select></label></div>
       <div class="tbl-wrap" id="dFormStats"></div>
     </div>
-    <h2>ပြီးပွဲ အစီရင်ခံစာ</h2>
-    <div class="grid2">
-      <div class="panel"><h3>Live / Pre-match</h3><div class="tbl-wrap" id="byLive"></div></div>
-      <div class="panel"><h3>နည်းလမ်းအလိုက်</h3><div class="tbl-wrap" id="byTag"></div></div>
-      <div class="panel"><h3>ဒိုင်အလိုက်</h3><div class="tbl-wrap" id="byDealer"></div></div>
-      <div class="panel"><h3>ပြိုင်ပွဲအလိုက်</h3><div class="tbl-wrap" id="byLeague"></div></div>
-      <div class="panel"><h3>ကြေးအလိုက် (အတက်အကျ)</h3><div class="tbl-wrap" id="byLine"></div></div>
-      <div class="panel"><h3>ထိုးဘက်အလိုက်</h3><div class="tbl-wrap" id="bySide"></div></div>
-      <div class="panel"><h3>ကစားပုံအလိုက်</h3><div class="tbl-wrap" id="byMarket"></div></div>
-      <div class="panel"><h3>လအလိုက်</h3><div class="tbl-wrap" id="byMonth"></div></div>
-    </div>
   </section>
 
   <!-- ODDS -->
@@ -1524,7 +1513,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.33";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.34";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -7296,13 +7285,6 @@ function agg(list){
   list.forEach(({b,s,adjustment})=>{o.net+=s.net;if(adjustment)return;o.n++;o.stake+=b.stake;if(s.net>0.5)o.w++;else if(s.net< -0.5)o.l++;else o.p++});
   o.roi=o.stake?o.net/o.stake:NaN;o.wr=(o.w+o.l)?o.w/(o.w+o.l):NaN;return o;
 }
-function groupTable(list,keyFn,head){
-  const m=new Map();list.forEach(r=>{const k=keyFn(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});
-  const rows=[...m.entries()].map(([k,v])=>[k,agg(v)]).sort((a,b)=>b[1].net-a[1].net);
-  if(!rows.length)return '<span class="muted small">ဒေတာ မရှိသေးပါ။</span>';
-  const mx=Math.max(1,...rows.map(r=>Math.abs(r[1].net)));
-  return `<table><thead><tr><th>${head}</th><th>ပွဲ</th><th>နိုင်-ရှုံး-အမ်း</th><th>ထိုးကြေး</th><th>အသားတင်</th><th>ROI</th></tr></thead><tbody>${rows.map(([k,o])=>`<tr><td>${k}</td><td class="num">${o.n}</td><td class="num">${o.w}-${o.l}-${o.p}</td><td class="num">${fmt(o.stake)}</td><td class="num ${cls(o.net)}">${fmtS(o.net)}<span class="bar" style="width:${Math.round(Math.abs(o.net)/mx*40)}px;background:var(--${o.net>=0?"win":"loss"})"></span></td><td class="num ${cls(o.net)}">${pct(o.roi)}</td></tr>`).join("")}</tbody></table>`;
-}
 function renderStats(){
   dashRows=dashboardRows();
   const done=dashRows.filter(r=>r.s&&!r.s.byDay);
@@ -7317,8 +7299,6 @@ function renderStats(){
   if(!$("#dCalendar").value)$("#dCalendar").value=(done[0]?.b.date||today()).slice(0,7);
   dashCalendar();
   renderJournal();
-  $("#byLive").innerHTML=groupTable(done,r=>r.b.live?"Live":"Pre-match","အချိန်");
-  $("#byTag").innerHTML=groupTable(done,r=>esc(r.b.journalTag||"အမျိုးအစား မရှိ"),"နည်းလမ်း");
   const A=agg(financial);
   $("#kpis").innerHTML=[
     ["အသားတင် အမြတ်/အရှုံး",`<span class="${cls(A.net)}">${fmtS(A.net)}</span>`],
@@ -7329,12 +7309,6 @@ function renderStats(){
     ["ရလဒ်စောင့်ဆဲ",`${pend.length} <span class="muted" style="font-size:16px">${fmt(pend.reduce((a,b)=>a+b.stake,0))}</span>`]
   ].map(([l,v])=>`<div class="kpi"><span>${l}</span><div class="big">${v}</div></div>`).join("");
   drawChart(financial);
-  $("#byDealer").innerHTML=groupTable(financial,r=>esc(dealerName(r.b.dealerId)),"ဒိုင်");
-  $("#byLeague").innerHTML=groupTable(done,r=>esc(r.b.league),"ပြိုင်ပွဲ");
-  $("#byLine").innerHTML=groupTable(done,r=>`${MKT[r.b.market]} <span class="line-tag">${esc(lineLabel(r.b))}</span>`,"ကြေး");
-  $("#bySide").innerHTML=groupTable(done,r=>r.b.market==="body"?(r.b.pick===r.b.giver?"အပေါ်ကြေးဘက် (ကြေးပေး)":"အောက်ကြေးဘက် (ကြေးယူ)"):r.b.market==="goal"?(r.b.pick==="over"?"ဂိုးပေါ်":"ဂိုးအောက်"):r.b.market==="btts"?(r.b.pick==="yes"?"BTTS Yes":"BTTS No"):(r.b.pick==="draw"?"1X2 သရေ":r.b.pick==="home"?"1X2 အိမ်":"1X2 အဝေး"),"ထိုးဘက်");
-  $("#byMarket").innerHTML=groupTable(done,r=>MKT[r.b.market],"ကစားပုံ");
-  $("#byMonth").innerHTML=groupTable(financial,r=>esc((r.b.date||"").slice(0,7)),"လ");
 }
 function drawChart(done){
   const el=$("#chart");
