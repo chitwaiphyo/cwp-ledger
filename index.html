@@ -1016,7 +1016,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
       <input id="hLine" placeholder="ဘော်ဒီကြေး ဥပမာ 1+50" style="max-width:170px">
       <input id="hGoal" placeholder="ဂိုးကြေး ဥပမာ 2+80" style="max-width:160px">
       <label class="chk"><input type="checkbox" id="recordDuplicates"> ထပ်နေသောပွဲများသာ (ရက်၊ အချိန်၊ အိမ်၊ ရလဒ်၊ အဝေး တူမှ)</label>
-      <label>BTTS<select id="btFilter"><option value="">အားလုံး</option><option value="close">Internet BTTS</option><option value="model">≈ FD Model</option><option value="fair">≈ Fair</option><option value="missing">ကြေးမရ</option><option value="yes">FT · Yes</option><option value="no">FT · No</option></select></label>
+      <label>BTTS<select id="btFilter"><option value="">အားလုံး</option><option value="unverified">မူရင်းကြေး လိုသေး</option><option value="close">Internet BTTS</option><option value="model">≈ FD Model</option><option value="fair">≈ Fair</option><option value="missing">ကြေးမရ</option><option value="yes">FT · Yes</option><option value="no">FT · No</option></select></label>
       <button type="button" class="ghost" id="hClear">ရှင်းမည်</button>
     </div>
     <div class="kpis" id="hSum"></div>
@@ -1514,7 +1514,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.35";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.36";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3633,22 +3633,33 @@ function marketCatalog(data){
    return g;
  }
  // Allow for a delayed kickoff only on fully identified, completed fixtures.
- const btAliases=new Map([["fc copenhagen","F.C. København"],["copenhagen","F.C. København"],["djurgargens","Djurgården"],["fk rigas","Rigas Futbola Skola"],["rigas","Rigas Futbola Skola"],["atico","Atlético Madrid"]]);
+ const btAliases=new Map([["dinamo kiev","Dynamo Kyiv"],["fc copenhagen","F.C. København"],["copenhagen","F.C. København"],["djurgargens","Djurgården"],["fk rigas","Rigas Futbola Skola"],["rigas","Rigas Futbola Skola"],["atico","Atlético Madrid"]]);
+ // Reconcile archive calendar shifts only for a unique full fixture, never for financial settlement.
  function findBT(r){
-   if(!historyReady(r)||!r[2])return;
-   const row=r.slice();
-   row[1]="";
-   let g=find(row);
-   if(!g){
-     for(const i of [3,4])row[i]=btAliases.get(String(row[i]).trim().toLowerCase())||row[i];
-     if(row[3]!==r[3]||row[4]!==r[4])g=find(row);
+   if(!historyReady(r)||!r[2]||!/^\d{4}-\d{2}-\d{2}$/.test(r[0]))return;
+   const stamp=Date.parse(r[0]);
+   if(!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==r[0])return;
+   const league=normTeam(r[2]);
+   const keys=[3,4].map(i=>teamKey(btAliases.get(String(r[i]).trim().toLowerCase())||r[i]));
+   // PAOK hosted FCSB in the Europa League playoff on 14 February MMT.
+   if(r[0]==="2025-02-14"&&r[2]==="UEFA Europa League"&&r[3]==="PAOK"&&r[4]==="Bucharest")keys[1]=teamKey("FCSB");
+   if(!keys[0]||!keys[1]||keys[0]===keys[1])return;
+   const matches=new Set();
+   for(let n=-2;n<=2;n++){
+     const day=new Date(stamp+n*86400000).toISOString().slice(0,10);
+     for(const g of days.get(day)||[]){
+       if(g.date!==day||g.normLeague!==league)continue;
+       if(g.home.some(x=>teamKey(x)===keys[0])&&g.away.some(x=>teamKey(x)===keys[1]))matches.add(g);
+     }
    }
-   if(g?.quote?.kind!=="market")return;
+   if(matches.size!==1)return;
+   const [g]=matches,q=g.quote;
+   if(g.hg!==+r[5]||g.ag!==+r[6]||q?.kind!=="market"||!q.src||![q.yes,q.no].every(v=>Number.isFinite(v)&&v>1))return;
    if(r[1]){
      if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(r[1]))return;
      const minutes=t=>60*Number(t.split(":")[0])+Number(t.split(":")[1]);
-     const diff=Math.abs(minutes(r[1])-minutes(g.time));
-     if(Math.min(diff,1440-diff)>60)return;
+     const diff=minutes(g.time)-minutes(r[1]);
+     if(Math.abs((Date.parse(g.date)-stamp)/60000+diff)>180&&!(g.time<"06:30"&&Date.parse(g.date)-stamp===86400000&&Math.abs(diff)<=60))return;
    }
    return g;
  }
@@ -3738,7 +3749,7 @@ async function fillHistory(btOnly){
        if(btOnly){
          if(!game){unmatched++;return r}
          const next=r.slice();
-         next[17]={...game.quote,event:game.id};
+         next[17]={...game.quote,event:game.id,marketDate:game.date,marketTime:game.time};
          count++;changed=true;
          return next;
        }
@@ -3786,7 +3797,7 @@ function btPrice(q){
 function btHistory(r){
  const q=btRecord(r),result=r.hg>0&&r.ag>0?"Yes":"No";
  const tag=q?.src===11?"OddsIntel · Close":typeof q?.src==="number"?"≈ Fair · Minmaxer":q?.src;
- return '<b>'+result+'</b><br>'+(q?btPrice(q)+'<br><small>'+esc(tag)+'</small>':'<span class="muted">ကြေးမရ</span>');
+ return '<b>'+result+'</b><br>'+(q?btPrice(q)+'<br><small>'+esc(tag)+(q.marketDate&&q.marketDate!==r.date?'<br>MMT '+esc(q.marketDate)+' '+esc(q.marketTime):'')+'</small>':'<span class="muted">ကြေးမရ</span>');
 }
 // Index once per fixture redraw. Exclude the target day, repeated results and incomplete games.
 let btCache;
@@ -3849,6 +3860,7 @@ function renderHistory(){
   if(mode)f=f.filter(r=>{
     if(mode==="yes"||mode==="no")return (r.hg>0&&r.ag>0)===(mode==="yes");
     const q=btRecord(r);
+    if(mode==="unverified")return !(q?.kind==="market"||q?.src===11||q?.kind==="manual"&&q.yes>1&&q.no>1);
     return mode==="missing"?!q:mode==="close"?q?.src===11||q?.kind==="market":mode==="model"?q?.kind==="model":q?.kind==="fair"||typeof q?.src==="number"&&q.src!==11;
   });
   if(q)f=f.filter(r=>{const a=normTeam(r.home),b=normTeam(r.away);return a.includes(qk)||b.includes(qk)||teamKey(r.home)===qa||teamKey(r.away)===qa});
