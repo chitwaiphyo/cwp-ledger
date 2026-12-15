@@ -1006,6 +1006,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
     <div class="row">
       <button type="button" class="primary" id="hNew">＋ History ပွဲထည့်ရန်</button>
       <button type="button" id="hFill">↻ အင်တာနက်က ရှာဖြည့်ရန်</button>
+      <button type="button" id="hBTOnly">BTTS Yes / No ကြေးသာ ဖြည့်ရန်</button>
       <span id="hFillStatus" role="status" class="small"></span>
     </div><p class="small muted">သိမ်းထားသည့် History အားလုံးကို စစ်မည်။ ရှိပြီးသားတန်ဖိုးများ ဆက်ထားပြီး ရလဒ်၊ အချိန်၊ ပြိုင်ပွဲ၊ အသင်း၊ BTTS နှင့် ≈ FD ဘော်ဒီ / ဂိုးပေါင်း ကွက်လပ်များသာ ဖြည့်မည်။</p>
     <div id="hPending"></div><div class="row">
@@ -1513,7 +1514,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.34";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.35";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -3631,7 +3632,27 @@ function marketCatalog(data){
    if(r[1]&&/^\d{1,2}:\d\d$/.test(r[1])&&r[1].padStart(5,"0")!==g.time)return;
    return g;
  }
- return {find,add,days};
+ // Allow for a delayed kickoff only on fully identified, completed fixtures.
+ const btAliases=new Map([["fc copenhagen","F.C. København"],["copenhagen","F.C. København"],["djurgargens","Djurgården"],["fk rigas","Rigas Futbola Skola"],["rigas","Rigas Futbola Skola"],["atico","Atlético Madrid"]]);
+ function findBT(r){
+   if(!historyReady(r)||!r[2])return;
+   const row=r.slice();
+   row[1]="";
+   let g=find(row);
+   if(!g){
+     for(const i of [3,4])row[i]=btAliases.get(String(row[i]).trim().toLowerCase())||row[i];
+     if(row[3]!==r[3]||row[4]!==r[4])g=find(row);
+   }
+   if(g?.quote?.kind!=="market")return;
+   if(r[1]){
+     if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(r[1]))return;
+     const minutes=t=>60*Number(t.split(":")[0])+Number(t.split(":")[1]);
+     const diff=Math.abs(minutes(r[1])-minutes(g.time));
+     if(Math.min(diff,1440-diff)>60)return;
+   }
+   return g;
+ }
+ return {find,findBT,add,days};
 }
 async function loadMarkets(force=false){
  if(marketLoading)return marketLoading;
@@ -3695,21 +3716,32 @@ async function supplementMarkets(cat,docs){
  }
  return errors;
 }
-$("#hFill").onclick=async()=>{
+$("#hBTOnly").onclick=()=>fillHistory(true);
+$("#hFill").onclick=()=>fillHistory(false);
+async function fillHistory(btOnly){
  const btn=$("#hFill"),status=$("#hFillStatus");
  if(!FS||!db||offline||Q.length||restoring||auditBusy||flushing){status.textContent="Login နှင့် Sync စစ်ပါ။";return}
- btn.disabled=true;status.textContent="Internet မှ ပွဲနှင့် ကြေးများ စစ်နေသည်…";
+ if(btn.disabled)return;
+ btn.disabled=$("#hBTOnly").disabled=true;status.textContent="Internet မှ ပွဲနှင့် ကြေးများ စစ်နေသည်…";
  try{
    const docs=S.history.filter(d=>d.rows?.length);
    const cat=await loadMarkets(true);
-   const errors=await supplementMarkets(cat,docs);
+   const errors=btOnly?0:await supplementMarkets(cat,docs);
    let count=0,total=0,unmatched=0;
    const changes=[];
    for(const d of docs){
      let changed=false;
      const rows=d.rows.map(r=>{
        total++;
-       const game=cat.find(r);
+       if(btOnly&&r[17]!=null)return r;
+       const game=btOnly?cat.findBT(r):cat.find(r);
+       if(btOnly){
+         if(!game){unmatched++;return r}
+         const next=r.slice();
+         next[17]={...game.quote,event:game.id};
+         count++;changed=true;
+         return next;
+       }
        if(!game){unmatched++;return r}
        const next=fillRow(r,game);
        if(JSON.stringify(next)!==JSON.stringify(r)){count++;changed=true}
@@ -3730,11 +3762,11 @@ $("#hFill").onclick=async()=>{
        });
      });
    }
-   status.textContent=total+" ပွဲစစ်ပြီး · "+count+" ပွဲ ဖြည့်ပြီး · ပွဲမကိုက် "+unmatched+" · မရသည့်ကြေးကို ချန်ထားသည်။"+(errors?" ESPN ချိတ်မရ "+errors:"");
+   status.textContent=btOnly?"BTTS · "+total+" ပွဲစစ်ပြီး · အသစ်ဖြည့် "+count+" · ရှိပြီးသား "+(total-count-unmatched)+" · မဖြည့်နိုင်သေး "+unmatched:total+" ပွဲစစ်ပြီး · "+count+" ပွဲ ဖြည့်ပြီး · ပွဲမကိုက် "+unmatched+" · မရသည့်ကြေးကို ချန်ထားသည်။"+(errors?" ESPN ချိတ်မရ "+errors:"");
    renderHistory();
  }catch{status.textContent="မဖြည့်နိုင်ပါ။ Internet နှင့် Sync စစ်ပြီး ပြန်နှိပ်ပါ။"}
- finally{btn.disabled=false}
-};
+ finally{btn.disabled=$("#hBTOnly").disabled=false}
+}
 $("#hNew").onclick=()=>recordEditor({fresh:true,id:"manual_"+crypto.randomUUID(),row:Array(15).fill("")});
 
 function btRecord(r){
