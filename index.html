@@ -625,33 +625,28 @@ input:is([id*="Stake"],[id*="Amt"]){color:var(--cash);font-weight:650}
 .pick-table td small,.analysis-text{color:var(--ink)}
 .pick-compare .pick-table td{color:var(--section)}
 .gap-value{color:var(--cash);font-weight:650}
-#matchReviewList{display:grid;gap:12px}
-.review-day{border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
-.review-day>summary{display:block;cursor:pointer;list-style:none}
+#matchReviewList{overflow-x:auto;max-width:100%;container-type:inline-size;border:1px solid var(--line);border-radius:8px;--daily-cols:112px 48px 60px 64px 72px 72px repeat(4,minmax(252px,1fr))}
+.day-header,.review-day>summary{display:grid;grid-template-columns:var(--daily-cols);align-items:stretch;min-width:1436px;font-variant-numeric:tabular-nums;text-align:center;font-size:13px}
+.day-header{background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700}
+.day-header>*,.review-day>summary>*,.day-stats>*{display:grid;align-content:center;border-right:1px solid var(--line);padding:5px 1px}
+.day-header>:first-child,.review-day .day-title{position:sticky;left:0;z-index:2;background:var(--surface);color:var(--accent);font-weight:700;box-shadow:2px 0 4px #0001}
+.day-header>:first-child{background:var(--accent-soft)}
+.review-day{min-width:1436px;border-top:1px solid var(--line)}
+.review-day>summary{cursor:pointer;list-style:none;background:var(--surface)}
 .review-day>summary::-webkit-details-marker{display:none}
-.review-day>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-.day-title{background:var(--accent-soft);color:var(--accent);padding:9px 14px;font-weight:750;font-size:15px}
-.day-title:after{content:"အသေးစိတ် ▾";float:right;font-size:12px}
-.review-day[open] .day-title:after{content:"ခေါက်ရန် ▴"}
-.day-overall{padding:6px 14px;color:var(--body-ink)}
-.day-line{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr .8fr 1fr;text-align:center;border-top:1px solid var(--line);align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
-.day-line>*{padding:6px 4px}
-.day-line>:first-child{text-align:left;padding-left:14px;font-size:13px}
-.day-line:nth-child(n+5)>strong{color:var(--goal-ink)}
-.day-line small,.day-overall small{font-weight:600;font-size:12px}
-.day-head{background:color-mix(in srgb,var(--accent) 4%,var(--surface));font-size:12px;font-weight:650}
-.day-games{padding:12px;min-width:0;border-top:1px solid var(--line)}
-.review-day,.day-stats,#matchReviewList{min-width:0;max-width:100%}
-#matchReviewList{grid-template-columns:minmax(0,1fr)}
-@media(max-width:650px){
-.day-line{grid-template-columns:1.6fr repeat(3,1fr) .85fr 1.12fr;font-size:13px}
-.day-line>*,.day-line>:first-child{padding:4px 1px;font-size:11px}
-.day-line>:first-child{padding-left:4px;overflow-wrap:anywhere}
-.day-line small{display:block;font-size:10px}
-.day-line b{font-size:12px}.day-line>span:last-child{overflow-wrap:anywhere}
-.day-title{padding:8px;font-size:13px}.day-title:after{font-size:11px}
-.day-games{padding:5px}
-}
+.review-day>summary:is(:hover,:focus-visible),.review-day[open]>summary,.review-day[open] .day-title{background:var(--accent-soft)}
+.day-title::before{content:"▸";margin-right:5px}
+.review-day[open] .day-title::before{content:"▾"}
+.review-day .day-title{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.review-day>summary .day-stats{display:contents}
+.day-stats small{display:block;font-size:11px;line-height:1.35}
+.day-header .day-market,.day-stats .day-market{display:grid;grid-template-columns:repeat(3,1fr) .9fr 1.1fr;align-items:center;gap:1px}
+.day-market strong{grid-column:1/-1;color:var(--body-ink)}
+.day-market:nth-last-child(-n+2){background:color-mix(in srgb,var(--goal-ink) 5%,transparent)}
+.day-market:nth-last-child(-n+2) strong{color:var(--goal-ink)}
+.day-market>span{min-width:0;white-space:nowrap}
+.day-market>span+span{border-left:1px solid var(--line)}
+.day-games{position:sticky;left:0;width:100cqi;box-sizing:border-box;padding:10px;border-top:1px solid var(--line)}
 #matchReview{margin:10px 0;max-width:100%;overflow:hidden}
 #matchReview .row{flex-wrap:wrap}
 #matchReview .analysis-scroll{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px}
@@ -1572,7 +1567,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.40";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.41";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -6546,12 +6541,15 @@ function daySummary(games,inclCalc){
     if(counts.reduce((sum,x)=>sum+x.picked,0)>before)picked++;
   }
   const amount=(n,total)=>'<b>'+n+'</b> <small>'+(total?pct(n/total,1):"—")+'</small>';
-  const rows=counts.map((c,i)=>{
+  const markets=counts.map(c=>{
     const {w,l,p,n}=wpl(c.all),decided=w+l;
-    return '<div class="day-line"><strong>'+reviewLabels[i]+'</strong><span>'+amount(c.picked,games.length)+'</span><span class="pos">'+amount(w,decided)+'</span><span class="neg">'+amount(l,decided)+'</span><span>'+p+' / '+(c.picked-n)+'</span><span>'+reviewNet(c.all)+'</span></div>';
+    return '<div class="day-market"><span>'+amount(c.picked,games.length)+'</span><span class="pos">'+amount(w,decided)+'</span><span class="neg">'+amount(l,decided)+'</span><span>'+p+'/'+(c.picked-n)+'</span><span>'+reviewNet(c.all)+'</span></div>';
   }).join("");
-  return '<div class="day-overall">ခန့်မှန်းပွဲ '+amount(picked,games.length)+' · FT '+games.filter(completedScore).length+'　 App '+reviewNet([...counts[0].all,...counts[1].all])+'　 ChatGPT '+reviewNet([...counts[2].all,...counts[3].all])+'</div>'+
-    '<div class="day-line day-head"><span>ခန့်မှန်းချက်</span><span>ခန့်မှန်း</span><span>နိုင်</span><span>ရှုံး</span><span>အမ်း / ကျန်</span><span>အမြတ် / အရှုံး</span></div>'+rows;
+  return '<span>'+games.filter(completedScore).length+'</span><span>'+amount(picked,games.length)+'</span><span>'+reviewNet([...counts[0].all,...counts[1].all])+'</span><span>'+reviewNet([...counts[2].all,...counts[3].all])+'</span>'+markets;
+}
+function dayHeader(){
+  return '<span>ရက်စွဲ</span><span>ပွဲရေ</span><span>FT</span><span>ခန့်မှန်း</span><span>App<br>နိုင်ရှုံး</span><span>ChatGPT<br>နိုင်ရှုံး</span>'+
+    reviewLabels.map(label=>'<div class="day-market"><strong>'+label+'</strong><span>ခန့်မှန်း</span><span>နိုင်</span><span>ရှုံး</span><span>အမ်း/ကျန်</span><span>နိုင်ရှုံး</span></div>').join("");
 }
 let reviewPage=0,reviewOpen="",reviewRender=0;
 const reviewCache=new WeakMap();
@@ -6581,26 +6579,31 @@ function paintMatchReview(){
   $("#reviewOlder").disabled=start+pageSize>=dates.length;
   $("#reviewRange").textContent=(start+1)+"–"+(start+days.length)+" / "+dates.length+" ရက်";
   if(!days.length){out.textContent="ပွဲစဉ် မရှိသေးပါ။";return}
-  const old=new Map(Array.from(out.children,el=>[el.dataset.day,el]));
+  if(!out.querySelector(".day-header")){
+    out.innerHTML='<div class="day-header">'+dayHeader()+'</div><div class="day-rows"></div>';
+  }
+  const rows=out.querySelector(".day-rows");
+  const old=new Map(Array.from(rows.children,el=>[el.dataset.day,el]));
   for(const [date,el] of old)if(!days.includes(date))el.remove();
   for(const [i,date] of days.entries()){
     let day=old.get(date);
     if(!day){
       day=document.createElement("details");
       day.className="review-day";day.dataset.day=date;
-      day.innerHTML='<summary><div class="day-title"></div><div class="day-stats">တွက်နေသည်…</div></summary><div class="day-games"></div>';
+      day.innerHTML='<summary><span class="day-title"></span><b class="day-total"></b><div class="day-stats"><span>…</span></div></summary><div class="day-games"></div>';
       day.addEventListener("toggle",()=>{
         if(!day.isConnected)return;
         if(day.open){
           reviewOpen=date;
-          for(const other of out.children)if(other!==day)other.open=false;
+          for(const other of rows.children)if(other!==day)other.open=false;
           fillDay(day);
         }else if(reviewOpen===date)reviewOpen="";
       });
     }
-    if(out.children[i]!==day)out.insertBefore(day,out.children[i]||null);
+    if(rows.children[i]!==day)rows.insertBefore(day,rows.children[i]||null);
     const title=day.querySelector(".day-title");
-    const text=date.split("-").reverse().join("/")+"　·　စုစုပေါင်း "+groups.get(date).length+" ပွဲ";
+    const text=date.split("-").reverse().join("/");
+    day.querySelector(".day-total").textContent=groups.get(date).length;
     if(title.textContent!==text)title.textContent=text;
     day.open=reviewOpen===date;
   }
@@ -6615,7 +6618,7 @@ function paintMatchReview(){
   }
   function draw(i){
     if(token!==reviewRender||i>=days.length)return;
-    const day=out.children[i],stats=day.querySelector(".day-stats");
+    const day=rows.children[i],stats=day.querySelector(".day-stats");
     const html=daySummary(groups.get(days[i]),inclCalc);
     if(stats._markup!==html){stats.innerHTML=html;stats._markup=html}
     if(day.open)fillDay(day);
