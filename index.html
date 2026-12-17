@@ -472,11 +472,6 @@ section.view svg{max-width:100%;height:auto}
 #dDays button.win{background:var(--win-soft)}
 #dDays button.loss{background:var(--loss-soft)}
 #dDays button[aria-pressed=true]{border-color:var(--ink)}
-#dJournal article{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
-#dJournal article div{white-space:pre-wrap}
-#dEdit{width:min(440px,94vw);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px}
-#dEdit::backdrop{background:#071a1666}
-#dForm{display:grid;gap:14px}
 #v-stats summary{cursor:pointer;font-weight:700;padding-bottom:10px}
 @media(max-width:820px){
  .dashGrid{grid-template-columns:100%}
@@ -705,7 +700,7 @@ button,.btnlike,summary.tg,.qs-pick>summary{
 button:is(.primary,.chat-copy),button[aria-pressed="true"],.btnlike{
   --key-face:#08734c;--key-text:white;--key-edge:#04462e;
 }
-button:is([data-act=edit],[data-md=edit],[data-adj],[data-journal],.copy-ss){
+button:is([data-act=edit],[data-md=edit],[data-adj],.copy-ss){
   --key-face:#ffe5a3;--key-text:#633900;--key-edge:#bf801b;
 }
 button:is(.danger,[data-act=del],[data-md=del]){
@@ -1384,25 +1379,6 @@ Total xG — 3.00
       </div>
     </div>
     <div class="panel">
-      <div class="row between"><h3>အချိန်အလိုက် အနှစ်ချုပ်</h3>
-        <select id="dPeriod" aria-label="အချိန်အလိုက်" style="width:auto">
-          <option value="day">နေ့စဉ်</option><option value="week">အပတ်စဉ် (တနင်္လာမှ)</option><option value="month">လစဉ်</option>
-        </select>
-      </div>
-      <div class="tbl-wrap" style="max-height:310px" id="dTotals"></div>
-    </div>
-    <details class="panel"><summary>Journal · ပွဲမှတ်စု</summary>
-      <div id="dJournal"></div>
-      <div class="row between"><button id="dPrev" class="ghost">ရှေ့သို့</button><span id="dPage"></span><button id="dNext" class="ghost">နောက်သို့</button></div>
-    </details>
-    <dialog id="dEdit"><form id="dForm">
-      <h3 id="dTitle"></h3>
-      <label>ပွဲမတိုင်မီ မှတ်ချက်<textarea rows="3" id="dNote"></textarea></label>
-      <label>နည်းလမ်း / အမျိုးအစား<input id="dTag" maxlength="80"></label>
-      <label>ပွဲပြီး သုံးသပ်ချက်<textarea rows="4" id="dReview"></textarea></label>
-      <div class="row between"><button type="button" class="ghost" id="dCancel">ပယ်ဖျက်ရန်</button><button>သိမ်းမည်</button></div>
-    </form></dialog>
-    <div class="panel">
       <div class="row between"><h3>အသင်းရလဒ် နှိုင်းယှဉ်ချက်</h3><select id="dCount" style="width:auto"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
       <div class="small muted">History နှင့် ပွဲစဉ်များမှ နောက်ဆုံးပြီးပွဲများကို သုံးထားပါတယ်။ အပေါ်က စာရင်းစစ်ထုတ်မှုနဲ့ သီးခြားဖြစ်ပါတယ်။</div>
       <div class="grid2"><label>အသင်း A<select id="dA"></select></label><label>အသင်း B<select id="dB"></select></label></div>
@@ -1567,7 +1543,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.41";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.42";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -7447,7 +7423,7 @@ $("#customList").addEventListener("click",e=>{
 
 /* ---------- stats ---------- */
 
-let dashAdj=[],dashPartial=false,dashRows=[], journalPage=0, journalBet, selectedDay="";
+let dashAdj=[],dashPartial=false,dashRows=[], selectedDay="";
 function dashOptions(selector,items,placeholder){
   const el=$(selector), previous=el.value;
   const options=[...items].sort((a,b)=>a[1].localeCompare(b[1]));
@@ -7476,34 +7452,7 @@ function dashboardRows(){
     (!query||[b.home,b.away,b.note,b.review,b.journalTag].join(" ").toLowerCase().includes(query))
   ).map(b=>({b,s:settle(b)})).sort((a,b)=>String(b.b.date).localeCompare(String(a.b.date))||(b.b.createdAt||0)-(a.b.createdAt||0));
 }
-function dashTotals(){
-  const period=$("#dPeriod").value;
-  const groups=new Map();
-  for(const row of [...dashRows,...dashAdj]){
-    if(!row.s || row.s.byDay)continue;
-    const date=row.b.date;
-    let key=date;
-    if(period==="month")key=date?.slice(0,7);
-    if(period==="week" && date){
-      const monday=new Date(date+"T00:00:00Z");
-      if(Number.isFinite(+monday)){
-        monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
-        key=monday.toISOString().slice(0,10);
-      }
-    }
-    if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push(row);
-  }
-  const lines=[];
-  for(const [key,rows] of groups){
-    const total=agg(rows);
-    lines.push(`<tr><td>${esc(key)}</td><td>${total.n}</td><td>${total.w}-${total.l}-${total.p}</td><td>${fmt(total.stake)}</td><td class="${cls(total.net)}">${fmtS(total.net)}</td><td>${pct(total.roi)}</td></tr>`);
-  }
-  $("#dTotals").innerHTML=lines.length?`<table><thead><tr><th>ရက်စွဲ</th><th>ပွဲ</th><th>နိုင်-ရှုံး-အမ်း</th><th>ထိုးကြေး</th><th>အသားတင်</th><th>ROI</th></tr></thead><tbody>${lines.join("")}</tbody></table>`:"ပြီးပွဲ မရှိပါ။";
-}
-$("#dPeriod").onchange=dashTotals;
 function dashCalendar(){
-  dashTotals();
   const month=$("#dCalendar").value;
   const totals=new Map();
   for(const {b,s} of [...dashRows,...dashAdj]){
@@ -7533,42 +7482,6 @@ function dashCalendar(){
   }
   if(!detail.textContent) detail.textContent="ရက်ကိုနှိပ်ပြီး အသားတင်ငွေ ကြည့်ပါ။";
 }
-function renderJournal(){
-  const pages=Math.max(1,Math.ceil(dashRows.length/6));
-  journalPage=Math.min(journalPage,pages-1);
-  $("#dPrev").disabled=journalPage===0;
-  $("#dNext").disabled=journalPage===pages-1;
-  $("#dPage").textContent=(journalPage+1)+" / "+pages;
-  const start=journalPage*6;
-  $("#dJournal").innerHTML=dashRows.slice(start,start+6).map(({b,s},i)=>`<article>
-    <div class="row between"><b>${esc(b.home)} – ${esc(b.away)}</b><button class="ghost small" data-journal="${start+i}">မှတ်စုရေးရန်</button></div>
-    <div class="small muted">${esc(b.date)} · ${esc(dealerName(b.dealerId))} · ${esc(pickLabel(b))} · ${!s?"စောင့်ဆဲ":s.byDay?"ပေါင်းစာရင်း":fmtS(s.net)}</div>
-    ${b.journalTag?`<span class="chip">${esc(b.journalTag)}</span>`:""}
-    ${b.note?`<div>${esc(b.note)}</div>`:""}${b.review?`<div>သုံးသပ်ချက် · ${esc(b.review)}</div>`:""}
-  </article>`).join("")||"စာရင်း မရှိပါ။";
-}
-$("#dPrev").onclick=()=>{journalPage--;renderJournal()};
-$("#dNext").onclick=()=>{journalPage++;renderJournal()};
-$("#dJournal").onclick=e=>{
-  const button=e.target.closest("[data-journal]");
-  if(!button)return;
-  journalBet={...dashRows[+button.dataset.journal].b};
-  $("#dTitle").textContent=journalBet.home+" – "+journalBet.away;
-  $("#dNote").value=journalBet.note||"";
-  $("#dReview").value=journalBet.review||"";
-  $("#dTag").value=journalBet.journalTag||"";
-  $("#dEdit").showModal();
-};
-$("#dCancel").onclick=()=>$("#dEdit").close();
-$("#dForm").onsubmit=async e=>{
-  e.preventDefault();
-  const b=S.bets.find(b=>b.id===journalBet.id);
-  if(!b||["note","review","journalTag"].some(k=>b[k]!==journalBet[k])){
-    toast("မှတ်စု ပြောင်းထားပါတယ်။ ပြန်ဖွင့်စစ်ပါ။");return;
-  }
-  $("#dEdit").close();
-  await put("bets",{...b,note:$("#dNote").value.trim(),review:$("#dReview").value.trim(),journalTag:$("#dTag").value.trim()});
-};
 function dashTeams(){
   const games=new Map();
   function addGame(date,home,away,hg,ag){
@@ -7607,7 +7520,6 @@ function dashTeams(){
 for(const id of ["#dA","#dB","#dCount"])$(id).onchange=dashTeams;
 $("#dCalendar").onchange=dashCalendar;
 $("#dFilters").oninput=()=>{
-  journalPage=0;
   $("#dCalendar").value=($("#sFrom").value||$("#sTo").value).slice(0,7);
   renderStats();
 };
@@ -7651,7 +7563,6 @@ function renderStats(){
   $("#dExport").disabled=!dashRows.length&&!dashAdj.length;
   if(!$("#dCalendar").value)$("#dCalendar").value=(done[0]?.b.date||today()).slice(0,7);
   dashCalendar();
-  renderJournal();
   const A=agg(financial);
   $("#kpis").innerHTML=[
     ["အသားတင် အမြတ်/အရှုံး",`<span class="${cls(A.net)}">${fmtS(A.net)}</span>`],
