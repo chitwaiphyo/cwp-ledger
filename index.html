@@ -625,6 +625,33 @@ input:is([id*="Stake"],[id*="Amt"]){color:var(--cash);font-weight:650}
 .pick-table td small,.analysis-text{color:var(--ink)}
 .pick-compare .pick-table td{color:var(--section)}
 .gap-value{color:var(--cash);font-weight:650}
+#matchReviewList{display:grid;gap:12px}
+.review-day{border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.review-day>summary{display:block;cursor:pointer;list-style:none}
+.review-day>summary::-webkit-details-marker{display:none}
+.review-day>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.day-title{background:var(--accent-soft);color:var(--accent);padding:9px 14px;font-weight:750;font-size:15px}
+.day-title:after{content:"အသေးစိတ် ▾";float:right;font-size:12px}
+.review-day[open] .day-title:after{content:"ခေါက်ရန် ▴"}
+.day-overall{padding:6px 14px;color:var(--body-ink)}
+.day-line{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr .8fr 1fr;text-align:center;border-top:1px solid var(--line);align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.day-line>*{padding:6px 4px}
+.day-line>:first-child{text-align:left;padding-left:14px;font-size:13px}
+.day-line:nth-child(n+5)>strong{color:var(--goal-ink)}
+.day-line small,.day-overall small{font-weight:600;font-size:12px}
+.day-head{background:color-mix(in srgb,var(--accent) 4%,var(--surface));font-size:12px;font-weight:650}
+.day-games{padding:12px;min-width:0;border-top:1px solid var(--line)}
+.review-day,.day-stats,#matchReviewList{min-width:0;max-width:100%}
+#matchReviewList{grid-template-columns:minmax(0,1fr)}
+@media(max-width:650px){
+.day-line{grid-template-columns:1.6fr repeat(3,1fr) .85fr 1.12fr;font-size:13px}
+.day-line>*,.day-line>:first-child{padding:4px 1px;font-size:11px}
+.day-line>:first-child{padding-left:4px;overflow-wrap:anywhere}
+.day-line small{display:block;font-size:10px}
+.day-line b{font-size:12px}.day-line>span:last-child{overflow-wrap:anywhere}
+.day-title{padding:8px;font-size:13px}.day-title:after{font-size:11px}
+.day-games{padding:5px}
+}
 #matchReview{margin:10px 0;max-width:100%;overflow:hidden}
 #matchReview .row{flex-wrap:wrap}
 #matchReview .analysis-scroll{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px}
@@ -1332,12 +1359,13 @@ Total xG — 3.00
       <summary class="box-h"><span>📊 Analysis History · App Analysis နှင့် ChatGPT</span><span class="box-arrow"></span></summary>
       <div class="box-body">
         <div class="row">
-          <button type="button" data-day-step="-1">‹ အရင်နေ့</button>
-          <input type="date" aria-label="Analysis ပွဲနေ့" id="matchReviewDate" style="width:auto">
-          <button type="button" data-day-step="1">နောက်နေ့ ›</button>
-          <button type="button" data-day-step="0">ယနေ့</button>
+          <strong>စမ်းတွက်ထားသော နိုင်ရှုံး</strong>
+          <label class="chk"><input type="checkbox" id="reviewPartial"> တစ်စိတ်တစ်ပိုင်းနိုင်ရှုံးကို ကြေးအချိုးအတိုင်းတွက်ရန်</label>
+          <label class="chk"><input type="checkbox" id="reviewCalc"> App ပြန်တွက်ချက်မှုပါ ထည့်ကြည့်ရန်</label>
+          <div id="reviewPages" hidden><button type="button" id="reviewNewer">‹ ရက်သစ်</button> <span class="small" id="reviewRange"></span> <button type="button" id="reviewOlder">ရက်ဟောင်း ›</button></div>
         </div>
-        <p class="small muted">ပွဲနေ့ မနက် ၁၀ နာရီမှ နောက်နေ့ မနက် ၁၀ နာရီအထိ (MMT) · ပြီးပွဲအပါအဝင် တစ်နေ့လုံး ပြထားသည်။</p>
+        <p class="small muted">ပွဲနေ့ မနက် ၁၀ မှ နောက်နေ့ မနက် ၁၀ မတိုင်မီ (MMT) · ရက်စွဲကိုနှိပ်ပြီး အသေးစိတ်ကြည့်ပါ။ ခန့်မှန်း % ကို ပွဲအားလုံးဖြင့်၊ နိုင် / ရှုံး % ကို နိုင်ရှုံးသိပြီးပွဲဖြင့် တွက်သည်။ နောက်ကျထည့်ထားသည့် ChatGPT ပါဝင်သည်။</p>
+        <p class="small">ဘော်ဒီ၊ ဂိုးပေါင်း တစ်ခုစီ ၁၀၀ စီ · နိုင် +၉၅ / ရှုံး −၁၀၀ / အမ်း ၀ · ကြေးနှင့် ရလဒ်စုံမှ တွက်သည်။ တကယ့်ရှင်းတမ်းကို မထိခိုက်ပါ။</p>
         <div id="matchReviewList"></div>
       </div>
     </details>
@@ -1544,7 +1572,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.39";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.9.40";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
 let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
@@ -6414,13 +6442,13 @@ function autoRefresh(){
   }
   paintMatchReview();
 }
-function reviewSelections(m,counts){
+function reviewSelections(m,counts,inclCalc=true,summaryOnly=false){
   const p=m.pred||m.predReport,snapshot=autoSource(m)?.s;
   const upcoming=beforeKickoff(m);
   const lines=pdLines(m);
   let fresh;
   function calculate(){
-    if(!fresh)fresh=savedComparison(m,lines);
+    if(!fresh)fresh=reviewComparison(m,lines);
     return fresh;
   }
   const late=p&&(p.late||p.t>=newsAt(m));
@@ -6429,6 +6457,7 @@ function reviewSelections(m,counts){
     const tally=counts[(ai?2:0)+(body?0:1)];
     const saved=snapshot?.[market]&&(body?snapshot.db:snapshot.fairG!=null&&"goalPick" in snapshot);
     const recalc=!ai&&(!saved||(upcoming&&lines[market]&&JSON.stringify(lines[market])!==JSON.stringify(snapshot[market])));
+    if(recalc&&!inclCalc)return '<td class="small muted">မသိမ်းထားပါ</td>';
     if(recalc&&!lines[market])return '<td class="small muted">ကြေး မရှိ</td>';
     const s=recalc?calculate():snapshot;
     const pick=ai?p?.[key]:body?s?.db?.pick:s?.goalPick;
@@ -6454,19 +6483,22 @@ function reviewSelections(m,counts){
     }
     const valid=(body?["home","away"]:["over","under"]).includes(pick)&&line&&
       [line.ball,line.price].every(x=>x!=null&&x!==""&&Number.isFinite(+x))&&(!body||["home","away"].includes(line.giver));
-    const result=valid&&completedScore(m)?factorOf({...line,market,pick},+m.hg,+m.ag):null;
+    if((body?["home","away"]:["over","under"]).includes(pick))tally.picked++;
+    const result=valid&&!m.noRes&&completedScore(m)?factorOf({...line,market,pick},+m.hg,+m.ag):null;
     const eligible=ai?(!late&&p.t>0&&p.t<newsAt(m)):!recalc;
     if(result!=null){
       tally.all.push(result);
       if(eligible)tally.pre.push(result);
     }
+    if(summaryOnly)return "";
     const label=result==null?(!valid?"ကြေး မရှိ":m.noRes?"ရလဒ်မလို":"ရလဒ်စောင့်"):result===0?"ပြန်အမ်း":(result>0?"✓ မှန်":"✗ မှား")+(Math.abs(result)<1?" "+Math.round(Math.abs(result)*100)+"%":"");
     const style=result==null?"pending":result===0?"push":result>0?"win":"loss";
     return `<td><b>${heading}${esc(original||autoName(m,pick))}${ai?"":(body?pick===line?.giver:pick==="over")?" (အပေါ်)":" (အောက်)"}</b>
     ${ai?probBadge(p.forecast?.p[key]):""}
     ${ai&&valid?`<div class="small muted">${body?esc(autoName(m,line.giver))+" ":""}${esc(fmtML(line.ball,line.price))}</div>`:""}
-    <span class="chip ${style}">${label}</span>${info}${ai&&!eligible?`<div class="muted small">${late?"နောက်ကျထည့်":"အချိန် မသေချာ"}</div>`:""}</td>`;
+    <span class="chip ${style}">${label}</span> ${result!=null?reviewNet([result]):""}${info}${ai&&!eligible?`<div class="muted small">${late?"နောက်ကျထည့်":"အချိန် မသေချာ"}</div>`:""}</td>`;
   };
+  if(summaryOnly){for(const ai of [false,true])for(const market of ["body","goal"])cell(market,ai);return}
   const live=currentScore(m);
   const status=completedScore(m)?"FT "+scoreTxt(m):m.noRes?"ရလဒ်မလို":live?live.score+" "+(live.ft?"FT":live.clock==="HT"?"HT":"LIVE "+live.clock):beforeKickoff(m)?"မကန်သေး":"ရလဒ်စောင့်";
   return `<tr><th scope="row">
@@ -6475,16 +6507,16 @@ function reviewSelections(m,counts){
     <div class="small">${esc(status)}</div>${scoreForecast(p,m,true)}</th>
     ${cell("body",false)}${cell("goal",false)}${cell("body",true)}${cell("goal",true)}</tr>`;
 }
-function dailyAnalysis(date){
+function dailyAnalysis(date,inclCalc=true){
   const games=S.matches.filter(m=>mBiz(m)===date).sort((a,b)=>newsAt(a)-newsAt(b));
-  const counts=Array.from({length:4},()=>({all:[],pre:[]}));
-  const cards=games.map(m=>reviewSelections(m,counts)).join("");
+  const counts=reviewCounts();
+  const cards=games.map(m=>reviewSelections(m,counts,inclCalc)).join("");
   const totals=counts.map(({all,pre},i)=>{
     const x=wpl(all),early=wpl(pre);
     const summary=x.n?`<span class="pos">မှန် ${x.w}</span> · <span class="neg">မှား ${x.l}</span> · အမ်း ${x.p} · <b>${pct(x.pct,0)}</b>`:"ရေတွက်ရန် ရလဒ်မရှိသေး";
     const prior=early.w+early.l>0?`ပွဲကြို ${early.w+early.l} ကြိမ် · ${pct(early.pct,0)}`:"ပွဲကြိုမှန်နှုန်း —";
     return `<th scope="col"><b>${i<2?"App Analysis":"ChatGPT"} · ${autoMarket(i%2?"goal":"body")}</b>
-      <div>${summary}</div>
+      <div>${summary} · ${reviewNet(all)}</div>
       ${all.length!==pre.length?`<div class="muted">${prior}</div>`:""}</th>`;
   }).join("");
   if(!games.length)return '<p class="muted">ဒီပွဲနေ့အတွက် ပွဲမရှိပါ။</p>';
@@ -6492,29 +6524,113 @@ function dailyAnalysis(date){
     <div class="analysis-scroll" tabindex="0" role="region" aria-label="ပွဲအလိုက် Analysis နှိုင်းယှဉ်ချက်">
       <table><thead><tr><th scope="col">ပွဲစဉ် / ရလဒ်</th>${totals}</tr></thead>
       <tbody>${cards}</tbody></table>
-    </div><div class="small muted">စုစုပေါင်းတွင် ပြန်တွက်ထားသောပွဲနှင့် နောက်ကျထည့်သော ခန့်မှန်းချက်များ ပါဝင်သည်။ ပွဲကြိုမှန်နှုန်းကို ပွဲမစမီ သိမ်းထားသည့် မှတ်တမ်းဖြင့်သာ တွက်သည်။ မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။</div>`;
+    </div><div class="small muted">${inclCalc?"App ပြန်တွက်ချက်မှု ပါဝင်သည်။":"သိမ်းထားသည့် ခန့်မှန်းချက်များသာ။"} ပွဲကြိုမှန်နှုန်းကို ပွဲမစမီ သိမ်းထားသည့် မှတ်တမ်းဖြင့်သာ တွက်သည်။ မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။</div>`;
+}
+const reviewLabels=["App · ဘော်ဒီ","App · ဂိုးပေါင်း","ChatGPT · ဘော်ဒီ","ChatGPT · ဂိုးပေါင်း"];
+function reviewCounts(){
+  return reviewLabels.map(()=>({all:[],pre:[],picked:0}));
+}
+function reviewNet(results){
+  if(!results.length)return "—";
+  const partial=$("#reviewPartial").checked;
+  const cents=results.reduce((n,r)=>n+Math.round((partial?r:Math.sign(r))*(r>0?9500:10000)),0);
+  const sign=cents>0?"+":cents<0?"−":"";
+  return '<b class="'+(cents>0?"pos":cents<0?"neg":"muted")+'">'+sign+(Math.abs(cents)/100).toLocaleString("en-US",{maximumFractionDigits:2})+'</b>';
+}
+function daySummary(games,inclCalc){
+  const counts=reviewCounts();
+  let picked=0;
+  for(const game of games){
+    const before=counts.reduce((sum,x)=>sum+x.picked,0);
+    reviewSelections(game,counts,inclCalc,true);
+    if(counts.reduce((sum,x)=>sum+x.picked,0)>before)picked++;
+  }
+  const amount=(n,total)=>'<b>'+n+'</b> <small>'+(total?pct(n/total,1):"—")+'</small>';
+  const rows=counts.map((c,i)=>{
+    const {w,l,p,n}=wpl(c.all),decided=w+l;
+    return '<div class="day-line"><strong>'+reviewLabels[i]+'</strong><span>'+amount(c.picked,games.length)+'</span><span class="pos">'+amount(w,decided)+'</span><span class="neg">'+amount(l,decided)+'</span><span>'+p+' / '+(c.picked-n)+'</span><span>'+reviewNet(c.all)+'</span></div>';
+  }).join("");
+  return '<div class="day-overall">ခန့်မှန်းပွဲ '+amount(picked,games.length)+' · FT '+games.filter(completedScore).length+'　 App '+reviewNet([...counts[0].all,...counts[1].all])+'　 ChatGPT '+reviewNet([...counts[2].all,...counts[3].all])+'</div>'+
+    '<div class="day-line day-head"><span>ခန့်မှန်းချက်</span><span>ခန့်မှန်း</span><span>နိုင်</span><span>ရှုံး</span><span>အမ်း / ကျန်</span><span>အမြတ် / အရှုံး</span></div>'+rows;
+}
+let reviewPage=0,reviewOpen="",reviewRender=0;
+const reviewCache=new WeakMap();
+function reviewComparison(m,lines){
+  const key=JSON.stringify([dataSig(),FLN,newsKey(m),lines]);
+  const old=reviewCache.get(m);
+  if(old?.key===key)return old.value;
+  const value=savedComparison(m,lines);
+  reviewCache.set(m,{key,value});
+  return value;
 }
 function paintMatchReview(){
+  const token=++reviewRender;
   if(!$("#matchReview").open||$("#v-stats").hidden)return;
-  const input=$("#matchReviewDate"),out=$("#matchReviewList");
-  if(!input.value)input.value=autoToday();
-  const html=dailyAnalysis(input.value);
-  if(out._markup===html)return;
-  const left=out.querySelector(".analysis-scroll")?.scrollLeft||0;
-  out.innerHTML=html;
-  out._markup=html;
-  const area=out.querySelector(".analysis-scroll");
-  if(area)area.scrollLeft=left;
+  const out=$("#matchReviewList"),groups=new Map(),inclCalc=$("#reviewCalc").checked;
+  for(const m of S.matches){
+    const date=mBiz(m);
+    if(!date)continue;
+    if(!groups.has(date))groups.set(date,[]);
+    groups.get(date).push(m);
+  }
+  const dates=[...groups.keys()].sort().reverse(),pageSize=10;
+  reviewPage=Math.max(0,Math.min(reviewPage,Math.ceil(dates.length/pageSize)-1));
+  const start=reviewPage*pageSize,days=dates.slice(start,start+pageSize);
+  $("#reviewPages").hidden=dates.length<=pageSize;
+  $("#reviewNewer").disabled=!start;
+  $("#reviewOlder").disabled=start+pageSize>=dates.length;
+  $("#reviewRange").textContent=(start+1)+"–"+(start+days.length)+" / "+dates.length+" ရက်";
+  if(!days.length){out.textContent="ပွဲစဉ် မရှိသေးပါ။";return}
+  const old=new Map(Array.from(out.children,el=>[el.dataset.day,el]));
+  for(const [date,el] of old)if(!days.includes(date))el.remove();
+  for(const [i,date] of days.entries()){
+    let day=old.get(date);
+    if(!day){
+      day=document.createElement("details");
+      day.className="review-day";day.dataset.day=date;
+      day.innerHTML='<summary><div class="day-title"></div><div class="day-stats">တွက်နေသည်…</div></summary><div class="day-games"></div>';
+      day.addEventListener("toggle",()=>{
+        if(!day.isConnected)return;
+        if(day.open){
+          reviewOpen=date;
+          for(const other of out.children)if(other!==day)other.open=false;
+          fillDay(day);
+        }else if(reviewOpen===date)reviewOpen="";
+      });
+    }
+    if(out.children[i]!==day)out.insertBefore(day,out.children[i]||null);
+    const title=day.querySelector(".day-title");
+    const text=date.split("-").reverse().join("/")+"　·　စုစုပေါင်း "+groups.get(date).length+" ပွဲ";
+    if(title.textContent!==text)title.textContent=text;
+    day.open=reviewOpen===date;
+  }
+  function fillDay(day){
+    const body=day.querySelector(".day-games");
+    const html=dailyAnalysis(day.dataset.day,$("#reviewCalc").checked);
+    if(body._markup===html)return;
+    const left=body.querySelector(".analysis-scroll")?.scrollLeft||0;
+    body.innerHTML=html;body._markup=html;
+    const area=body.querySelector(".analysis-scroll");
+    if(area)area.scrollLeft=left;
+  }
+  function draw(i){
+    if(token!==reviewRender||i>=days.length)return;
+    const day=out.children[i],stats=day.querySelector(".day-stats");
+    const html=daySummary(groups.get(days[i]),inclCalc);
+    if(stats._markup!==html){stats.innerHTML=html;stats._markup=html}
+    if(day.open)fillDay(day);
+    if(inclCalc)requestAnimationFrame(()=>draw(i+1));else draw(i+1);
+  }
+  draw(0);
 }
 $("#matchReview").addEventListener("toggle",paintMatchReview);
-$("#matchReviewDate").onchange=paintMatchReview;
-$("#matchReview").addEventListener("click",e=>{
-  const btn=e.target.closest("[data-day-step]");
-  if(!btn)return;
-  const input=$("#matchReviewDate"),step=+btn.dataset.dayStep;
-  input.value=step?bizShift(input.value||autoToday(),step):autoToday();
-  paintMatchReview();
-});
+$("#reviewPartial").onchange=$("#reviewCalc").onchange=paintMatchReview;
+function moveReviewPage(step){
+  reviewPage+=step;reviewOpen="";paintMatchReview();
+  $("#matchReview").scrollIntoView({block:"start"});
+}
+$("#reviewNewer").onclick=()=>moveReviewPage(-1);
+$("#reviewOlder").onclick=()=>moveReviewPage(1);
 $("#matchReviewList").addEventListener("click",e=>{
   const btn=e.target.closest("[data-review-match]");
   if(btn)openMatch(btn.dataset.reviewMatch);
