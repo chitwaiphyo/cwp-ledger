@@ -1648,7 +1648,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.2";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.3";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -3098,15 +3098,17 @@ function lineLog(m){
       ${btTimePanel(m)}
       <details data-fold="quote-history" ${FOLD["quote-history"]?"open":""}><summary>ကြေးပြောင်းလဲမှု မှတ်တမ်းအပြည့်အစုံ</summary>
         ${netTrail(m)}${lhHtml(m)}${history}</details>
-      ${m.hg==null?`<label>ကြေးရင်းမြစ်<select id="mdSource"><option value="">Internet · iBet 789</option>${options}</select></label>
+      ${m.hg==null?`<label>ကြေးရင်းမြစ်<select id="mdSource"><option value="">Internet Update · iBet 789</option>${options}</select></label>
+      <div class="small muted">App Analysis · ဘော်ဒီနှင့် ဂိုးပေါင်းကို တစ်မျိုးစီ YWS ဦးစားပေးပြီး မရှိမှ Internet Update သုံးသည်။ BTTS ကို Internet မှသာ ယူသည်။ ပြင်သိမ်းလျှင် မူလကြေးကို မှတ်တမ်းတွင် ဆက်ထားသည်။</div>
       ${lineClock("md")}
       <div class="lineup" style="max-width:none"><div id="mdQuoteBox" style="min-width:0;width:100%">${lineFieldsHtml("mdQuote",m)}</div>
-      <button type="button" class="primary" data-md="line">ကြေးအသစ် မှတ်မည်</button></div>`:""}
+      <button type="button" class="primary" data-md="line">ကြေးထည့် / ပြင်ပြီး သိမ်းမည်</button></div>`:""}
     </div></details>`;
 }
 $("#mdBody").addEventListener("change",e=>{
   if(e.target.id!=="mdSource")return;
   const m=S.matches.find(x=>x.id===viewMatch);
+  $("#mdBody").quoteBase=null;
   if(m)setLineFields("mdQuote",{...m,line:e.target.value?dLine(m,e.target.value):m.line});
 });
 async function saveMatchLine(m,p){
@@ -3115,10 +3117,18 @@ async function saveMatchLine(m,p){
   const r=readLineFields(p==="md"?"mdQuote":p,m.home,m.away);
   if(r.err||!r.line){toast(r.err||"ကြေး တစ်ခုခု ထည့်ပါ");return false}
   const did=p==="md"?$("#mdSource").value:"";
-  const updated=withObservation(m,did,r.line,stamp);
+  const base=p==="md"?$("#mdBody").quoteBase||m:m;
+  if(base.id!==m.id||newsKey(base)!==newsKey(m)||completedScore(m)||did&&!S.dealers.some(d=>d.id===did)){
+    toast("ပွဲ သို့မဟုတ် ဒိုင် ပြောင်းထားသည်။ ပြန်စစ်ပါ။");return false;
+  }
+  const updated=withObservation(base,did,r.line,stamp);
   if(!updated){toast("ဒီကြေးကို မှတ်ထားပြီးပါပြီ");return false}
-  if(!await put("matches",updated,m))return false;
-  if(p==="md")for(const input of $$("#mdBody .qs-log [data-edited]"))delete input.dataset.edited;
+  if(!await put("matches",updated,base))return false;
+  if(p==="md"&&viewMatch===m.id){
+    $("#mdBody").quoteBase=null;
+    for(const input of $$("#mdBody .qs-log [data-edited]"))delete input.dataset.edited;
+    renderMatchDetail();
+  }
   toast("ကြေးမှတ်တမ်း သိမ်းပြီးပါပြီ");
   return true;
 }
@@ -3754,7 +3764,7 @@ function myanmarPrice(mass,offset){
     below+=tie;
   }
 }
-function btSources(m){
+function btSources(m,netOnly=false){
  const end=m.time?Date.parse(m.date+"T"+m.time+"+06:30"):Infinity;
  const sources=[];
  function add(label,lines){
@@ -3765,7 +3775,7 @@ function btSources(m){
    if(observations.length)sources.push({label,observations});
  }
  add("Internet",lineHistory(m,""));
- for(const dealer of S.dealers)add(dealer.name,lineHistory(m,dealer.id));
+ if(!netOnly)for(const dealer of S.dealers)add(dealer.name,lineHistory(m,dealer.id));
  const implied=(m.espnPrices||[]).filter(x=>x.body&&x.goal).map(h=>({at:h.at,h}));
  if(implied.length)sources.push({label:"≈ ESPN · Fair",observations:implied});
  return sources.map(({label,observations})=>({label,observations:observations.filter(o=>o.at<end).sort((x,y)=>x.at-y.at)}));
@@ -3789,13 +3799,22 @@ function btObservationPrice(o){
    }
    return q;
 }
+function internetBT(m,html=false){
+ const latest=btSources(m,true).flatMap(s=>s.observations).sort((a,b)=>b.at-a.at);
+ for(const o of latest){
+   const q=btObservationPrice(o);
+   if(html&&q)return btQuoteHtml(o.h?"≈ ESPN · Fair":"Internet Update",o,q);
+   if(q)return o.h?{src:"≈ ESPN · Fair",kind:"fair",...q}:{src:"Internet Update",...q};
+ }
+ return null;
+}
 function btLatestHtml(m){
- return btSources(m).map(({label,observations})=>{
-   const o=observations.at(-1),q=btObservationPrice(o);
+ return btSources(m).map(({label,observations})=>btQuoteHtml(label,observations.at(-1))).join("");
+}
+function btQuoteHtml(label,o,q=btObservationPrice(o)){
    if(!q)return "";
    const time=o.at?feedTime(o.at).slice(11,16)+" MMT":"";
    return `<div class="bt-latest"><small>${esc(label)}${o.h?" · ခန့်မှန်း":""}</small> ${btPrice(q)} <small class="muted">${time}</small></div>`;
- }).join("");
 }
 function btTimePanel(m){
  const start=Date.parse(mBiz(m)+"T12:00:00+06:30");
@@ -4009,7 +4028,7 @@ function allRecs0(includeDuplicates=false){
   const add=r=>{if(!known(r))return true;const k=key(r);if(seen.has(k))return includeDuplicates;seen.add(k);return true};
   for(const r of H())if(completedScore(r)&&add(r))out.push(r);
   S.matches.forEach(m=>{if(m.noRes||!completedScore(m)||!add(m))return;
-    const pl=pdLines(m);const first=parseLine((mLines(m)[0]||{}).text,m.home,m.away);
+    const pl=pdLines(m,true);const first=parseLine((mLines(m)[0]||{}).text,m.home,m.away);
     out.push({date:m.date,time:m.time||"",league:m.league,home:m.home,away:m.away,hg:+m.hg,ag:+m.ag,giver:pl.body?pl.body.giver:"",
       body:pl.body?fmtML(pl.body.ball,pl.body.price):"",goal:pl.goal?fmtML(pl.goal.ball,pl.goal.price):"",
       bE:first.body?fmtML(first.body.ball,first.body.price):"",gE:first.goal?fmtML(first.goal.ball,first.goal.price):"",src:"m",id:m.id})});
@@ -4373,7 +4392,7 @@ $("#hNew").onclick=()=>recordEditor({fresh:true,id:"manual_"+crypto.randomUUID()
 function btRecord(r){
  if(r.storedBT)return r.storedBT;
  if(r.src==="m"){
-   const m=S.matches.find(x=>x.id===r.id),q=m&&pdLines(m).btts;
+   const m=S.matches.find(x=>x.id===r.id),q=m&&pdLines(m,true).btts;
    if(q)return q;
  }
  const archived=marketDB?.archivedQuote?.(r);
@@ -4437,7 +4456,7 @@ function btView(m,index,short=false){
  const o=btModel(m,index),q=pdLines(m).btts;
  const heading=o?'<b style="color:var(--body-ink)">'+o.pick+'</b> · '+o.yes+'% / '+o.no+'%':'မှတ်တမ်း မလုံလောက်';
  const fair=o?'<div>History Model · Fair · '+btPrice(o.fair)+'</div>':'';
- const offer=btLatestHtml(m)||'<div class="muted">ပွဲကြို BTTS ကြေး မရသေး</div>';
+ const offer=internetBT(m,true)||'<div class="muted">ပွဲကြို BTTS ကြေး မရသေး</div>';
  const market=q?.yes>1&&q?.no>1?Math.round(1000*q.no/(q.no+q.yes))/10:null;
  const implied=short||market==null?"":'<small>ကြေးအရ · Yes '+market+'% / No '+(100-market).toFixed(1)+'%</small>';
  const detail=short?'':'<small>Yes — နှစ်သင်းလုံး ဂိုးသွင်းမည်။ No — အနည်းဆုံး တစ်သင်း ဂိုးမသွင်းပါ။<br>Poisson · ပွဲရက်မတိုင်မီ တစ်သင်းလျှင် ၃–၁၀ ပွဲ'+(o?' ('+o.sample+')':'')+' · Fair သည် App ခန့်မှန်းကြေးဖြစ်သည်။</small>';
@@ -4643,7 +4662,7 @@ function matchSummary(m,c){
       <article class="db-selection"><b>App Statistical Estimate · ခန့်မှန်းတန်ဖိုး</b>
         <table class="pick-table"><thead><tr><th>Market</th><th>Selection</th></tr></thead>
         <tbody>${row(true)}${row(false)}<tr><th>BTTS<br>Yes / No</th><td>${btView(m,btIndex(allRecs()))}</td></tr></tbody></table>
-        <div class="small muted">Yar Win Soe → အခြားအပေါ်ဒိုင် → နောက်ဆုံး Internet ကြေး<br>ပြိုင်ဘက်တူ ${c?.rows?.length||0} သင်း · ၂၀ ပြားအောက် ကွာလျှင် ဘက်မရွေးပါ။</div>
+        <div class="small muted">ဘော်ဒီ / ဂိုးပေါင်း တစ်မျိုးစီ · Yar Win Soe → Internet Update<br>BTTS · Internet Update သာ<br>ပြိုင်ဘက်တူ ${c?.rows?.length||0} သင်း · ၂၀ ပြားအောက် ကွာလျှင် ဘက်မရွေးပါ။</div>
       </article>
       ${agreements.length?`<div class="pick-agreement small" style="grid-column:1/-1">နှိုင်းယှဉ်ချက် ${agreements.join("")}</div>`:""}
     </div>
@@ -4664,7 +4683,9 @@ $("#detailNav").onclick=e=>{const key=e.target.closest("[data-page]")?.dataset.p
 $("#mdBody").addEventListener("input",e=>{if(e.target.matches("input,textarea,select"))e.target.dataset.edited="1"});
 function renderMatchDetail(){
   const el=$("#mdBody");const m=S.matches.find(x=>x.id===viewMatch);
-  const detailDraft=el.matchBase?.id===viewMatch?[...el.querySelectorAll(".qs-log input[id],.qs-log select[id]")].filter(x=>x.dataset.edited==="1").map(x=>({id:x.id,value:x.value,checked:x.checked})):[];
+  const editingQuote=el.matchBase?.id===viewMatch&&el.querySelector('#mdQuoteBox [data-edited="1"]');
+  el.quoteBase=editingQuote?(el.quoteBase||el.matchBase):null;
+  const detailDraft=el.matchBase?.id===viewMatch?[...el.querySelectorAll(".qs-log input[id],.qs-log select[id]")].filter(x=>x.dataset.edited==="1"||editingQuote&&(x.id==="mdSource"||x.closest("#mdQuoteBox"))).map(x=>({id:x.id,value:x.value,checked:x.checked})):[];
   const note=el.querySelector("#mdNote");
   const draft=el.matchBase?.id===viewMatch&&note&&note.value!==note.defaultValue
     ?{text:note.value,base:note.matchBase||el.matchBase}:null;
@@ -4708,6 +4729,10 @@ function renderMatchDetail(){
   if(draft){
     const input=el.querySelector("#mdNote");
     input.value=draft.text;input.matchBase=draft.base;
+  }
+  const sourceDraft=detailDraft.find(d=>d.id==="mdSource");
+  if(sourceDraft&&$("#mdSource")&&!editingQuote){
+    setLineFields("mdQuote",{...m,line:sourceDraft.value?dLine(m,sourceDraft.value):m.line});
   }
   for(const draft of detailDraft){
     const x=document.getElementById(draft.id);if(x&&el.contains(x)&&x.type!=="file"){
@@ -7108,7 +7133,7 @@ function analysisCard(m){
   }).join("");
   const unreliable=!p&&(m.autoDB?.xiKey&&m.autoDB.xiKey!==squadStamp(m)||newsBlocked(m));
   const quote=[s.body&&`${s.body.src} ${autoName(m,s.body.giver)} ${fmtML(s.body.ball,s.body.price)}`,s.goal&&`${s.goal.src} ဂိုး ${fmtML(s.goal.ball,s.goal.price)}`].filter(Boolean).join(" · ");
-  const stale=p&&beforeKickoff(m)&&(newsBlocked(m)||newsChanged(p.teamNews,m.lu)||JSON.stringify(pdLines(m))!==JSON.stringify({body:s.body,goal:s.goal}));
+  const stale=p&&beforeKickoff(m)&&(newsBlocked(m)||newsChanged(p.teamNews,m.lu)||["body","goal"].some(k=>JSON.stringify(pdLines(m)[k])!==JSON.stringify(s[k])));
   return `<div class="panel" style="margin:8px 0;min-width:0"><strong>${esc(m.home)} vs ${esc(m.away)}</strong> · ${esc(ddmm(m.date))} ${esc(m.time)} ${completedScore(m)?` · ${+m.hg}–${+m.ag}`:""}
     <div class="small muted">${newsTime(t)} · ${esc(quote)}</div>
     ${stale||unreliable?'<div class="neg small">XI သို့မဟုတ် ကြေး ပြောင်းထားသည်။ မူလပွဲကြိုမှတ်တမ်းကို ပြထားသည်။</div>':""}
@@ -7142,7 +7167,7 @@ function reviewSelections(m,counts,inclCalc=true,summaryOnly=false){
     const body=market==="body",key=body?"bs":"gs";
     const tally=counts[(ai?2:0)+(body?0:1)];
     const saved=snapshot?.[market]&&(body?snapshot.db:snapshot.fairG!=null&&"goalPick" in snapshot);
-    const recalc=!ai&&(!saved||(upcoming&&lines[market]&&JSON.stringify(lines[market])!==JSON.stringify(snapshot[market])));
+    const recalc=!ai&&(!saved||(upcoming&&JSON.stringify(lines[market])!==JSON.stringify(snapshot[market])));
     if(recalc&&!inclCalc)return '<td class="small muted">မသိမ်းထားပါ</td>';
     if(recalc&&!lines[market])return '<td class="small muted">ကြေး မရှိ</td>';
     const s=recalc?calculate():snapshot;
@@ -7475,13 +7500,13 @@ async function saveForecast(m,pred){
 }
 
 // Resolve each market independently. Keep manually entered prices intact.
-function pdLines(m){
+function pdLines(m,archive=false){
   const result={body:null,goal:null};
   const offer=(text,src)=>{
     if(!text)return;
     const parsed=parseLine(text,m.home,m.away);
+    if(archive&&!result.btts&&(parsed.btts?.yes>1||parsed.btts?.no>1))result.btts={src,...parsed.btts};
     if(parsed.warning&&(!result.body||!result.goal))result.warning=true;
-    if(!result.btts&&(parsed.btts?.yes>1||parsed.btts?.no>1))result.btts={src,...parsed.btts};
     for(const market of ["body","goal"]){
       const line=parsed[market];
       if(!result[market]&&!result[market+"Blocked"]&&parsed.warning&&!line)result[market+"Blocked"]=true;
@@ -7489,22 +7514,23 @@ function pdLines(m){
         result[market]={src,...line};
     }
   };
+  // Retain the historical source order for archived match statistics only.
   const dealers=[];
   for(const d of S.dealers){
     const q=m.dl?.[d.id];
     if(!q?.line)continue;
-    const yws=/yar[\s._-]*win|^\s*yws\b/i.test(d.name);
-    dealers.push({yws,src:yws?"YWS":d.name,text:q.line,at:+q.lines?.at(-1)?.at||0});
+    const yws=archive?/yar[\s._-]*win|^\s*yws\b/i.test(d.name):
+      /^(?:yar[\s._-]*win(?:[\s._-]*soe)?|yws)(?:$|[\s._()/-]|\d)/i.test(String(d.name||"").trim());
+    if(archive||yws)dealers.push({yws,src:yws?"YWS":d.name,text:q.line,at:+q.lines?.at(-1)?.at||0});
   }
   dealers.sort((a,b)=>b.yws-a.yws||b.at-a.at);
-  for(const q of dealers){
-    offer(q.text,q.src);
-    if(result.body&&result.goal&&result.btts)return result;
-  }
+  for(const q of dealers)offer(q.text,q.src);
   for(const q of internetQuotes(m)){
+    if(result.body&&result.goal&&(!archive||result.btts))break;
     offer(q.text,q.src);
-    if(result.body&&result.goal&&result.btts)break;
   }
+  const bt=!archive&&internetBT(m);
+  if(bt)result.btts=bt;
   return result;
 }
 const pdAmt=l=>200*(+l.ball)-(+l.price);
