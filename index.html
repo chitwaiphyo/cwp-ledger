@@ -426,7 +426,18 @@ table.mini.hedge td{white-space:normal}
   #hedgeSeg{display:flex;flex-wrap:wrap}
   nav.tabs{flex-wrap:wrap;overflow-x:visible}
   nav.tabs a{padding:6px 9px 7px}
-  .htable th:nth-child(9),.htable td:nth-child(9){display:none}
+  #hList .htable,#hList tbody{display:block;width:100%}
+  #hList thead{display:none}
+  #hList .htable tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;padding:6px;border-bottom:1px solid var(--line)}
+  #hList .htable td{min-width:0;overflow-wrap:anywhere;text-align:center}
+  #hList .htable td:first-child{grid-column:1/4;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+  #hList .htable td:last-child{grid-column:4;grid-row:1}
+  #hList .htable td:nth-child(3){grid-column:span 2}
+  #hList .htable td:nth-child(9){grid-column:1/-1}
+  #hList .htable td:nth-child(9) br{display:none}
+  #hList .htable td:nth-child(9)>*{margin-inline:4px}
+  #hList .htable td:nth-child(5)::before{content:"ဘော်ဒီ ";display:block}
+  #hList .htable td:nth-child(7)::before{content:"ဂိုးပေါင်း ";display:block}
   .htable .score{font-size:14px!important}
   .htable .chip,.htable .line-tag{font-size:11px;padding:1px 4px;white-space:nowrap}
   .htable td.team{min-width:0!important}
@@ -783,6 +794,41 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
 
 #hPending:not(:empty){border-left:3px solid var(--body-ink);padding:10px;background:var(--surface-2);max-height:280px;overflow:auto}
 #recordDialog{max-height:88dvh;overflow:auto}
+[data-bt-ft="yes"]{--ft-ink:var(--win);--ft-bg:var(--win-soft)}
+[data-bt-ft="no"]{--ft-ink:var(--loss);--ft-bg:var(--loss-soft)}
+[data-bt-ft]:is([data-bt-ft="yes"],[data-bt-ft="no"]) :is(td,span,b,a,div,small):not(.recActions *){color:var(--ft-ink)!important}
+[data-bt-ft] :is(.chip,.fbox,.line-tag,.lg-tag){background:var(--ft-bg)}
+.bt-ft{display:inline-block;border-radius:5px;white-space:nowrap;font-size:12px;padding:2px 6px}
+.bt-ft.bt-yes{background:var(--win-soft)}
+.bt-ft.bt-no{background:var(--loss-soft)}
+/* Flexible working area and daily ledger */
+#ledgerList,#ledgerList .ledger,#ledgerList .lsec{grid-template-columns:minmax(0,1fr)}
+#ledgerList .lrow>span{min-width:0;overflow-wrap:anywhere}
+#ledgerList .c-res .score-in{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+#ledgerList .c-res input{width:38px}
+#ledgerList .lsec-h,.ledger-day summary{padding:9px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--line)}
+#ledgerList .current-day .lsec-h,#foldSettled[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.ledger-day summary{cursor:pointer;display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.ledger-day summary::before{content:"▸";color:var(--accent)}
+.ledger-day[open] summary::before{content:"▾"}
+.ledger-day summary .small{margin-left:auto}
+.ledger-day[open] .ledger{margin-top:6px}
+@media(max-width:820px){
+ #ledgerList .lrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"m m" "b s" "d n";padding:10px;gap:6px}
+ #ledgerList .c-res{max-width:100%}
+ #ledgerList .c-net .acts{flex-wrap:wrap}
+ #v-ledger .seg{max-width:100%;flex-wrap:wrap}
+}
+#matchList table.mtable.rzd{table-layout:auto}
+#matchList .mtable.rzd tr.mrow>td{overflow:visible}
+@media(min-width:1200px) and (max-width:1600px){
+ #matchList table.mtable tr.mrow .k-act{min-width:104px}
+ #matchList .mtable .k-act .acts{display:flex!important;flex-flow:row wrap;max-width:112px;margin:auto}
+ #matchList .mtable .k-bets{min-width:75px;overflow-wrap:anywhere}
+ #matchList .mtable :is(.k-net,.k-yws,.qt-pair,.k-btts){white-space:normal!important;overflow-wrap:anywhere}
+ #matchList .mtable .ahaIn{flex-wrap:wrap}
+ #matchList .mtable :is(td,th){padding-inline:3px}
+}
 </style>
 
 <style>
@@ -917,6 +963,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
     <div class="row between">
       <h2>ထိုးထားသော ပွဲ မှတ်တမ်း</h2>
       <div class="row">
+        <button id="foldSettled" type="button" aria-controls="ledgerList" aria-pressed="false">ပြီးသားဖျောက်</button>
         <button id="exportCsv" hidden>CSV ထုတ်မည်</button>
       </div>
     </div>
@@ -1648,7 +1695,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.3";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.4";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2554,9 +2601,22 @@ function renderHedge(){
    ${gs.length?`<table class="mini hedge" style="width:100%"><thead><tr><th>အချိန်</th><th>ပွဲ</th><th>${tzoId()?"Yar / Thin Zar Oo":"Yar Win Soe"}</th><th>iBet (ဆန့်ကျင်ဘက်)</th><th>ညှိ</th></tr></thead><tbody>${rows}</tbody></table>`:`<p class="muted small" style="margin:4px 0">${HEDGE_ALL?"မရှင်းရသေး ထိုးစာရင်း မရှိပါ။":"မပြီးသေးတဲ့ ပွဲမှာ ထိုးထားတာ မရှိသေးပါ — Yar/iBet ထိုးပြီးတာနဲ့ ဒီမှာ ညှိပြပါမယ်။"}</p>`}
    <p class="small muted" style="margin:6px 0 0">ကျပ်ငွေ (MMK) နဲ့ ယှဉ်ပါတယ် — Yar u × 100၊ iBet u × account တန်ဖိုး။ ဘော်ဒီ/ဂိုးပေါင်း ပဲ စစ်ပါတယ်။</p></div></details>`;
 }
+const hideKey="cwp-ledger-hide-settled";
+let hideSettled=false;
+try{hideSettled=localStorage.getItem(hideKey)==="1"}catch{}
+$("#foldSettled").onclick=()=>{
+  hideSettled=!hideSettled;
+  try{localStorage.setItem(hideKey,hideSettled?"1":"0")}catch{}
+  renderLedger();
+};
 function renderLedger(){
   renderHedge();
   const st=getStatus(),dl=$("#fDealer").value,q=$("#fSearch").value.trim().toLowerCase();
+  const fold=$("#foldSettled");
+  fold.hidden=st!=="all";
+  fold.setAttribute("aria-pressed",String(hideSettled));
+  fold.textContent=hideSettled?"ပြီးသား ပြန်ပြ":"ပြီးသားဖျောက်";
+  $("#ledgerSum").replaceChildren();
   let rows=S.bets.slice();
   if(dl)rows=rows.filter(b=>b.dealerId===dl);
   {const sel=$("#fDay"),cur=sel.value,tdy=betDay(Date.now());const days=[...new Set(S.bets.map(b=>b.date).filter(Boolean))].sort().reverse();
@@ -2611,19 +2671,22 @@ function renderLedger(){
      <div><span>ရှုံး (${nl} ပွဲ)</span><b class="neg">−${fmt(Math.abs(loss))}</b></div>
      <div><span>အသားတင် နိုင်/ရှုံး</span><b class="${cls(win+loss)}">${fmtS(win+loss)}</b></div>
      ${np?`<div><span>ရလဒ်မသိသေး (${np} ပွဲ)</span><b>${fmt(pst)}</b></div>`:""}</div>${dd.size?`<div class="small muted" style="margin:-6px 0 10px">iBet နေ့စဉ် +/- ${dd.size} ခု ပါဝင် (${fmtS(adj)})</div>`:""}`:"";}
-  const byDay=new Map();rows.forEach(r=>{const d=r.b.date||"";if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(r)});
-  L.innerHTML=[...byDay.keys()].sort().reverse().map(d=>{const list=byDay.get(d);const pe=list.filter(r=>!r.s),dn=list.filter(r=>r.s);
+  // Keep the original financial summary independent of the display preference.
+  const visible=hideSettled&&st==="all"?rows.filter(r=>!r.s):rows;
+  const expanded=new Set([...L.querySelectorAll(".ledger-day[open]")].map(el=>el.dataset.day));
+  const byDay=new Map();visible.forEach(r=>{const d=r.b.date||"";if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(r)});
+  const days=[...byDay.keys()].sort().reverse();
+  if(byDay.has(tdy))days.unshift(...days.splice(days.indexOf(tdy),1));
+  L.innerHTML=days.map(d=>{const list=byDay.get(d);const pe=list.filter(r=>!r.s),dn=list.filter(r=>r.s);
     const stk=list.reduce((a,r)=>a+(+r.b.stake||0),0),net=dn.reduce((a,r)=>a+(r.s.byDay?0:r.s.net),0);
-    const t=`📅 ${ddmm(d)}${d===tdy?' <span class="chip pending">ဒီနေ့</span>':d===bizShift(tdy,-1)?' <span class="chip ex">မနေ့</span>':""}`;
+    const t=`${d?esc(ddmm(d)+"/"+d.slice(0,4)):"ရက်မသတ်မှတ်"}${d===tdy?' <span class="chip pending">ဒီနေ့</span>':d===bizShift(tdy,-1)?' <span class="chip ex">မနေ့</span>':""}`;
     const sum=`${list.length} ပွဲ · ထိုးကြေး <b class="num">${fmt(stk)}</b>${pe.length?` · <span class="chip pending">မသိသေး ${pe.length}</span>`:""}${dn.length?` · အသားတင် <b class="num ${cls(net)}">${fmtS(net)}</b>`:""}`;
-    return `<section class="lsec"><div class="row between lsec-h"><h3 style="margin:0">${t}</h3><span class="small">${sum}</span></div><div class="ledger">${HEAD}${pe.concat(dn).map(rowHtml).join("")}</div></section>`}).join("");
-  lastFlash=null;return;
-  const pend=rows.filter(r=>!r.s),done=rows.filter(r=>r.s);
-  const pst=pend.reduce((a,r)=>a+r.b.stake,0),dnet=done.reduce((a,r)=>a+r.s.net,0);
-  const sec=(title,sum,list,empty)=>`<section class="lsec"><div class="row between lsec-h"><h3 style="margin:0">${title}</h3><span class="small">${sum}</span></div>
-    ${list.length?`<div class="ledger">${HEAD}${list.map(rowHtml).join("")}</div>`:`<div class="ledger"><div class="empty" style="padding:18px"><span class="muted small">${empty}</span></div></div>`}</section>`;
-  L.innerHTML=(st!=="settled"?sec(`<span class="chip pending">စောင့်ဆဲ</span> ရလဒ်မသိသေး · နိုင်/ရှုံး မသိသေး`,pend.length?`${pend.length} ပွဲ · ထိုးကြေး <b class="num">${fmt(pst)}</b>`:"",pend,"ရလဒ်စောင့်နေတဲ့ ပွဲ မရှိပါ။"):"")+
-    (st!=="pending"?sec(`<span class="chip win">ပြီး</span> ရလဒ်သိပြီး`,done.length?`${done.length} ပွဲ · အသားတင် <b class="num ${cls(dnet)}">${fmtS(dnet)}</b>`:"",done,"ရလဒ်ထွက်ပြီးပွဲ မရှိသေးပါ။"):"");
+    const content=`<div class="ledger">${HEAD}${pe.concat(dn).map(rowHtml).join("")}</div>`;
+    const label=`<strong>${t}</strong><span class="small">${sum}</span>`;
+    if(d===tdy)return `<section class="lsec current-day"><div class="row between lsec-h">${label}</div>${content}</section>`;
+    const opened=expanded.has(d)||$("#fDay").value===d||list.some(r=>r.b.id===lastFlash);
+    return `<details class="ledger-day" data-day="${esc(d)}" ${opened?"open":""}><summary>${label}</summary>${content}</details>`;
+  }).join("")||'<div class="empty">ပြီးသားများ ဖျောက်ထားသည်။ စောင့်ဆဲပွဲ မရှိပါ။</div>';
   lastFlash=null;
 }
 $("#ledgerList").addEventListener("click",async e=>{
@@ -4065,7 +4128,7 @@ function referenceHistory(team){
   const games=referenceGames.filter(r=>teamKey(r[2])===k||teamKey(r[3])===k);
   if(!games.length)return "";
   return '<div class="panel"><b>'+esc(team)+' · ရည်ညွှန်းမှတ်တမ်း</b><div class="small muted">Database ထဲ မသိမ်းပါ။ တွက်ချက်မှုတွင် မပါပါ။</div>'+
-    games.slice(0,5).map(([date,time,h,a,hg,ag,lg,id])=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+esc(date+(time?" "+time+" MMT":""))+' · '+esc(h)+' <b>'+hg+' – '+ag+'</b> '+esc(a)+'<br><small>'+esc(lg)+' · '+(id.startsWith("SW-")?"Soccerway #"+esc(id.slice(3)):id==="RSSSF"?"RSSSF":id==="INT"?"International results · martj42":id==="FD"?"Football-Data.co.uk · မူရင်းရက်":"ESPN #"+esc(id))+'</small></div>').join("")+'</div>';
+    games.slice(0,5).map(([date,time,h,a,hg,ag,lg,id])=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+esc(date+(time?" "+time+" MMT":""))+' · '+btBadge({hg,ag})+' '+esc(h)+' <b>'+hg+' – '+ag+'</b> '+esc(a)+'<br><small>'+esc(lg)+' · '+(id.startsWith("SW-")?"Soccerway #"+esc(id.slice(3)):id==="RSSSF"?"RSSSF":id==="INT"?"International results · martj42":id==="FD"?"Football-Data.co.uk · မူရင်းရက်":"ESPN #"+esc(id))+'</small></div>').join("")+'</div>';
 }
 function teamPanel(team,recs,key,curLeague){
   const t=teamAnalysis(team,recs);const st=tpState(key);
@@ -4099,7 +4162,7 @@ function teamPanel(team,recs,key,curLeague){
    </div>
    <div class="tbl-wrap"><table class="mini tp-table"><thead><tr>${th("date","ရက်")}${th("opp","ပွဲ / ရလဒ်","l")}${th("body","ဘော်ဒီ<br>ဂိုး")}</tr></thead><tbody>${sorted.map(r=>{const h=t.side(r)==="home";const a=h?r.hg:r.ag,b=h?r.ag:r.hg;const cc=a>b?"W":a<b?"L":"D";
      const bChg=r.bE&&r.bE!==r.body,gChg=r.gE&&r.gE!==r.goal;const gv=r.giver==="home"?r.home:r.giver==="away"?r.away:"";
-     return `<tr><td class="num">${esc(ddmm(r.date))}<br><span class="small muted">${esc((r.date||"").slice(2,4))}</span>${recordActions(r)}</td>
+     return `<tr data-bt-ft="${btFT(r)}"><td class="num">${esc(ddmm(r.date))}<br><span class="small muted">${esc((r.date||"").slice(2,4))}</span>${btBadge(r)}${recordActions(r)}</td>
      <td class="l tp-m">${lgBadge(r.league)} <span class="${r.giver==="home"?"giver":""}${h?" me":""}">${esc(r.home)}</span> <span class="fbox f${cc} nowrap">${r.hg}–${r.ag}</span> <span class="${r.giver==="away"?"giver":""}${!h?" me":""}">${esc(r.away)}</span></td>
      <td class="tp-l"><div>${r.body?`<span class="line-tag" title="${esc(gv)} ပေး${bChg?" · အဖွင့် "+esc(r.bE):""}">${esc(r.body)}</span>`:'<span class="muted small">—</span>'}</div>
        <div>${r.goal?`<span class="line-tag goal" title="${gChg?"အဖွင့် "+esc(r.gE):""}">${esc(r.goal)}</span>`:'<span class="muted small">—</span>'}</div></td></tr>`}).join("")}</tbody></table></div>
@@ -4138,7 +4201,7 @@ function hcSum(k,recs,n){const L=recs.filter(r=>teamKey(r.home)===k||teamKey(r.a
     if(r.goal){const p=pml(r.goal);if(p){const fc=factorOf({market:"goal",pick:"over",ball:p.ball,price:p.price},r.hg+r.ag,0);on++;if(fc>0)ov+=fc>=1?1:.5;else if(fc===0)ov+=.5}}});
   return {L,n:L.length,w,d,l,gf,ga,bw,bn,ov,on}}
 function hcRows(L,k){return L.map(r=>{const h=teamKey(r.home)===k;const f=h?r.hg:r.ag,a=h?r.ag:r.hg;const res=f>a?'<b class="pos">W</b>':f<a?'<b class="neg">L</b>':'<b>D</b>';
-  const gv=r.giver?(r.giver==="home"?r.home:r.away):"";return `<tr><td class="nowrap small">${esc(ddmm(r.date))}${recordActions(r)}</td><td>${res}</td><td class="small">${h?"vs":"@"} ${tN(h?r.away:r.home,r.giver===(h?"away":"home"))} <span class="muted">${h?"(အိမ်)":"(အဝေး)"}</span></td><td class="num nowrap">${f}-${a}</td><td class="small nowrap">${r.body?`<span class="giver">${esc(gv)}</span> ${esc(r.body)}`:"—"}</td><td class="small nowrap">${r.goal?"G "+esc(r.goal):"—"}</td></tr>`}).join("")}
+  const gv=r.giver?(r.giver==="home"?r.home:r.away):"";return `<tr data-bt-ft="${btFT(r)}"><td class="nowrap small">${esc(ddmm(r.date))}${btBadge(r)}${recordActions(r)}</td><td>${res}</td><td class="small">${h?"vs":"@"} ${tN(h?r.away:r.home,r.giver===(h?"away":"home"))} <span class="muted">${h?"(အိမ်)":"(အဝေး)"}</span></td><td class="num nowrap">${f}-${a}</td><td class="small nowrap">${r.body?`<span class="giver">${esc(gv)}</span> ${esc(r.body)}`:"—"}</td><td class="small nowrap">${r.goal?"G "+esc(r.goal):"—"}</td></tr>`}).join("")}
 function hcRender(){const hq=$("#hcH").value.trim(),aq=$("#hcA").value.trim();const out=$("#hcOut");if(!hq||!aq){out.innerHTML='<p class="small muted">အိမ်ကွင်း နဲ့ အဝေးကွင်း အသင်း ရိုက်ပြီး <b>ယှဉ်ကြည့်မည်</b> နှိပ်ပါ။</p>';return}
   const recs=allRecs();const T=hcTeams();const A=teamKey(hq),B=teamKey(aq);const na=T.cnt.get(A)||0,nb=T.cnt.get(B)||0;
   if(!na||!nb){out.innerHTML=`<p class="small neg">History မတွေ့ပါ — ${!na?esc(hq):""}${!na&&!nb?" · ":""}${!nb?esc(aq):""}။ စာရင်းထဲက နာမည်ကို ရွေးပါ။</p>`;return}
@@ -4152,7 +4215,7 @@ function hcRender(){const hq=$("#hcH").value.trim(),aq=$("#hcA").value.trim();co
   const h2h=recs.filter(r=>{const h=teamKey(r.home),a=teamKey(r.away);return (h===A&&a===B)||(h===B&&a===A)}).slice(0,8);
   out.innerHTML=`<div class="small muted">ပြိုင်ပွဲ: <b>${esc(lg||"—")}</b> (အိမ်ကွင်း အားသာချက် ${hadv(lg)} ပြား) · ${esc(ddmm(today))} မှာ ကန်မယ်ဆိုရင်</div>
     <div id="hcFair">${fairPanel(m,recs)}</div>
-    <div class="panel" style="min-width:0"><h3 style="margin:0 0 6px">🔁 နှစ်သင်း တွေ့ခဲ့တာ (${h2h.length})</h3>${h2h.length?`<div class="tbl-wrap"><table class="mini"><tbody>${h2h.map(r=>{const gv=r.giver?(r.giver==="home"?r.home:r.away):"";return `<tr><td class="small nowrap">${esc(ddmm(r.date))} ${esc(String(r.date).slice(0,4))}${recordActions(r)}</td><td class="small hc-lg">${esc(r.league)}</td><td>${tN(r.home,r.giver==="home")} <b class="num">${r.hg}-${r.ag}</b> ${tN(r.away,r.giver==="away")}</td><td class="small nowrap">${r.body?`<span class="giver">${esc(gv)}</span> ${esc(r.body)}`:"—"}</td><td class="small nowrap">${r.goal?"G "+esc(r.goal):"—"}</td></tr>`}).join("")}</tbody></table></div>`:'<span class="small muted">မတွေ့ခဲ့ဖူးပါ</span>'}</div>
+    <div class="panel" style="min-width:0"><h3 style="margin:0 0 6px">🔁 နှစ်သင်း တွေ့ခဲ့တာ (${h2h.length})</h3>${h2h.length?`<div class="tbl-wrap"><table class="mini"><tbody>${h2h.map(r=>{const gv=r.giver?(r.giver==="home"?r.home:r.away):"";return `<tr data-bt-ft="${btFT(r)}"><td class="small nowrap">${esc(ddmm(r.date))} ${esc(String(r.date).slice(0,4))}${btBadge(r)}${recordActions(r)}</td><td class="small hc-lg">${esc(r.league)}</td><td>${tN(r.home,r.giver==="home")} <b class="num">${r.hg}-${r.ag}</b> ${tN(r.away,r.giver==="away")}</td><td class="small nowrap">${r.body?`<span class="giver">${esc(gv)}</span> ${esc(r.body)}`:"—"}</td><td class="small nowrap">${r.goal?"G "+esc(r.goal):"—"}</td></tr>`}).join("")}</tbody></table></div>`:'<span class="small muted">မတွေ့ခဲ့ဖူးပါ</span>'}</div>
     <div class="hc-two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">${card(m.home+" 🏠",sa,A)}${card(m.away+" ✈️",sb,B)}</div>`}
 $("#hcGo").addEventListener("click",()=>{try{localStorage.setItem("kyay-hc",JSON.stringify([$("#hcH").value,$("#hcA").value]))}catch(e){}hcRender()});
 $("#hcSwap").addEventListener("click",()=>{const a=$("#hcH").value;$("#hcH").value=$("#hcA").value;$("#hcA").value=a;if($("#hcOut").innerHTML)hcRender()});
@@ -4411,10 +4474,17 @@ const btNumber=x=>x>1&&Number.isFinite(x)?x.toFixed(2):"—";
 function btPrice(q){
  return `<span class="bt-pair"><span class="bt-yes">Yes ${btNumber(q?.yes)}</span><span class="bt-no">No ${btNumber(q?.no)}</span></span>`;
 }
+function btFT(r){
+ return !completedScore(r)||r.noRes?"":r.hg>0&&r.ag>0?"yes":"no";
+}
+function btBadge(r){
+ const v=btFT(r);
+ return v?`<b class="bt-ft bt-${v}">BTTS ${v==="yes"?"Yes":"No"}</b>`:"";
+}
 function btHistory(r){
- const q=btRecord(r),result=r.hg>0&&r.ag>0?"Yes":"No";
+ const q=btRecord(r);
  const tag=q?.src===11?"OddsIntel · Close":typeof q?.src==="number"?"≈ Fair · Minmaxer":q?.src;
- return '<b>'+result+'</b><br>'+(q?btPrice(q)+'<br><small>'+esc(tag)+(q.marketLeague&&q.marketLeague!==r.league?"<br>⚠ "+esc(q.marketLeague):"")+(q.marketDate&&q.marketDate!==r.date?'<br>MMT '+esc(q.marketDate)+' '+esc(q.marketTime):'')+'</small>':'<span class="muted">ကြေးမရ</span>');
+ return btBadge(r)+'<br>'+(q?btPrice(q)+'<br><small>'+esc(tag)+(q.marketLeague&&q.marketLeague!==r.league?"<br>⚠ "+esc(q.marketLeague):"")+(q.marketDate&&q.marketDate!==r.date?'<br>MMT '+esc(q.marketDate)+' '+esc(q.marketTime):'')+'</small>':'<span class="muted">ကြေးမရ</span>');
 }
 // Index once per fixture redraw. Exclude the target day, repeated results and incomplete games.
 let btCache;
@@ -4504,7 +4574,7 @@ function renderHistory(){
   const show=f.slice(0,histPage*100);
   $("#hList").innerHTML=f.length?`<table class="mtable htable"><thead><tr><th>ရက်</th><th class="r">အိမ်ကွင်း</th><th class="c">ရလဒ်</th><th>အဝေးကွင်း</th><th class="c">ဘော်ဒီ</th><th class="c">ဘော်ဒီရလဒ်</th><th class="c">ဂိုးပေါင်း</th><th class="c">ဂိုးရလဒ်</th><th class="c">BTTS · FT<br>Yes / No</th><th>ပြိုင်ပွဲ</th></tr></thead><tbody>${show.map(r=>{
     const bChg=false,gChg=false;
-    return `<tr${r.src==="m"?` class="mrow" data-id="${esc(r.id)}"`:""}><td class="num nowrap">${esc(ddmm(r.date))}<span class="small muted">/${esc(r.date.slice(2,4))}</span>${r.time?`<div>${esc(r.time)}</div>`:""}${recordActions(r)}</td>
+    return `<tr data-bt-ft="${btFT(r)}"${r.src==="m"?` class="mrow" data-id="${esc(r.id)}"`:""}><td class="num nowrap">${esc(ddmm(r.date))}<span class="small muted">/${esc(r.date.slice(2,4))}</span>${r.time?`<div>${esc(r.time)}</div>`:""}${recordActions(r)}</td>
     <td class="r team"><a class="tlink ${r.giver==="home"?"giver":""}" data-team="${esc(r.home)}">${esc(r.home)}</a></td><td class="c"><span class="score" style="font-size:17px">${r.hg}–${r.ag}</span></td>
     <td class="team"><a class="tlink ${r.giver==="away"?"giver":""}" data-team="${esc(r.away)}">${esc(r.away)}</a></td>
     <td class="c nowrap">${bChg?`<span class="small muted strike">${esc(r.bE)}</span> → `:""}<span class="line-tag">${esc(r.body||"—")}</span>${r.estBody?'<div class="small muted" title="Football-Data ခန့်မှန်းကြေး">≈ FD</div>':""}</td><td class="c">${bodyChip(bodyF(r))}</td>
@@ -4719,7 +4789,7 @@ function renderMatchDetail(){
   ${lineLog(m)}
   ${(()=>{try{return fairPanel(m,recs,fairData)}catch(e){return ""}})()}
   <div class="md-teams-grid">${teamPanel(m.home,recs,"h:"+m.id,m.league)}${teamPanel(m.away,recs,"a:"+m.id,m.league)}</div>
-  <div class="panel"><h3>နှစ်သင်း ယခင်တွေ့ဆုံမှု</h3>${h2h.length?`<div class="tbl-wrap"><table class="mini"><tbody>${h2h.map(r=>`<tr><td class="num">${esc(r.date)}</td><td style="text-align:left"><span class="${r.giver==="home"?"giver":""}">${esc(r.home)}</span> <b class="num">${r.hg}–${r.ag}</b> <span class="${r.giver==="away"?"giver":""}">${esc(r.away)}</span><br><span class="small muted">${esc(r.league)}</span></td><td>${r.body?`<span class="small ${r.giver?"giver":""}">${esc(r.giver==="home"?r.home:r.giver==="away"?r.away:"")}</span><br><span class="line-tag">${esc(r.body)}</span>`:'<span class="muted small">—</span>'}</td><td>${r.goal?`<span class="line-tag">${esc(r.goal)}</span>`:'<span class="muted small">—</span>'}<br><span class="small muted num">ဂိုး ${r.hg+r.ag}</span></td></tr>`).join("")}</tbody></table></div>`:'<span class="small muted">မှတ်တမ်းထဲမှာ ယခင်တွေ့ဆုံမှု မရှိသေးပါ။</span>'}</div>
+  <div class="panel"><h3>နှစ်သင်း ယခင်တွေ့ဆုံမှု</h3>${h2h.length?`<div class="tbl-wrap"><table class="mini"><tbody>${h2h.map(r=>`<tr data-bt-ft="${btFT(r)}"><td class="num">${esc(r.date)}<br>${btBadge(r)}</td><td style="text-align:left"><span class="${r.giver==="home"?"giver":""}">${esc(r.home)}</span> <b class="num">${r.hg}–${r.ag}</b> <span class="${r.giver==="away"?"giver":""}">${esc(r.away)}</span><br><span class="small muted">${esc(r.league)}</span></td><td>${r.body?`<span class="small ${r.giver?"giver":""}">${esc(r.giver==="home"?r.home:r.giver==="away"?r.away:"")}</span><br><span class="line-tag">${esc(r.body)}</span>`:'<span class="muted small">—</span>'}</td><td>${r.goal?`<span class="line-tag">${esc(r.goal)}</span>`:'<span class="muted small">—</span>'}<br><span class="small muted num">ဂိုး ${r.hg+r.ag}</span></td></tr>`).join("")}</tbody></table></div>`:'<span class="small muted">မှတ်တမ်းထဲမှာ ယခင်တွေ့ဆုံမှု မရှိသေးပါ။</span>'}</div>
   <details class="panel md-sec"${m.note?" open":""}><summary><b>မှတ်ချက်</b>${m.note?' <span class="small muted">✎</span>':""}</summary><div style="display:grid;gap:8px;margin-top:8px">
       <textarea id="mdNote" rows="4" placeholder="ဒဏ်ရာ၊ လူစာရင်း၊ ရာသီဥတု၊ ကိုယ့်ခံစားချက် စသည်">${esc(m.note||"")}</textarea>
       <div class="row"><button type="button" data-md="note">မှတ်ချက် သိမ်းမည်</button></div>
@@ -7216,7 +7286,7 @@ function reviewSelections(m,counts,inclCalc=true,summaryOnly=false){
   return `<tr><th scope="row">
     <div class="small muted">${esc([ddmm(m.date),m.time,m.league].filter(Boolean).join(" · "))}</div>
     <button type="button" class="ghost" data-review-match="${esc(m.id)}">${esc(m.home)} vs ${esc(m.away)}</button>
-    <div class="small">${esc(status)}</div>${scoreForecast(p,m,true)}</th>
+    <div class="small">${esc(status)} ${btBadge(m)}</div>${scoreForecast(p,m,true)}</th>
     ${cell("body",false)}${cell("goal",false)}${cell("body",true)}${cell("goal",true)}</tr>`;
 }
 function dailyAnalysis(date,inclCalc=true){
@@ -8593,11 +8663,17 @@ initStore();route();resetDealerForm();
   function applyTable(t){const k=tkey(t),w=W[k];const ths=t.tHead?[...t.tHead.rows[t.tHead.rows.length-1].cells]:[];let any=false;
     ths.forEach((th,i)=>{if(!th.querySelector(":scope>.rz")){const h=document.createElement("span");h.className="rz";th.appendChild(h)}th.querySelector(":scope>.rz").dataset.i=i;const v=w&&w[cn(th,i)];if(v)any=true;const nv=v?v+"px":"";if(th.style.width!==nv)th.style.width=nv});
     t.classList.toggle("rzd",any);fitW(t)}
-  /* when every column has a saved width, give the table that exact total so it can grow past the screen (scrolls sideways) or shrink */
-  function fitW(t){const ths=t.tHead?[...t.tHead.rows[t.tHead.rows.length-1].cells]:[];const ok=t.classList.contains("rzd")&&ths.length&&ths.every(th=>th.style.width);
-    const tw=ok?ths.reduce((a,th)=>a+parseFloat(th.style.width),0)+"px":"";if(t.style.width!==tw){t.style.setProperty("width",tw,ok?"important":"");t.style.maxWidth=ok?"none":"";t.style.minWidth=ok?"0":""}}
+  // Saved pixels are weights. Let the browser reflow the table as its container changes.
+  function fitW(t){
+    if(!t.classList.contains("rzd"))return;
+    const ths=[...t.tHead.rows[t.tHead.rows.length-1].cells],w=W[tkey(t)];
+    const widths=ths.map((th,i)=>Number(w?.[cn(th,i)]));
+    if(!widths.every(v=>v>0&&Number.isFinite(v)))return;
+    const total=widths.reduce((a,b)=>a+b,0);
+    ths.forEach((th,i)=>th.style.width=100*widths[i]/total+"%");
+  }
   function applyLedger(){document.querySelectorAll(".lrow.head").forEach(h=>{[...h.children].forEach((sp,i)=>{if(!sp.querySelector(":scope>.rz")){const r=document.createElement("span");r.className="rz";r.dataset.i=i;sp.appendChild(r)}})});
-    const v=W[lkey];document.querySelectorAll("#ledgerList").forEach(el=>{if(v&&v.length)el.style.setProperty("--lcols",v.map((x,i)=>i===v.length-1?`minmax(${x}px,1fr)`:x+"px").join(" "));else el.style.removeProperty("--lcols")})}
+    const v=W[lkey];document.querySelectorAll("#ledgerList").forEach(el=>{if(v&&v.length)el.style.setProperty("--lcols",v.map(x=>`minmax(0,${x}fr)`).join(" "));else el.style.removeProperty("--lcols")})}
   function applyAll(){document.querySelectorAll("table").forEach(t=>{if(t.tHead)applyTable(t)});applyLedger()}
   let tm,busy=false;const mo=new MutationObserver(()=>{if(busy)return;clearTimeout(tm);tm=setTimeout(()=>{busy=true;applyAll();setTimeout(()=>busy=false,0)},60)});
   mo.observe(document.body,{childList:true,subtree:true});
@@ -8606,8 +8682,8 @@ initStore();route();resetDealerForm();
     const i=+h.dataset.i,cell=h.parentElement,lh=cell.closest(".lrow.head");
     if(lh){const ws=[...lh.children].map(c=>Math.round(c.getBoundingClientRect().width));drag={kind:"l",i,ws,x:e.clientX,h}}
     else{const t=cell.closest("table");const ths=[...cell.parentElement.cells];const k=tkey(t);
-      const ws=ths.map(c=>Math.round(c.getBoundingClientRect().width));W[k]=W[k]||{};ths.forEach((c,j)=>{const n=cn(c,j);if(!W[k][n])W[k][n]=ws[j]});
-      t.classList.add("rzd");ths.forEach((c,j)=>c.style.width=W[k][cn(c,j)]+"px");drag={kind:"t",i,k,n:cn(cell,i),w0:W[k][cn(cell,i)],x:e.clientX,h,t}}
+      const ws=ths.map(c=>Math.round(c.getBoundingClientRect().width));W[k]=W[k]||{};ths.forEach((c,j)=>{const n=cn(c,j);W[k][n]=ws[j]});
+      t.classList.add("rzd");fitW(t);drag={kind:"t",i,k,n:cn(cell,i),w0:W[k][cn(cell,i)],x:e.clientX,h,t}}
     h.classList.add("on");document.body.classList.add("rzing");try{h.setPointerCapture(e.pointerId)}catch(_){}},true);
   document.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x;
     if(drag.kind==="t"){const w=Math.max(28,Math.round(drag.w0+dx));W[drag.k][drag.n]=w;const th=drag.t.tHead.rows[drag.t.tHead.rows.length-1].cells[drag.i];if(th)th.style.width=w+"px";fitW(drag.t)}
