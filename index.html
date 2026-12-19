@@ -954,7 +954,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
         <div class="small muted">FT သာ အလိုအလျောက် သိမ်းမည်။ အချိန်ပို / ပင်နယ်တီ အထိ ကန်သည့်ပွဲများတွင် မိနစ် ၉၀ ရလဒ်ကို ကိုယ်တိုင် စစ်သိမ်းပါ။</div>
         <div class="row">
           <label class="chk"><input type="checkbox" id="feedNew" checked> ပွဲစဉ်အသစ်</label>
-          <label class="chk"><input type="checkbox" id="feedFT" checked> FT Auto · Live Score စစ်ချိန် ရလဒ်လွတ်နေသည့် ပွဲအားလုံး၏ FT ကို သိမ်းရန်</label>
+          <label class="chk"><input type="checkbox" id="feedFT" checked> FT Auto · မိနစ် ၉၀ နှင့် နာကျင်အချိန်ပိုအထိသာ သိမ်းမည်။ အချိန်ပိုကန်သွင်းဂိုးနှင့် ပင်နယ်တီအဆုံးအဖြတ် မပါပါ။</label>
         </div>
         <div class="small muted">မြန်မာအချိန်ဖြင့် မနေ့၊ ဒီနေ့၊ မနက်ဖြန် ပွဲများ။ FT ထည့်ပါက ချိတ်ထားသော စောင့်ဆဲစာရင်းများကို တွက်ပါမည်။</div>
         <div class="row"><button id="feedOnce">ယခု သွင်းရန်</button><label class="chk"><input id="feedAuto" type="checkbox"> ဒီစက်မှာ App ဖွင့်ချိန်နှင့် မိနစ် ၃၀ တိုင်း</label></div>
@@ -1642,7 +1642,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.0";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.1";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -3576,9 +3576,9 @@ $("#syncFixtures").onchange=e=>{
   else if(cfg.leagues.length&&(cfg.fixtures||cfg.results))$("#feedStatus").textContent="Auto ပိတ်ထားပါတယ်။";
 };
 function feedTime(ms){return new Date(ms+390*60000).toISOString()}
-function feedGame(event,league,code=feedCode(league)){
+function feedGame(event,league,code=feedCode(league),regulation=null){
   const state=event.status?.type;
-  const done=state?.completed===true&&state.name==="STATUS_FULL_TIME";
+  const done=state?.completed===true&&(state.name==="STATUS_FULL_TIME"||regulation?.ft===true);
   if(!done&&state?.name!=="STATUS_SCHEDULED")return;
   const teams=event.competitions?.[0]?.competitors||[];
   const home=teams.find(t=>t.homeAway==="home"),away=teams.find(t=>t.homeAway==="away");
@@ -3586,7 +3586,7 @@ function feedGame(event,league,code=feedCode(league)){
   if(!home?.team?.displayName||!away?.team?.displayName||!Number.isFinite(ms)||!/^\d+$/.test(event.id))return;
   if(done&&![home.score,away.score].every(x=>/^\d{1,2}$/.test(String(x))))return;
   const local=feedTime(ms);
-  return {id:"espn_"+event.id,league,...(feedSuper.has(code)?{competitionCode:code}:{}),home:dispTeam(home.team.displayName),away:dispTeam(away.team.displayName),date:local.slice(0,10),time:local.slice(11,16),hg:done?+home.score:null,ag:done?+away.score:null};
+  return {id:"espn_"+event.id,league,...(feedSuper.has(code)?{competitionCode:code}:{}),home:dispTeam(home.team.displayName),away:dispTeam(away.team.displayName),date:local.slice(0,10),time:local.slice(11,16),hg:done?(regulation?.hg??+home.score):null,ag:done?(regulation?.ag??+away.score):null};
 }
 function planFeed(games,cfg){
   const plans=[];
@@ -3667,7 +3667,18 @@ async function runFeed(){
           const board=await newsFetch(code+"/scoreboard?dates="+date+"&limit=200");
           if(!Array.isArray(board.events))throw Error();
           for(const event of board.events){
-            const g=feedGame(event,feedLabel(code),code);
+            let g=feedGame(event,feedLabel(code),code);
+            if(!g&&cfg.results&&isExtendedFinal(event.status)&&/^\d+$/.test(event.id)&&Number.isFinite(Date.parse(event.date))&&dates.includes(feedTime(Date.parse(event.date)).slice(0,10))){
+              try{
+                const summary=await newsFetch(code+"/summary?event="+event.id);
+                const c=summary.header?.competitions?.[0];
+                const score=regulationScore(summary,c);
+                if(score){
+                  const candidate=feedGame(event,feedLabel(code),code,score);
+                  if(candidate&&String(c.id)===String(event.id)&&scoreIdentity(candidate,c))g=candidate;
+                }
+              }catch{failedCodes.add(feedLabel(code))}
+            }
             if(g&&dates.includes(g.date))games.set(g.id,g);
           }
         }catch{failed++;failedCodes.add(feedSports[code])}
@@ -6195,14 +6206,35 @@ function readScore(c,s){
   return {hg:+scores[0],ag:+scores[1],score:scores.join(" – "),clock,ft,at:Date.now()};
 }
 // Extra time and penalties never count toward the regulation result.
+function isExtendedFinal(status){
+  const t=status?.type;
+  return t?.completed===true&&["STATUS_FINAL_PEN","STATUS_FINAL_AET","STATUS_FINAL_OT"].includes(t.name);
+}
+// Some cup feeds omit the end-of-half commentary. Require every goal to
+// agree with the period breakdown, including any extra-time goals.
+function verifiedGoalEvents(events,teams){
+  if(!Array.isArray(events))return false;
+  const counts=[[0,0,0,0],[0,0,0,0]],ids=new Set();
+  for(const e of events){
+    if(e?.scoringPlay!==true)continue;
+    const period=e.period?.number;
+    const side=teams.findIndex(t=>t.team?.id&&t.team.id===e.team?.id);
+    if(side<0||!Number.isInteger(period)||period<1||period>4||
+       !e.id||ids.has(String(e.id))||!/^goal(?:---|$)/.test(e.type?.type||""))return false;
+    ids.add(String(e.id));
+    counts[side][period-1]++;
+  }
+  return ids.size>0&&teams.every((team,i)=>counts[i].every((n,j)=>n===+team.linescores[j].displayValue));
+}
 function regulationScore(data,c){
-  const format=data?.format?.regulation,t=c?.status?.type;
-  if(!t?.completed||!["STATUS_FINAL_PEN","STATUS_FINAL_AET","STATUS_FINAL_OT"].includes(t.name)
+  const format=data?.format?.regulation;
+  if(!isExtendedFinal(c?.status)||!Array.isArray(c.competitors)||c.competitors.length!==2
     ||format?.periods!==2||format.clock!==2700)return null;
   const goals=[];
   for(const side of ["home","away"]){
     const team=c.competitors?.find(x=>x.homeAway===side);
-    const periods=team?.linescores?.map(x=>x.displayValue);
+    if(!Array.isArray(team?.linescores))return null;
+    const periods=team.linescores.map(x=>x?.displayValue);
     if(!periods||![4,5].includes(periods.length)||!periods.every(x=>/^\d{1,2}$/.test(x)))return null;
     if(periods.length===5&&+periods[4]!==team.shootoutScore)return null;
     if(!/^\d{1,2}$/.test(team.score)||periods.slice(0,4).reduce((a,n)=>a+(+n),0)!==+team.score)return null;
@@ -6210,7 +6242,9 @@ function regulationScore(data,c){
   }
   const ends=(data.commentary||[]).filter(x=>/^Second Half ends,/i.test(x.text||""));
   const verify=ends[0]?.text.match(/ (\d+), .+ (\d+)\.?$/);
-  if(ends.length!==1||!verify||+verify[1]!==goals[0]||+verify[2]!==goals[1])return null;
+  if(ends.length){
+    if(ends.length!==1||!verify||+verify[1]!==goals[0]||+verify[2]!==goals[1])return null;
+  }else if(!verifiedGoalEvents(data.keyEvents,c.competitors))return null;
   return {hg:goals[0],ag:goals[1],score:goals.join(" – "),ft:true,clock:"FT 90′",at:Date.now()};
 }
 function scoreboardResult(m,events){
