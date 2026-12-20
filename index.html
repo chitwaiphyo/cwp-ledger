@@ -1255,9 +1255,9 @@ Total xG — 3.00
   <!-- HISTORY -->
   <section class="view" id="v-history" hidden>
     <div class="box" style="padding:10px">
-      <button class="btn primary" id="nlImport">Eredivisie · History ထည့်ရန် (1,068 ပွဲ)</button>
+      <button class="btn primary" id="nlImport">Eredivisie · History + BTTS ထည့်ရန်</button>
       <strong class="small" id="nlStatus" role="status"></strong>
-      <div class="small muted">နယ်သာလန် · 2023–24 မှ 20/12/2026 အထိ · ရှိပြီးသားပွဲများ ကျော်မည်။ ဘော်ဒီ၊ ဂိုးပေါင်း ≈ Football-Data (FD) / ESPN မှ ခန့်မှန်းမြန်မာကြေး · မူရင်း BTTS မပါ။</div>
+      <div class="small muted">နယ်သာလန် · 2023–24 မှ 20/12/2026 အထိ · ရှိပြီးသားပွဲများ ကျော်မည်။ ဘော်ဒီ၊ ဂိုးပေါင်း ≈ Football-Data (FD) / ESPN မှ ခန့်မှန်းမြန်မာကြေး · BTTS Yes/No · မှတ်တမ်း 841၊ ဒိုင်အမည်ပါ 150၊ OddsPortal ပျမ်းမျှ 77။ <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday contributors</a></div>
     </div>
     <details class="box" id="fdImportBox">
       <summary class="box-h"><span>History · ခန့်မှန်းမြန်မာကြေး ဖြည့်ရန်</span><span class="box-arrow"></span></summary>
@@ -1805,7 +1805,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.12";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.13";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -4645,7 +4645,8 @@ function btRecord(r){
 }
 const btNumber=x=>x>1&&Number.isFinite(x)?x.toFixed(2):"—";
 function btPrice(q){
- return `<span class="bt-pair"><span class="bt-yes">Yes ${btNumber(q?.yes)}</span><span class="bt-no">No ${btNumber(q?.no)}</span></span>`;
+ const price=v=>q?.average&&Number.isFinite(v)&&v>1?v.toFixed(3):btNumber(v);
+ return `<span class="bt-pair"><span class="bt-yes">Yes ${price(q?.yes)}</span><span class="bt-no">No ${price(q?.no)}</span></span>`;
 }
 function btFT(r){
  return !completedScore(r)||r.noRes?"":r.hg>0&&r.ag>0?"yes":"no";
@@ -4789,9 +4790,26 @@ const nlDoc="ere_ned1_20261220",nlTotal=1068;
 let nlBusy=false;
 function nlState(){
   const saved=S.history.find(d=>d.id===nlDoc),button=$("#nlImport");
-  button.disabled=nlBusy||!!saved;
-  button.textContent=nlBusy?"စစ်ဆေးနေသည်…":saved?"Eredivisie · ထည့်ပြီး":"Eredivisie · History ထည့်ရန် (1,068 ပွဲ)";
-  if(saved&&!nlBusy)$("#nlStatus").textContent="အသစ်ထည့်ထားသောပွဲ "+(saved.rows?.length??0)+" · ရှိပြီးသားကို မပြောင်းပါ။";
+  const rows=saved?.rows||[],missing=rows.filter(r=>r[17]==null).length;
+  button.disabled=nlBusy||!!saved&&!missing;
+  button.textContent=nlBusy?"စစ်ဆေးနေသည်…":!saved?"Eredivisie · History + BTTS ထည့်ရန်":
+    missing?"Eredivisie · BTTS ဖြည့်ရန်":"Eredivisie · ထည့်ပြီး";
+  if(saved&&!nlBusy){
+    const pairs=rows.filter(r=>r[17]?.yes>1&&r[17]?.no>1).length;
+    $("#nlStatus").textContent="BTTS "+pairs+" / "+rows.length+" ပွဲ"+(pairs<rows.length?" · ရှိပြီးသားကြေးနှင့် ပွဲအချက်အလက် မကိုက်ပါက ကျော်မည်။":"");
+  }
+}
+// Match the original event AND fixture before filling an empty pair. Never recreate removed rows.
+function nlFill(rows,archive){
+  const byId=new Map(archive.map(r=>[r[16].event,r]));
+  let added=0;
+  for(const r of rows){
+    const source=byId.get(r[16]?.event);
+    if(!source||r[17]!=null||![0,1,2,3,4,5,6].every(i=>r[i]===source[i]))continue;
+    r[17]=source[17];
+    added++;
+  }
+  return added;
 }
 function nlMissing(rows){
   const seen=new Set(),events=new Set();
@@ -4819,11 +4837,12 @@ async function nlArchive(){
   if(!res.ok)throw Error("archive");
   const bytes=await res.arrayBuffer();
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
-  if(digest!=="dfb43f02b38b1d5d180eecf9f097a99c15bf9c3ed9e4e68cbdd648c7895e8e8a")throw Error("checksum");
+  if(digest!=="ddd15c488ee7ca207d24b3a36cad92b7f9c484b929c3f9aa438dfe5efe5b85ef")throw Error("checksum");
   const rows=JSON.parse(new TextDecoder().decode(bytes));
   if(rows.length!==nlTotal||new Set(rows.map(r=>r[16].event)).size!==nlTotal||
     !rows.every(r=>r[2]==="Eredivisie"&&historyReady(r)&&Number.isFinite(Date.parse(r[0]))&&
-      [r[5],r[6]].every(v=>Number.isInteger(v)&&v>=0)&&r[15]===null&&pml(r[12])&&pml(r[13])))throw Error("archive rows");
+      [r[5],r[6]].every(v=>Number.isInteger(v)&&v>=0)&&r[15]===null&&pml(r[12])&&pml(r[13])&&
+      r[17]?.event===r[16].event&&[r[17].yes,r[17].no].every(v=>Number.isFinite(v)&&v>1)))throw Error("archive rows");
   return rows;
 }
 $("#nlImport").onclick=async()=>{
@@ -4835,16 +4854,24 @@ $("#nlImport").onclick=async()=>{
   nlBusy=true;nlState();status.textContent="မှတ်တမ်း တိုက်စစ်နေသည်…";
   try{
     const archive=await nlArchive();
-    const count=await storeTransaction(async tx=>{
+    const updating=S.history.some(d=>d.id===nlDoc);
+    const result=await storeTransaction(async tx=>{
       const ref=FS.collection("history").doc(nlDoc);
       const snap=await tx.get(ref);
-      if(snap.exists)return null;
       if(!newsOnline()||feedBusy||auditBusy)throw Error("sync");
+      if(snap.exists){
+        const current=fbDec(snap);
+        if(!Array.isArray(current.rows))throw Error("history");
+        const added=nlFill(current.rows,archive);
+        if(added)tx.set(ref,fbEnc(current),{merge:true});
+        return "BTTS အသစ်ဖြည့်ပြီး "+added+" ပွဲ";
+      }
+      if(updating||S.history.some(d=>d.id===nlDoc))throw Error("removed");
       const rows=nlMissing(archive);
       if(rows.length)tx.set(ref,fbEnc({rows}));
-      return rows.length;
+      return rows.length+" ပွဲ ထည့်ပြီး · "+(nlTotal-rows.length)+" ပွဲ ထပ်နေ၍ ကျော်ထားသည်။";
     });
-    status.textContent=count===null?"ထည့်ပြီးသားပါ။":count+" ပွဲ ထည့်ပြီး · "+(nlTotal-count)+" ပွဲ ထပ်နေ၍ ကျော်ထားသည်။";
+    status.textContent=result;
   }catch{
     status.textContent="သိမ်းပြီးကြောင်း အတည်မပြုနိုင်ပါ။ Sync ပြီးလျှင် ထပ်နှိပ်နိုင်သည်။";
   }finally{nlBusy=false;nlState()}
