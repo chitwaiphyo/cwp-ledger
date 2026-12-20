@@ -1254,6 +1254,11 @@ Total xG — 3.00
 
   <!-- HISTORY -->
   <section class="view" id="v-history" hidden>
+    <div class="box" style="padding:10px">
+      <button class="btn primary" id="nlImport">Eredivisie · History ထည့်ရန် (1,068 ပွဲ)</button>
+      <strong class="small" id="nlStatus" role="status"></strong>
+      <div class="small muted">နယ်သာလန် · 2023–24 မှ 20/12/2026 အထိ · ရှိပြီးသားပွဲများ ကျော်မည်။ ဘော်ဒီ၊ ဂိုးပေါင်း ≈ Football-Data (FD) / ESPN မှ ခန့်မှန်းမြန်မာကြေး · မူရင်း BTTS မပါ။</div>
+    </div>
     <details class="box" id="fdImportBox">
       <summary class="box-h"><span>History · ခန့်မှန်းမြန်မာကြေး ဖြည့်ရန်</span><span class="box-arrow"></span></summary>
       <div class="box-body">
@@ -1800,7 +1805,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.11";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.12";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2498,14 +2503,14 @@ const LG_T2=/^(Eredivisie|Primeira Liga|Belgium (Pro League|First Division A)|Tu
 const LG_T3=/^(2\. Bundesliga|Bundesliga 2|Serie B|La Liga 2|Ligue 2|League One)$/i;
 const LG_LOW=/(\b2\b|\bII\b|second|serie b|liga 2|league one|league two|challenge|challenger|superettan|eerste|1st division|first league|primera b|3rd|third|federacion|\bj2\b|\bj3\b|u2\d|u1\d|women|reserve|youth|playoff|cup)/i;
 function lgRank(l){l=String(l||"");const i=LG_TOP.indexOf(l);if(i>=0)return i;if(/^UEFA/i.test(l))return 9;if(LG_T1.test(l))return 10;if(LG_T2.test(l))return 20;if(LG_T3.test(l))return 30;return LG_LOW.test(l)?50:40}
-const KEEP_LG=["Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1", "Championship", "UEFA Champions League", "UEFA Europa League", "UEFA Conference League", "FA Cup", "EFL Cup", "Community Shield", "DFB-Pokal", "DFL-Supercup", "Coppa Italia", "Copa del Rey", "Coupe de France", "Trophée des Champions", "Super Cup", "UEFA Nations League", "World Cup 2026"];
+const KEEP_LG=["Eredivisie","Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1", "Championship", "UEFA Champions League", "UEFA Europa League", "UEFA Conference League", "FA Cup", "EFL Cup", "Community Shield", "DFB-Pokal", "DFL-Supercup", "Coppa Italia", "Copa del Rey", "Coupe de France", "Trophée des Champions", "Super Cup", "UEFA Nations League", "World Cup 2026"];
 const NAT_RE=/world cup|nations league|\beuro\b|euro 20|european championship|friendl|copa am[eé]rica|africa cup|asian cup|gold cup|finalissima|qualif/i;
 function lgOK(l){const A=allowList();return !A||A.has(l)||NAT_RE.test(l||"")}
 const lgCmp=(a,b)=>lgRank(a)-lgRank(b)||String(a).localeCompare(String(b));
 const LEAGUES={},LEAGUE_COUNTRY={};
 COUNTRIES.forEach(([c,ls])=>Object.entries(ls).forEach(([n,t])=>{LEAGUES[n]=t;LEAGUE_COUNTRY[n]=c}));
 const EURO_TOP=["Premier League","La Liga","Serie A","Bundesliga","Ligue 1","Eredivisie","Primeira Liga","Scottish Premiership","Belgian Pro League","Süper Lig","Austrian Bundesliga","Swiss Super League","Danish Superliga","Greek Super League","Eliteserien","Allsvenskan"];
-const DEFAULT_ON=["Premier League","La Liga","Serie A","Bundesliga","Ligue 1","UEFA Champions League","UEFA Europa League","International / Friendly"];
+const DEFAULT_ON=["Eredivisie","Premier League","La Liga","Serie A","Bundesliga","Ligue 1","UEFA Champions League","UEFA Europa League","International / Friendly"];
 function settingsDoc(){return S.settings.find(x=>x.id==="main")||null}
 function enabledLeagues(){const s=settingsDoc();return s&&Array.isArray(s.leagues)?s.leagues:DEFAULT_ON}
 function customLeagues(){const s=settingsDoc();return (s&&s.custom&&typeof s.custom==="object")?s.custom:{}}
@@ -3398,9 +3403,11 @@ function tkKnown(){const sig=S.history.length+":"+S.matches.length;if(TK_SET)ret
   TK_SET=st;TK_SIG=sig;TK_MEMO=new Map();return st}
 const TK_STRIP=/\b(calcio|club|fsv|tsv|ssv|football|futbol|futebol|ssc|ss|ssd|us|as|ac|afc|cfc|sv|bk|if|fk|sk|nk|kv|krc|rcd|rc|real club|1[89]\d\d|\d{2})\b/g;
 let TK_RAW=new Map(),TK_H=null,TK_ML=-1,TK_MT=null;
-function teamKey(x){const mt=histMeta();if(S.history!==TK_H||S.matches.length!==TK_ML||mt!==TK_MT){TK_H=S.history;TK_ML=S.matches.length;TK_MT=mt;TK_RAW=new Map();TK_SET=null}const c=TK_RAW.get(x);if(c!==undefined)return c;const r=teamKey0(x);TK_RAW.set(x,r);return r}
+function teamKey(x){const mt=S.history.find(d=>d.id==="meta");if(S.history!==TK_H||S.matches.length!==TK_ML||mt!==TK_MT){TK_H=S.history;TK_ML=S.matches.length;TK_MT=mt;TK_RAW=new Map();TK_SET=null}const c=TK_RAW.get(x);if(c!==undefined)return c;const r=teamKey0(x);TK_RAW.set(x,r);return r}
 // Exact club variants only. Owner aliases always take priority.
 const clubAliases=new Map([
+ ["feyenoord rotterdam","feyenoord"],["psv eindhoven","psv"],["nijmegen","nec nijmegen"],["for sittard","fortuna sittard"],
+ ["zwolle","pec zwolle"],["den haag","ado den haag"],["waalwijk","rkc waalwijk"],["heracles","heracles almelo"],
  ["1 union berlin","union berlin"],["1fcunion berlin","union berlin"],["1 f c union berlin","union berlin"],["f c union berlin","union berlin"],["1fc union berlin","union berlin"],["u berlin","union berlin"],
  ["1 fsv mainz 05","mainz 05"],["fsv mainz 05","mainz 05"],["1 fsv mainz","mainz 05"],["mainz","mainz 05"],
  ["1 heidenheim 1846","heidenheim"],["1 heidenheim","heidenheim"],["1 kaiserslautern","kaiserslautern"],
@@ -3725,12 +3732,12 @@ $("#recordDuplicates").onchange=()=>{histPage=1;renderHistory()};
 
 
 const feedGroups=[
- ["League",{"eng.1":"Premier League","eng.2":"Championship","esp.1":"La Liga","ger.1":"Bundesliga","ita.1":"Serie A","fra.1":"Ligue 1"}],
+ ["League",{"eng.1":"Premier League","eng.2":"Championship","esp.1":"La Liga","ger.1":"Bundesliga","ita.1":"Serie A","fra.1":"Ligue 1","ned.1":"Eredivisie"}],
  ["UEFA · FIFA",{"uefa.champions":"UEFA Champions League","uefa.europa":"UEFA Europa League","uefa.europa.conf":"UEFA Conference League","uefa.nations":"UEFA Nations League","fifa.world":"World Cup 2026"}],
  ["ပြည်တွင်းဖလား",{"eng.fa":"FA Cup","eng.league_cup":"EFL Cup","esp.copa_del_rey":"Copa del Rey","ger.dfb_pokal":"DFB-Pokal","ita.coppa_italia":"Coppa Italia","fra.coupe_de_france":"Coupe de France"}],
  ["Super Cup",{"uefa.super_cup":"UEFA Super Cup","eng.charity":"Community Shield","ger.super_cup":"DFL-Supercup","fra.super_cup":"Trophée des Champions","esp.super_cup":"Spanish Super Cup","ita.super_cup":"Italian Super Cup"}]
 ];
-const feedExtra={"eng.3": "League One", "esp.2": "Segunda División", "ita.2": "Serie B", "ger.2": "2. Bundesliga", "fra.2": "Ligue 2", "ned.1": "Eredivisie", "por.1": "Primeira Liga", "sco.1": "Scottish Premiership", "bel.1": "Belgian Pro League", "tur.1": "Süper Lig", "aut.1": "Austrian Bundesliga", "sui.1": "Swiss Super League", "den.1": "Danish Superliga", "gre.1": "Greek Super League", "nor.1": "Eliteserien", "swe.1": "Allsvenskan", "mya.1": "Myanmar National League", "tha.1": "Thai League 1", "jpn.1": "J1 League", "kor.1": "K League 1", "chn.1": "Chinese Super League", "aus.1": "A-League Men", "ksa.1": "Saudi Pro League", "usa.1": "MLS", "mex.1": "Liga MX", "bra.1": "Brasileirão", "arg.1": "Argentina Primera", "fifa.friendly": "International / Friendly", "aff.championship": "AFF / ASEAN Cup"};
+const feedExtra={"eng.3": "League One", "esp.2": "Segunda División", "ita.2": "Serie B", "ger.2": "2. Bundesliga", "fra.2": "Ligue 2", "por.1": "Primeira Liga", "sco.1": "Scottish Premiership", "bel.1": "Belgian Pro League", "tur.1": "Süper Lig", "aut.1": "Austrian Bundesliga", "sui.1": "Swiss Super League", "den.1": "Danish Superliga", "gre.1": "Greek Super League", "nor.1": "Eliteserien", "swe.1": "Allsvenskan", "mya.1": "Myanmar National League", "tha.1": "Thai League 1", "jpn.1": "J1 League", "kor.1": "K League 1", "chn.1": "Chinese Super League", "aus.1": "A-League Men", "ksa.1": "Saudi Pro League", "usa.1": "MLS", "mex.1": "Liga MX", "bra.1": "Brasileirão", "arg.1": "Argentina Primera", "fifa.friendly": "International / Friendly", "aff.championship": "AFF / ASEAN Cup"};
 const feedSports=Object.assign({},feedExtra,...feedGroups.map(g=>g[1]));
 const feedAliases={"England Championship":"eng.2","English League Championship":"eng.2","EFL Championship":"eng.2","Champions League":"uefa.champions","Europa League":"uefa.europa","Conference League":"uefa.europa.conf","UEFA Europa Conference League":"uefa.europa.conf","Carabao Cup":"eng.league_cup","Spain Super":"esp.super_cup","Italy Super":"ita.super_cup","Supercopa":"esp.super_cup","Supercoppa":"ita.super_cup","Super Cup":"uefa.super_cup"};
 const feedCodes=new Map([...Object.entries(feedSports).map(([code,name])=>[name.toLowerCase(),code]),...Object.entries(feedAliases).map(([name,code])=>[name.toLowerCase(),code])]);
@@ -3882,7 +3889,7 @@ async function commitFeed(plans){
 }
 async function runFeed(){
   const cfg=feedConfig(),status=$("#feedStatus");
-  if(feedBusy)return;
+  if(feedBusy||nlBusy)return;
   if(!cfg.leagues.length||!(cfg.fixtures||cfg.results)){status.textContent="လိဂ်နှင့် လုပ်ဆောင်ချက် ရွေးပါ။";return}
   if(!feedReady||!FS||!db||offline||Q.length||restoring||flushing||editingMatch||editing){status.textContent="Login နှင့် Sync ပြီးမှ ပြန်စစ်ပါ။";return}
   feedBusy=true;
@@ -4236,7 +4243,8 @@ function H(){
   if(key===HC.key)return HC.rows;
   const out=[],teams={},lg=new Set(),se=new Set();
   ds.forEach(d=>d.rows.forEach((r,rowIndex)=>{if(!historyReady(r))return;const o={storedBT:savedBT(r),docId:d.id,rowIndex,revision:historyRevision,date:r[0]||"",time:r[1]||"",league:r[2]||"",home:dispTeam(r[3]||""),away:dispTeam(r[4]||""),hg:+r[5],ag:+r[6],giver:r[7]===1?"home":r[7]===2?"away":"",bE:r[8]||"",gE:r[9]||"",bT:r[10]||"",gT:r[11]||"",bS:r[12]||"",gS:r[13]||"",season:r[14]||"",src:"h"};
-    if(r[16]?.source==="FD-estimate"){
+    if(["FD-estimate","ESPN-estimate"].includes(r[16]?.source)){
+      o.estimateSource=r[16].source==="ESPN-estimate"?"ESPN":"FD";
       o.estBody=r[16].body===r[12]&&r[16].giver===r[7];
       o.estGoal=r[16].goal===r[13];
     }
@@ -4776,7 +4784,73 @@ $("#coverageList").addEventListener("click",e=>{
 });
 $("#teamCoverage").addEventListener("toggle",renderTeamCoverage);
 for(const id of ["#coverageScope","#coverageStatus","#coverageQuery"])$(id).addEventListener("input",renderTeamCoverage);
+// Opt-in snapshot. A stable document ID makes transaction retries and simultaneous imports idempotent.
+const nlDoc="ere_ned1_20261220",nlTotal=1068;
+let nlBusy=false;
+function nlState(){
+  const saved=S.history.find(d=>d.id===nlDoc),button=$("#nlImport");
+  button.disabled=nlBusy||!!saved;
+  button.textContent=nlBusy?"စစ်ဆေးနေသည်…":saved?"Eredivisie · ထည့်ပြီး":"Eredivisie · History ထည့်ရန် (1,068 ပွဲ)";
+  if(saved&&!nlBusy)$("#nlStatus").textContent="အသစ်ထည့်ထားသောပွဲ "+(saved.rows?.length??0)+" · ရှိပြီးသားကို မပြောင်းပါ။";
+}
+function nlMissing(rows){
+  const seen=new Set(),events=new Set();
+  const key=(date,h,a)=>JSON.stringify([date,...[teamKey(h),teamKey(a)].sort()]);
+  function remember(date,h,a){
+    const day=Date.parse(date);
+    if(h&&a&&Number.isFinite(day))for(const offset of [-86400000,0,86400000])seen.add(key(day+offset,h,a));
+  }
+  for(const d of S.history)for(const r of d.rows||[]){
+    remember(r[0],r[3],r[4]);
+    if(r[16]?.source==="ESPN-estimate"||r[2]==="Eredivisie")events.add(String(r[16]?.event));
+  }
+  for(const m of S.matches){
+    remember(m.date,m.home,m.away);
+    events.add(String(m.id).replace(/^espn_/,""));
+  }
+  return rows.filter(r=>{
+    if(events.has(r[16].event)||seen.has(key(Date.parse(r[0]),r[3],r[4])))return false;
+    remember(r[0],r[3],r[4]);
+    return true;
+  });
+}
+async function nlArchive(){
+  const res=await fetch("eredivisie-20261220.json",{signal:AbortSignal.timeout(30000)});
+  if(!res.ok)throw Error("archive");
+  const bytes=await res.arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+  if(digest!=="dfb43f02b38b1d5d180eecf9f097a99c15bf9c3ed9e4e68cbdd648c7895e8e8a")throw Error("checksum");
+  const rows=JSON.parse(new TextDecoder().decode(bytes));
+  if(rows.length!==nlTotal||new Set(rows.map(r=>r[16].event)).size!==nlTotal||
+    !rows.every(r=>r[2]==="Eredivisie"&&historyReady(r)&&Number.isFinite(Date.parse(r[0]))&&
+      [r[5],r[6]].every(v=>Number.isInteger(v)&&v>=0)&&r[15]===null&&pml(r[12])&&pml(r[13])))throw Error("archive rows");
+  return rows;
+}
+$("#nlImport").onclick=async()=>{
+  if(nlBusy)return;
+  const status=$("#nlStatus");
+  if(!newsOnline()||releasePaused||feedBusy||auditBusy){
+    status.textContent="အင်တာနက်ချိတ်ပြီး Sync နဲ့ ပြင်ဆင်မှု ပြီးမှ ထပ်နှိပ်ပါ။";return;
+  }
+  nlBusy=true;nlState();status.textContent="မှတ်တမ်း တိုက်စစ်နေသည်…";
+  try{
+    const archive=await nlArchive();
+    const count=await storeTransaction(async tx=>{
+      const ref=FS.collection("history").doc(nlDoc);
+      const snap=await tx.get(ref);
+      if(snap.exists)return null;
+      if(!newsOnline()||feedBusy||auditBusy)throw Error("sync");
+      const rows=nlMissing(archive);
+      if(rows.length)tx.set(ref,fbEnc({rows}));
+      return rows.length;
+    });
+    status.textContent=count===null?"ထည့်ပြီးသားပါ။":count+" ပွဲ ထည့်ပြီး · "+(nlTotal-count)+" ပွဲ ထပ်နေ၍ ကျော်ထားသည်။";
+  }catch{
+    status.textContent="သိမ်းပြီးကြောင်း အတည်မပြုနိုင်ပါ။ Sync ပြီးလျှင် ထပ်နှိပ်နိုင်သည်။";
+  }finally{nlBusy=false;nlState()}
+};
 function renderHistory(){
+  nlState();
   renderTeamCoverage();
   pendingHistory();
   if(!marketDB&&!marketLoading)loadMarkets().then(()=>{if(!$("#v-history").hidden)renderHistory()}).catch(()=>{$("#hFillStatus").textContent="ကြေးမှတ်တမ်း ချိတ်မရပါ။ ရှာဖြည့်ရန် ပြန်နှိပ်ပါ။"});
@@ -4821,8 +4895,8 @@ function renderHistory(){
     return `<tr data-bt-ft="${btFT(r)}"${r.src==="m"?` class="mrow" data-id="${esc(r.id)}"`:""}><td class="num nowrap">${esc(ddmm(r.date))}<span class="small muted">/${esc(r.date.slice(2,4))}</span>${r.time?`<div>${esc(r.time)}</div>`:""}${recordActions(r)}</td>
     <td class="r team"><a class="tlink ${r.giver==="home"?"giver":""}" data-team="${esc(r.home)}">${esc(r.home)}</a></td><td class="c"><span class="score" style="font-size:17px">${r.hg}–${r.ag}</span></td>
     <td class="team"><a class="tlink ${r.giver==="away"?"giver":""}" data-team="${esc(r.away)}">${esc(r.away)}</a></td>
-    <td class="c nowrap">${bChg?`<span class="small muted strike">${esc(r.bE)}</span> → `:""}<span class="line-tag">${esc(r.body||"—")}</span>${r.estBody?'<div class="small muted" title="Football-Data ခန့်မှန်းကြေး">≈ FD</div>':""}</td><td class="c">${bodyChip(bodyF(r))}</td>
-    <td class="c nowrap">${gChg?`<span class="small muted strike">${esc(r.gE)}</span> → `:""}<span class="line-tag">${esc(r.goal||"—")}</span>${r.estGoal?'<div class="small muted" title="Football-Data ခန့်မှန်းကြေး">≈ FD</div>':""}</td><td class="c">${goalChip(goalF(r))}</td>
+    <td class="c nowrap">${bChg?`<span class="small muted strike">${esc(r.bE)}</span> → `:""}<span class="line-tag">${esc(r.body||"—")}</span>${r.estBody?`<div class="small muted" title="ခန့်မှန်းမြန်မာကြေး">≈ ${r.estimateSource}</div>`:""}</td><td class="c">${bodyChip(bodyF(r))}</td>
+    <td class="c nowrap">${gChg?`<span class="small muted strike">${esc(r.gE)}</span> → `:""}<span class="line-tag">${esc(r.goal||"—")}</span>${r.estGoal?`<div class="small muted" title="ခန့်မှန်းမြန်မာကြေး">≈ ${r.estimateSource}</div>`:""}</td><td class="c">${goalChip(goalF(r))}</td>
     <td class="c small nowrap bt-history">${btHistory(r)}</td><td class="small muted">${lgTag(r.league)}</td></tr>`}).join("")}</tbody></table>`:'<div class="empty"><span class="muted">ကိုက်တဲ့ပွဲ မရှိပါ။</span></div>';
   $("#hMore").hidden=show.length>=f.length;$("#hCount").textContent=f.length?`${show.length} / ${f.length} ပွဲ ပြထားသည်`:"";
 }
