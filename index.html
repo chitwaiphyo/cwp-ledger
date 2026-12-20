@@ -907,7 +907,6 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
  .top nav.tabs{flex-wrap:nowrap;overflow-x:auto}
  .top nav.tabs a{white-space:nowrap;padding:7px 10px}
  .top .brand{padding:6px 0;gap:4px}
- #v-matches .modeBar button{padding:2px 8px;min-height:36px}
  #v-matches>.row:first-child{gap:4px}
  #v-matches h2{font-size:17px}
  #quickFilter .lgpick>summary{overflow-wrap:anywhere;white-space:normal}
@@ -997,6 +996,16 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
 #v-matches.tight #matchList .fixture-balance .balance-nets{display:none}
 #v-matches.tight #matchList .fixture-balance{font-size:11px;line-height:1.5;margin-top:1px;padding-top:1px}
 @media(min-width:1200px){#matchList .k-bets:has(.fixture-balance){max-width:230px;white-space:normal;overflow-wrap:anywhere}}
+header.top .tab-line,header.top .tab-actions{display:flex;align-items:center;gap:6px}
+header.top .tab-actions{flex:none}
+header.top .modeBar{flex-wrap:nowrap;gap:3px}
+header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
+@media(max-width:900px){
+ header.top .tab-line{flex-wrap:wrap;gap:3px}
+ header.top .tab-line:has(.modeBar:not([hidden])) nav.tabs{flex-basis:100%!important}
+ header.top .tab-actions{margin-left:auto;flex-wrap:wrap;max-width:100%;padding-bottom:4px;gap:4px}
+ header.top .tab-actions button{min-height:36px;padding:2px 7px;font-size:12px}
+}
 </style>
 <header class="top">
   <div class="wrap">
@@ -1004,7 +1013,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
       <h1>Football Analysis Tool <small>by CWP</small></h1>
       <div class="balance"><span id="syncState" class="chip" hidden style="cursor:pointer" title="နှိပ်ရင် ချက်ချင်း ပြန်ပို့မယ်"></span><span class="muted" title="ငွေရှင်းပြီးသားတွေ မပါ — တစ်ပတ်စာရင်းကို ရှင်းတမ်း tab မှာ ကြည့်ပါ">မရှင်းရသေး အမြတ်/အရှုံး</span> <b id="hdrNet" class="num">0</b> <span class="muted" id="hdrPend"></span></div>
     </div>
-    <div style="display:flex;align-items:center;gap:5px"><nav class="tabs" aria-label="Sections" style="min-width:0;flex:1">
+    <div class="tab-line"><nav class="tabs" aria-label="Sections" style="min-width:0;flex:1">
       <a href="#matches">ပွဲစဉ်</a>
       <a href="#stats">Dashboard</a>
       <a href="#ledger">မှတ်တမ်း</a>
@@ -1012,7 +1021,14 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
       <a href="#history">History</a>
       <a href="#dealers">ဒိုင်များ</a>
       <a href="#leagues">ပြိုင်ပွဲ</a>
-    </nav><button id="appearance" title="အလင်း / အမှောင်" aria-label="အလင်း / အမှောင်">◐</button><button type="button" class="small ghost" id="tabEdit" style="flex:none;white-space:nowrap">⇄ Tab စီရန်</button></div>
+    </nav>
+    <div class="tab-actions">
+      <div id="fixtureDensity" class="modeBar" role="group" aria-label="ပွဲစဉ် အတန်းအမြင့်" hidden>
+        <button type="button" data-density="normal">Normal</button>
+        <button type="button" data-density="compact">Compact</button>
+      </div>
+      <button id="appearance" title="အလင်း / အမှောင်" aria-label="အလင်း / အမှောင်">◐</button><button type="button" class="small ghost" id="tabEdit" style="flex:none;white-space:nowrap">⇄ Tab စီရန်</button>
+    </div></div>
   </div>
 </header>
 
@@ -1067,7 +1083,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
   <!-- MATCHES (watchlist) -->
   <section class="view" id="v-matches" hidden>
     <div class="row between"><div class="rollup"><h2>ပွဲစဉ်</h2><span id="rollCounts"></span></div>
-    <div class="modeBar"><button data-density="normal">Normal</button><button data-density="compact">Compact</button></div></div>
+    </div>
     <div id="fixtureBar" role="group" aria-label="ပွဲစဉ် လုပ်ဆောင်ချက်များ">
       <button class="primary" data-show="mFormBox">＋ ပွဲထည့်</button><button data-show="vbBox">Viber / ChatGPT</button>
       <button data-show="mvLineTg">ကော်လံ</button><button data-show="syncFixtures">ESPN Auto</button>
@@ -1784,7 +1800,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.10";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.11";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2379,6 +2395,7 @@ tabs.addEventListener("dragend",()=>dragTab=null);
 function route(){
   let h=(location.hash||"").slice(1);if(!VIEWS.includes(h)||(SIMPLE&&!["matches","match","leagues"].includes(h)))h="matches";
   VIEWS.forEach(v=>$("#v-"+v).hidden=v!==h);
+  $("#fixtureDensity").hidden=h!=="matches";
   $$("nav.tabs a").forEach(a=>a.getAttribute("href")==="#"+(h==="match"?"matches":h)?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   if(h==="new")revealBox($("#betForm"));
   if(h==="new"&&!editing&&!pendingMatch){location.hash="matches";return}
