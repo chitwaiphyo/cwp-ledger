@@ -1264,16 +1264,6 @@ Total xG — 3.00
 
   <!-- HISTORY -->
   <section class="view" id="v-history" hidden>
-    <div class="box" style="padding:10px">
-      <button class="btn primary" id="nlImport">Eredivisie · History + ကြေးသုံးမျိုး ထည့်ရန်</button>
-      <button type="button" id="nlNight">20/12/2026 ည · ၅ ပွဲ ကြေးကြည့်ရန်</button>
-      <button type="button" id="nlSee">Eredivisie ကြေးကြည့်ရန်</button>
-      <button type="button" class="primary" id="nlNow">Eredivisie · LIVE + ပွဲစဉ် ယူရန်</button>
-      <div role="status" id="nlMessage" class="small"></div>
-      <div id="nlPreview" hidden class="tbl-wrap" style="max-height:340px;overflow:auto"></div>
-      <strong class="small" id="nlStatus" role="status"></strong>
-      <div class="small muted">နယ်သာလန် · 2023–24 မှ 21/12/2026 အထိ · ရှိပြီးသားပွဲတွင် ကြေးလွတ်များသာ ဖြည့်မည်။ ဘော်ဒီ၊ ဂိုးပေါင်း ≈ Football-Data (FD) / ESPN မှ ခန့်မှန်းမြန်မာကြေး · BTTS Yes/No · မှတ်တမ်း 841၊ ဒိုင်အမည်ပါ 151၊ OddsPortal ပျမ်းမျှ 77။ <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday contributors</a></div>
-    </div>
     <details class="box" id="fdImportBox">
       <summary class="box-h"><span>History · ခန့်မှန်းမြန်မာကြေး ဖြည့်ရန်</span><span class="box-arrow"></span></summary>
       <div class="box-body">
@@ -1556,6 +1546,17 @@ Total xG — 3.00
       <div class="row"><button class="primary" type="submit">သိမ်းမည်</button><span class="small" id="cErr" style="color:var(--loss)"></span></div>
     </form>
     <div class="panel"><h3>ကိုယ်တိုင် ထည့်ထားသည်များ</h3><div class="tbl-wrap" id="customList"></div></div>
+    <details class="box" id="nlRepair">
+      <summary class="box-h"><span>History ကြေး ပြင်ဆင်ရန် · Eredivisie</span><span class="box-arrow"></span></summary>
+      <div class="box-body">
+        <button class="btn primary" id="nlImport">Eredivisie · History + ကြေးသုံးမျိုး ထည့်ရန်</button>
+        <button type="button" id="nlSee">Eredivisie ကြေးကြည့်ရန်</button>
+        <div role="status" id="nlMessage" class="small"></div>
+        <div id="nlPreview" hidden class="tbl-wrap" style="max-height:340px;overflow:auto"></div>
+        <strong class="small" id="nlStatus" role="status"></strong>
+        <div class="small muted">နယ်သာလန် · 2023–24 မှ 21/12/2026 အထိ · ရှိပြီးသားပွဲတွင် ကြေးလွတ်များသာ ဖြည့်မည်။ ဘော်ဒီ၊ ဂိုးပေါင်း ≈ Football-Data (FD) / ESPN မှ ခန့်မှန်းမြန်မာကြေး · BTTS Yes/No · မှတ်တမ်း 841၊ ဒိုင်အမည်ပါ 151၊ OddsPortal ပျမ်းမျှ 77။ <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday contributors</a></div>
+      </div>
+    </details>
   </section>
 
   <!-- STATEMENT -->
@@ -1821,7 +1822,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.16";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.17";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2426,6 +2427,7 @@ function route(){
   if(h==="history")renderHistory();
   if(h==="stats"){renderStats();autoRefresh()}
   if(h==="leagues")try{renderRank()}catch(e){}
+  if(h==="leagues"&&$("#nlRepair").open)nlState();
   if(h==="aha")renderAha();
   if(h==="match"){if(!viewMatch){location.hash="matches";return}renderMatchDetail();renderAI();window.scrollTo(0,0)}
   if(h==="matches"||h==="match"||h==="statement"||h==="stats")liveTick();
@@ -4971,7 +4973,6 @@ function nlShow(rows,saved=true){
     '<table class="mtable"><thead><tr><th>ရက်</th><th>ပွဲ</th><th>FT</th><th>ဘော်ဒီ ≈</th><th>ဂိုး ≈</th><th>BTTS</th></tr></thead><tbody>'+
     rows.slice().reverse().map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[3])+' vs '+esc(r[4])+'</td><td>'+esc(r[5]+' – '+r[6])+'</td><td>'+esc((r[7]===1?r[3]:r[7]===2?r[4]:"")+' '+(r[12]||r[10]||r[8]||"—"))+'</td><td>'+esc(r[13]||r[11]||r[9]||"—")+'</td><td>'+(savedBT(r)?btPrice(r[17])+'<br><small>'+esc(r[17].src||"")+'</small>':"—")+'</td></tr>').join("")+'</tbody></table>';
 }
-$("#nlNight").onclick=()=>nlShow(nlWeekend.filter(r=>r[0]+" "+r[1]>="2026-12-20 10:00").sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1])),false);
 $("#nlSee").onclick=async()=>{
   const box=$("#nlPreview");
   if(!box.hidden){box.hidden=true;return}
@@ -4984,10 +4985,10 @@ function nlCloseView(m){
   return q&&!m.line&&liveUnsettled(m)?'<div class="small">≈ ESPN ပွဲကြိုပိတ်ကြေး · '+esc(q.line)+'<br>≈ Fair '+btPrice(q.bttsFair)+'</div>':"";
 }
 async function nlFixtures(){
-  const say=t=>{$("#nlFeedStatus").textContent=$("#nlMessage").textContent=t};
+  const say=t=>{$("#nlFeedStatus").textContent=t};
   if(!newsOnline()||feedBusy||nlBusy||releasePaused){say(editingMatch||editing?"ပြင်နေသော စာရင်းကို အရင်သိမ်းပါ။":nlReason());return}
   feedBusy=true;
-  $("#nlNow").disabled=$("#nlFixtures").disabled=true;
+  $("#nlFixtures").disabled=true;
   say("ESPN · Eredivisie စစ်နေသည်…");
   try{
     const today=feedTime(Date.now()).slice(0,10);
@@ -5040,9 +5041,9 @@ async function nlFixtures(){
       },500);
     }
   }catch(e){say("Eredivisie မရပါ။ ပြန်နှိပ်ပါ။ ("+String(e.code||e.message||e.name).slice(0,55)+")")}
-  finally{feedBusy=false;$("#nlNow").disabled=$("#nlFixtures").disabled=false}
+  finally{feedBusy=false;$("#nlFixtures").disabled=false}
 }
-$("#nlNow").onclick=$("#nlFixtures").onclick=nlFixtures;
+$("#nlFixtures").onclick=nlFixtures;
 function nlState(){
   const saved=S.history.find(d=>d.id===nlDoc),button=$("#nlImport");
   button.disabled=nlBusy;
@@ -5196,8 +5197,8 @@ $("#nlImport").onclick=async()=>{
     status.textContent="";
   }finally{nlBusy=false;nlState()}
 };
+$("#nlRepair").addEventListener("toggle",()=>{if($("#nlRepair").open)nlState()});
 function renderHistory(){
-  nlState();
   renderTeamCoverage();
   pendingHistory();
   if(!marketDB&&!marketLoading)loadMarkets().then(()=>{if(!$("#v-history").hidden)renderHistory()}).catch(()=>{$("#hFillStatus").textContent="ကြေးမှတ်တမ်း ချိတ်မရပါ။ ရှာဖြည့်ရန် ပြန်နှိပ်ပါ။"});
