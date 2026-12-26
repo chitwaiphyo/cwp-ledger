@@ -1546,6 +1546,16 @@ Total xG — 3.00
       <div class="row"><button class="primary" type="submit">သိမ်းမည်</button><span class="small" id="cErr" style="color:var(--loss)"></span></div>
     </form>
     <div class="panel"><h3>ကိုယ်တိုင် ထည့်ထားသည်များ</h3><div class="tbl-wrap" id="customList"></div></div>
+    <details class="box" id="ptBox">
+      <summary class="box-h"><span>🇵🇹 Portugal Primeira Liga · History ထည့်ရန်</span><span class="box-arrow"></span></summary>
+      <div class="box-body">
+        <p>၂၀၂၃–၂၄ မှ ၂၃/၁၂/၂၀၂၆ အထိ · 1,052 ပွဲ</p>
+        <p class="small">ဘော်ဒီ၊ ဂိုးပေါင်း 1,052 ပွဲ (≈ Football-Data ကြေးမှ ပြောင်းတွက်ထားသည်) · BTTS Yes / No 1,043 ပွဲ</p>
+        <p class="small muted">၂၈/၁၁ မှ ၀၁/၁၂ အတွင်း BTTS အတည်မပြုနိုင်သေးသော ၉ ပွဲကို ကွက်လပ်ထားပါမည်။ ရှိပြီးသားပွဲများ မဖုံးပါ။ ပွဲစဉ်စစ်ရန်လည်း ရွေးပေးမည်။</p>
+        <button type="button" id="ptImport" class="btn primary">Primeira Liga · History ထည့်ရန်</button>
+        <div role="status" id="ptStatus" class="small"></div>
+      </div>
+    </details>
     <details class="box" id="d2Box">
       <summary class="box-h"><span>🇩🇪 2. Bundesliga · History ထည့်ရန်</span><span class="box-arrow"></span></summary>
       <div class="box-body">
@@ -1842,7 +1852,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.19";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.20";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2541,7 +2551,7 @@ const LG_T2=/^(Eredivisie|Primeira Liga|Belgium (Pro League|First Division A)|Tu
 const LG_T3=/^(2\. Bundesliga|Bundesliga 2|Serie B|La Liga 2|Ligue 2|League One)$/i;
 const LG_LOW=/(\b2\b|\bII\b|second|serie b|liga 2|league one|league two|challenge|challenger|superettan|eerste|1st division|first league|primera b|3rd|third|federacion|\bj2\b|\bj3\b|u2\d|u1\d|women|reserve|youth|playoff|cup)/i;
 function lgRank(l){l=String(l||"");const i=LG_TOP.indexOf(l);if(i>=0)return i;if(/^UEFA/i.test(l))return 9;if(LG_T1.test(l))return 10;if(LG_T2.test(l))return 20;if(LG_T3.test(l))return 30;return LG_LOW.test(l)?50:40}
-const KEEP_LG=["Eredivisie","Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1", "Championship", "UEFA Champions League", "UEFA Europa League", "UEFA Conference League", "FA Cup", "EFL Cup", "Community Shield", "DFB-Pokal", "DFL-Supercup", "Coppa Italia", "Copa del Rey", "Coupe de France", "Trophée des Champions", "Super Cup", "UEFA Nations League", "World Cup 2026"];
+const KEEP_LG=["Eredivisie","Primeira Liga","Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1", "Championship", "UEFA Champions League", "UEFA Europa League", "UEFA Conference League", "FA Cup", "EFL Cup", "Community Shield", "DFB-Pokal", "DFL-Supercup", "Coppa Italia", "Copa del Rey", "Coupe de France", "Trophée des Champions", "Super Cup", "UEFA Nations League", "World Cup 2026"];
 const NAT_RE=/world cup|nations league|\beuro\b|euro 20|european championship|friendl|copa am[eé]rica|africa cup|asian cup|gold cup|finalissima|qualif/i;
 function lgOK(l){const A=allowList();return !A||A.has(l)||NAT_RE.test(l||"")}
 const lgCmp=(a,b)=>lgRank(a)-lgRank(b)||String(a).localeCompare(String(b));
@@ -3432,7 +3442,8 @@ function pml(v){v=LVL(v);
   if(m){const p=(m[2]==="+"?1:-1)*+m[3];if(Math.abs(p)>100)return null;return {ball:m[1]?+m[1]:0,price:p}}
   if(v==="=")return {ball:0,price:0};m=v.match(/^(\d+(?:\.\d+)?)=$/);if(m)return {ball:+m[1],price:0};return null;
 }
-function normTeam(x){x=String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\(n\)/g," ");x=x.replace(/[.'’\/\-]/g," ").replace(/\butd\b/g,"united").replace(/\b(fc|afc|cf|sc|cd|ud|sd|vfb|vfl|tsg)\b/g,"");return x.replace(/\s+/g," ").trim()}
+// Keep Portugal's Vitória SC distinct from Brazil's Vitória before stripping SC.
+function normTeam(x){if(/^vit[oó]ria\s+s\.?c\.?$/i.test(String(x||"").trim()))return "vitoria guimaraes";x=String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\(n\)/g," ");x=x.replace(/[.'’\/\-]/g," ").replace(/\butd\b/g,"united").replace(/\b(fc|afc|cf|sc|cd|ud|sd|vfb|vfl|tsg)\b/g,"");return x.replace(/\s+/g," ").trim()}
 function histMeta(){return S.history.find(d=>d.id==="meta")||{}}
 let TK_SET=null,TK_SIG="",TK_MEMO=new Map();
 function tkKnown(){const sig=S.history.length+":"+S.matches.length;if(TK_SET)return TK_SET;
@@ -3468,6 +3479,11 @@ const clubAliases=new Map([
  ["tokyo verdy 1969","tokyo verdy"],["jef united ichihara chiba","jef united chiba"],["hokkaido consadole sapporo","consadole sapporo"],
  ["tsv eintracht braunschweig","eintracht braunschweig"],["spvgg greuther furth","greuther furth"],
  ["hamburg sv","hamburger sv"],["ssv jahn regensburg","jahn regensburg"],["sg dynamo dresden","dynamo dresden"],
+ ["vitoria de guimaraes","vitoria guimaraes"],["guimaraes","vitoria guimaraes"],
+ ["estrela","estrela da amadora"],["estrela amadora","estrela da amadora"],["c d nacional","nacional"],
+ ["academico viseu","academico de viseu"],["sp braga","braga"],["sporting braga","braga"],
+ ["sporting lisbon","sporting cp"],["sp lisbon","sporting cp"],["gd estoril praia","estoril"],
+ ["chaves","gd chaves"],["sl benfica","benfica"],
  ["hertha bsc","hertha berlin"],["atminia bielefeld","arminia bielefeld"],["inter club d escaldes","inter d escaldes"]
 ]);
 function teamKey0(x){const k=normTeam(x);const a=histMeta().alias||{};const mapped=Object.prototype.hasOwnProperty.call(a,k)&&a[k]||k;const k1=clubAliases.get(mapped)||mapped;
@@ -3773,14 +3789,14 @@ $("#recordDuplicates").onchange=()=>{histPage=1;renderHistory()};
 
 
 const feedGroups=[
- ["League",{"eng.1":"Premier League","eng.2":"Championship","esp.1":"La Liga","ger.1":"Bundesliga","ger.2":"2. Bundesliga","ita.1":"Serie A","fra.1":"Ligue 1","ned.1":"Eredivisie","jpn.1":"J1 League"}],
+ ["League",{"eng.1":"Premier League","eng.2":"Championship","esp.1":"La Liga","ger.1":"Bundesliga","ger.2":"2. Bundesliga","ita.1":"Serie A","fra.1":"Ligue 1","ned.1":"Eredivisie","por.1":"Primeira Liga","jpn.1":"J1 League"}],
  ["UEFA · FIFA",{"uefa.champions":"UEFA Champions League","uefa.europa":"UEFA Europa League","uefa.europa.conf":"UEFA Conference League","uefa.nations":"UEFA Nations League","fifa.world":"World Cup 2026"}],
  ["ပြည်တွင်းဖလား",{"eng.fa":"FA Cup","eng.league_cup":"EFL Cup","esp.copa_del_rey":"Copa del Rey","ger.dfb_pokal":"DFB-Pokal","ita.coppa_italia":"Coppa Italia","fra.coupe_de_france":"Coupe de France"}],
  ["Super Cup",{"uefa.super_cup":"UEFA Super Cup","eng.charity":"Community Shield","ger.super_cup":"DFL-Supercup","fra.super_cup":"Trophée des Champions","esp.super_cup":"Spanish Super Cup","ita.super_cup":"Italian Super Cup"}]
 ];
-const feedExtra={"eng.3": "League One", "esp.2": "Segunda División", "ita.2": "Serie B", "fra.2": "Ligue 2", "por.1": "Primeira Liga", "sco.1": "Scottish Premiership", "bel.1": "Belgian Pro League", "tur.1": "Süper Lig", "aut.1": "Austrian Bundesliga", "sui.1": "Swiss Super League", "den.1": "Danish Superliga", "gre.1": "Greek Super League", "nor.1": "Eliteserien", "swe.1": "Allsvenskan", "mya.1": "Myanmar National League", "tha.1": "Thai League 1", "kor.1": "K League 1", "chn.1": "Chinese Super League", "aus.1": "A-League Men", "ksa.1": "Saudi Pro League", "usa.1": "MLS", "mex.1": "Liga MX", "bra.1": "Brasileirão", "arg.1": "Argentina Primera", "fifa.friendly": "International / Friendly", "aff.championship": "AFF / ASEAN Cup"};
+const feedExtra={"eng.3": "League One", "esp.2": "Segunda División", "ita.2": "Serie B", "fra.2": "Ligue 2", "sco.1": "Scottish Premiership", "bel.1": "Belgian Pro League", "tur.1": "Süper Lig", "aut.1": "Austrian Bundesliga", "sui.1": "Swiss Super League", "den.1": "Danish Superliga", "gre.1": "Greek Super League", "nor.1": "Eliteserien", "swe.1": "Allsvenskan", "mya.1": "Myanmar National League", "tha.1": "Thai League 1", "kor.1": "K League 1", "chn.1": "Chinese Super League", "aus.1": "A-League Men", "ksa.1": "Saudi Pro League", "usa.1": "MLS", "mex.1": "Liga MX", "bra.1": "Brasileirão", "arg.1": "Argentina Primera", "fifa.friendly": "International / Friendly", "aff.championship": "AFF / ASEAN Cup"};
 const feedSports=Object.assign({},feedExtra,...feedGroups.map(g=>g[1]));
-const feedAliases={"Bundesliga 2":"ger.2","2.Bundesliga":"ger.2","German 2. Bundesliga":"ger.2","Japan J1 League":"jpn.1","Japanese J1 League":"jpn.1","England Championship":"eng.2","English League Championship":"eng.2","EFL Championship":"eng.2","Champions League":"uefa.champions","Europa League":"uefa.europa","Conference League":"uefa.europa.conf","UEFA Europa Conference League":"uefa.europa.conf","Carabao Cup":"eng.league_cup","Spain Super":"esp.super_cup","Italy Super":"ita.super_cup","Supercopa":"esp.super_cup","Supercoppa":"ita.super_cup","Super Cup":"uefa.super_cup"};
+const feedAliases={"Liga Portugal":"por.1","Portugal Primeira Liga":"por.1","Portuguese Primeira Liga":"por.1","Liga Portugal Betclic":"por.1","Bundesliga 2":"ger.2","2.Bundesliga":"ger.2","German 2. Bundesliga":"ger.2","Japan J1 League":"jpn.1","Japanese J1 League":"jpn.1","England Championship":"eng.2","English League Championship":"eng.2","EFL Championship":"eng.2","Champions League":"uefa.champions","Europa League":"uefa.europa","Conference League":"uefa.europa.conf","UEFA Europa Conference League":"uefa.europa.conf","Carabao Cup":"eng.league_cup","Spain Super":"esp.super_cup","Italy Super":"ita.super_cup","Supercopa":"esp.super_cup","Supercoppa":"ita.super_cup","Super Cup":"uefa.super_cup"};
 const feedCodes=new Map([...Object.entries(feedSports).map(([code,name])=>[name.toLowerCase(),code]),...Object.entries(feedAliases).map(([name,code])=>[name.toLowerCase(),code])]);
 function feedCode(name){return feedCodes.get(String(name||"").trim().toLowerCase())}
 const feedSuper=new Set(["uefa.super_cup","esp.super_cup","ita.super_cup"]);
@@ -4940,10 +4956,10 @@ function nlDisplayRows(rows){
 }
 let nlDisplayBase,nlDisplayMap;
 function nlHistoryPrice(m){
-  if(!["Eredivisie","J1 League","2. Bundesliga"].includes(m.league)||m.noRes||!completedScore(m))return "";
+  if(!isArchiveLeague(m.league)||m.noRes||!completedScore(m))return "";
   const rows=allRecs();
   if(rows!==nlDisplayBase){
-    const items=nlDisplayRows(rows.filter(o=>["Eredivisie","J1 League","2. Bundesliga"].includes(o.league)));
+    const items=nlDisplayRows(rows.filter(o=>isArchiveLeague(o.league)));
     const index=new Map();
     for(const o of items){
       const key=nlKey(marketRow(o));
@@ -4977,8 +4993,12 @@ function nlReason(){
 // League archives are opt-in. The single stable document also guards concurrent imports.
 const leagueArchives=[
   {id:"j1",doc:"jpn1_20261219",league:"J1 League",code:"jpn.1",file:"j1-20261219.json",count:1465,refs:"j1Refs",sha:"b628ccbe6ecb5316d61aa3821977a421b77dcc6d5e070ecf5b23a2f8e92f6d4d"},
-  {id:"d2",doc:"ger2_20261220",league:"2. Bundesliga",code:"ger.2",file:"d2-20261220.json",count:1062,refs:"d2Refs",sha:"15666b3268526c914bd798919b4b4783a93e65a9af9cc31aa48db0f25ab77868"}
+  {id:"d2",doc:"ger2_20261220",league:"2. Bundesliga",code:"ger.2",file:"d2-20261220.json",count:1062,refs:"d2Refs",sha:"15666b3268526c914bd798919b4b4783a93e65a9af9cc31aa48db0f25ab77868"},
+  {id:"pt",doc:"por1_20261226",league:"Primeira Liga",code:"por.1",file:"por1-20261226.json",count:1052,refs:"ptRefs",sha:"83bd34349b46c5fbd993894f8aa8311fcde7507d317b324d226301eb16e01d16"}
 ];
+function isArchiveLeague(league){
+  return league==="Eredivisie"||leagueArchives.some(c=>c.league===league);
+}
 async function leagueArchive(config){
   const res=await fetch(config.file+"?v="+APP_VER,{cache:"no-store",signal:AbortSignal.timeout(30000)});
   if(!res.ok)throw Error("archive");
@@ -5124,7 +5144,7 @@ function nlState(){
 }
 // Match by ordered teams, MMT date and FT. Reject conflicting event IDs and kickoff times.
 function nlKey(r){
-  if(!["Eredivisie","J1 League","2. Bundesliga"].includes(r[2])||!historyReady(r))return "";
+  if(!isArchiveLeague(r[2])||!historyReady(r))return "";
   return JSON.stringify([r[2],r[0],teamKey(r[3]),teamKey(r[4]),+r[5],+r[6]]);
 }
 function nlIndex(rows){
@@ -5146,7 +5166,7 @@ function nlReferenceIndex(){
   return nlIndex([...(S.history.find(d=>d.id===nlDoc)?.nlRefs||[]),...leagueArchives.flatMap(c=>S.history.find(d=>d.id===c.doc)?.[c.refs]||[])]);
 }
 function nlDecorate(o,index,id){
-  if(!["Eredivisie","J1 League","2. Bundesliga"].includes(o.league)||!index.size)return o;
+  if(!isArchiveLeague(o.league)||!index.size)return o;
   const a=nlSource(index,marketRow(o),id);
   if(!a)return o;
   const side=a[7]===1?"home":"away";
@@ -5190,7 +5210,7 @@ function nlMissing(rows){
   }
   for(const d of S.history)for(const r of d.rows||[]){
     remember(r[0],r[3],r[4]);
-    if(r[16]?.source==="ESPN-estimate"||r[2]==="Eredivisie")events.add(String(r[16]?.event));
+    if(r[16]?.source==="ESPN-estimate"||isArchiveLeague(r[2]))events.add(String(r[16]?.event));
   }
   for(const m of S.matches){
     remember(m.date,m.home,m.away);
