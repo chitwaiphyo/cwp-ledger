@@ -1238,7 +1238,6 @@ Total xG — 3.00
       </div>
       <div class="small" id="mvCount"></div>
     </div></details>
-    <div class="row"><button type="button" class="small" id="nlFixtures">Eredivisie · LIVE + ပွဲစဉ် ယူရန်</button><span id="nlFeedStatus" class="small" role="status"></span></div>
     <div class="check-tools" id="actionOptions" role="group" aria-label="ESPN အချက်အလက် စစ်ရန်">
       <div>
         <button type="button" class="check-key" id="liveRefresh">Live Score + FT အားလုံး စစ်ရန်</button>
@@ -1546,6 +1545,9 @@ Total xG — 3.00
       <div class="row"><button class="primary" type="submit">သိမ်းမည်</button><span class="small" id="cErr" style="color:var(--loss)"></span></div>
     </form>
     <div class="panel"><h3>ကိုယ်တိုင် ထည့်ထားသည်များ</h3><div class="tbl-wrap" id="customList"></div></div>
+    <details class="box" id="leagueTools">
+      <summary class="box-h"><span>League History · ထည့်ရန် / ပြင်ရန်</span><span class="box-arrow"></span></summary>
+      <div class="box-body">
     <details class="box" id="ptBox">
       <summary class="box-h"><span>🇵🇹 Portugal Primeira Liga · History ထည့်ရန်</span><span class="box-arrow"></span></summary>
       <div class="box-body">
@@ -1579,12 +1581,15 @@ Total xG — 3.00
     <details class="box" id="nlRepair">
       <summary class="box-h"><span>History ကြေး ပြင်ဆင်ရန် · Eredivisie</span><span class="box-arrow"></span></summary>
       <div class="box-body">
+    <div class="row"><button type="button" class="small" id="nlFixtures">Eredivisie · LIVE + ပွဲစဉ် ယူရန်</button><span id="nlFeedStatus" class="small" role="status"></span></div>
         <button class="btn primary" id="nlImport">Eredivisie · History + ကြေးသုံးမျိုး ထည့်ရန်</button>
         <button type="button" id="nlSee">Eredivisie ကြေးကြည့်ရန်</button>
         <div role="status" id="nlMessage" class="small"></div>
         <div id="nlPreview" hidden class="tbl-wrap" style="max-height:340px;overflow:auto"></div>
         <strong class="small" id="nlStatus" role="status"></strong>
         <div class="small muted">နယ်သာလန် · 2023–24 မှ 21/12/2026 အထိ · ရှိပြီးသားပွဲတွင် ကြေးလွတ်များသာ ဖြည့်မည်။ ဘော်ဒီ၊ ဂိုးပေါင်း ≈ Football-Data (FD) / ESPN မှ ခန့်မှန်းမြန်မာကြေး · BTTS Yes/No · မှတ်တမ်း 841၊ ဒိုင်အမည်ပါ 151၊ OddsPortal ပျမ်းမျှ 77။ <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday contributors</a></div>
+      </div>
+    </details>
       </div>
     </details>
   </section>
@@ -1852,7 +1857,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.20";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.21";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2457,7 +2462,7 @@ function route(){
   if(h==="history")renderHistory();
   if(h==="stats"){renderStats();autoRefresh()}
   if(h==="leagues")try{renderRank()}catch(e){}
-  if(h==="leagues"&&$("#nlRepair").open)nlState();
+  if(h==="leagues"){refreshLeagueTools();if($("#nlRepair").open)nlState()}
   if(h==="aha")renderAha();
   if(h==="match"){if(!viewMatch){location.hash="matches";return}renderMatchDetail();renderAI();window.scrollTo(0,0)}
   if(h==="matches"||h==="match"||h==="statement"||h==="stats")liveTick();
@@ -4996,6 +5001,11 @@ const leagueArchives=[
   {id:"d2",doc:"ger2_20261220",league:"2. Bundesliga",code:"ger.2",file:"d2-20261220.json",count:1062,refs:"d2Refs",sha:"15666b3268526c914bd798919b4b4783a93e65a9af9cc31aa48db0f25ab77868"},
   {id:"pt",doc:"por1_20261226",league:"Primeira Liga",code:"por.1",file:"por1-20261226.json",count:1052,refs:"ptRefs",sha:"83bd34349b46c5fbd993894f8aa8311fcde7507d317b324d226301eb16e01d16"}
 ];
+function refreshLeagueTools(){
+  for(const {id,doc} of leagueArchives){
+    $("#"+id+"Box").hidden=S.history.some(d=>d.id===doc);
+  }
+}
 function isArchiveLeague(league){
   return league==="Eredivisie"||leagueArchives.some(c=>c.league===league);
 }
@@ -5035,6 +5045,7 @@ for(const config of leagueArchives)$("#"+config.id+"Import").onclick=async()=>{
     pick.checked=true;feedCount();
     try{localStorage.setItem(feedKey,JSON.stringify(feedConfig()))}catch{}
     status.textContent=(result===null?"သွင်းပြီးသားဖြစ်သည်။":("အသစ် "+result+" ပွဲ · ထပ်တူဖြစ်နိုင်၍ ကျော်ထား "+(rows.length-result)+" ပွဲ"))+" · History → "+config.league;
+    toast(status.textContent);
   }catch(e){
     status.textContent=e.message==="sync"?nlReason():"သိမ်းပြီးကြောင်း မအတည်ပြုနိုင်ပါ။ အင်တာနက်နှင့် Sync စစ်ပြီး ထပ်နှိပ်ပါ။";
   }finally{nlBusy=btn.disabled=false}
@@ -9328,7 +9339,7 @@ function render(){
   const h=$("#hdrNet");h.textContent=fmtS(net);h.className="num "+cls(net);
   $("#hdrPend").textContent=pn?`· စောင့်ဆဲ ${pn} ပွဲ (${fmt(pend)})`:"";
   $("#exampleNote").hidden=!(S.bets.some(b=>b.example)||S.dealers.some(d=>d.example)||S.matches.some(m=>m.example));
-  renderLedger();renderDealers();if(!$("#v-stats").hidden){renderStats();}renderLeaguePicker();renderLeagueCountries();renderPurge();payMode();renderMatches();renderStatement();if(!$("#v-match").hidden)renderMatchDetail();if(!$("#v-history").hidden)renderHistory();if(!$("#v-aha").hidden)renderAha();
+  renderLedger();renderDealers();if(!$("#v-stats").hidden){renderStats();}renderLeaguePicker();renderLeagueCountries();refreshLeagueTools();renderPurge();payMode();renderMatches();renderStatement();if(!$("#v-match").hidden)renderMatchDetail();if(!$("#v-history").hidden)renderHistory();if(!$("#v-aha").hidden)renderAha();
   if(!editingMatch&&$("#mDlWrap")&&MDLD.join()!==[ywsId(),tzoId()].filter(Boolean).join())mDlRender(null);
 }
 $$(".mob-date").forEach(()=>{});
