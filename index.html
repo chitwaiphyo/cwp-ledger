@@ -1238,7 +1238,7 @@ Total xG — 3.00
         <button type="button" class="check-key" id="netUpdate">Update ကြေး</button>
         <label class="chk"><input type="checkbox" id="netAuto" checked> ESPN · မလေးကြေး → မြန်မာကြေး ခန့်မှန်း</label>
         <span id="netStatus" class="small" role="status"></span>
-        <span class="small muted">ပွဲမစမီ ၃ ရက်အတွင်း ကြိုရှာမည် · MMT 12:00 နောက် စတည်ကြေး · 18:00 နောက် ညနေကြေး · ထို့နောက် မိနစ် ၃၀ တိုင်း · App ပြန်ဖွင့်လျှင် လက်ရှိကြေးမှတ်မည်</span>
+        <span class="small muted">ပွဲမစမီ ၂၄ နာရီအတွင်း ကြိုရှာမည် · MMT 12:00 နောက် စတည်ကြေး · 18:00 နောက် ညနေကြေး · ထို့နောက် မိနစ် ၃၀ တိုင်း · App ပြန်ဖွင့်လျှင် လက်ရှိကြေးမှတ်မည်</span>
       </div>
     </div>
     <div id="matchList" style="display:grid;gap:14px"></div>
@@ -1812,7 +1812,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.25";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.26";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -4193,16 +4193,18 @@ function netMilestones(m,at,prices){
 }
 function netSlot(m,now){
   if(!m.time||!beforeKickoff(m)||m.noRes||!newsCode(m))return null;
+  const kickoff=newsAt(m),start=kickoff-86400000;
+  if(!(now>=start&&now<kickoff))return null;
   const day=mBiz(m);
   const noon=Date.parse(day+"T12:00:00+06:30"),evening=noon+21600000;
   // The first available pre-noon quote is for Update only. A single
   // fixture-relative slot also prevents two clients recording it twice.
-  if(now<noon)return newsAt(m)-now<=3*86400000?noon-3*86400000:null;
+  if(now<noon)return start;
   return now<evening?noon:evening+Math.floor((now-evening)/1800000)*1800000;
 }
 function netSlotTaken(m,slot){
   const noon=Date.parse(mBiz(m)+"T12:00:00+06:30");
-  return (m.espnPrices||[]).some(q=>q.slot===slot||(slot<noon&&q.at<noon&&q.line));
+  return (m.espnPrices||[]).some(q=>q.slot===slot||(slot<noon&&q.at>=slot&&q.at<noon&&q.line));
 }
 function netEstimateActive(m){
   const last=m.lines?.at(-1);
@@ -4239,7 +4241,7 @@ async function recordNet(m,quote,at,manual){
     const current={...fbDec(snap),id:m.id};
     if(newsKey(current)!==newsKey(m)||!beforeKickoff(current)||current.noRes)return false;
     const slot=netSlot(current,at),prices=current.espnPrices||[];
-    if(!manual&&(!slot||netSlotTaken(current,slot)))return false;
+    if(!slot||(!manual&&netSlotTaken(current,slot)))return false;
     if(prices.some(q=>q.at>=at))return false;
     const reference=!!current.line&&!netEstimateActive(current);
     const row={...quote,at,slot,manual,reference,milestone:netMilestones(current,at,prices)};
@@ -4275,13 +4277,12 @@ async function updateNet(manual=false,only=null){
     if(selected&&!selected.has(newsCode(m)))continue;
     if(only&&only!==m.id||!m.time||m.noRes||!beforeKickoff(m)||!newsCode(m))continue;
     const slot=netSlot(m,now),key=newsKey(m);
-    if(manual){if(!only&&newsAt(m)-now>3*86400000)continue}
-    else if(!slot||netSlotTaken(m,slot)||netRetry.get(key+slot)>now)continue;
+    if(!slot||(!manual&&(netSlotTaken(m,slot)||netRetry.get(key+slot)>now)))continue;
     const path=livePath(m);
     if(!groups.has(path))groups.set(path,[]);
     groups.get(path).push(m);
   }
-  if(!groups.size){if(manual)message("စစ်ရန် ပွဲမရှိပါ။");return}
+  if(!groups.size){if(manual)message("၂၄ နာရီအတွင်း စစ်ရန်ပွဲ မရှိပါ။");return}
   netRunning=true;checkState("#netUpdate",true);
   status.textContent="ESPN · Body / G O/U / BTTS ≈ Fair စစ်နေသည်…";
   let saved=0,ref=0,missing=0,failed=0;
