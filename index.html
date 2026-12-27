@@ -1482,7 +1482,7 @@ Total xG — 3.00
     </div>
     <div class="panel"><h3>ဒိုင်အလိုက် လက်ကျန်</h3><div class="tbl-wrap" id="dealerTable"></div></div>
     <div class="panel"><h3>ငွေရှင်းမှု မှတ်တမ်း</h3><div class="tbl-wrap" id="payTable"></div></div>
-    <div class="panel" style="display:grid;gap:10px"><h3 style="margin:0">💻 ကွန်ပျူတာ (Offline) version နဲ့ ချိတ်ရန်</h3><div id="syncBody" style="display:grid;gap:10px"></div></div>
+    <div class="panel" style="display:grid;gap:10px"><h3 style="margin:0">💾 Backup နှင့် ဖိုင်သွင်းရန်</h3><div id="syncBody" style="display:grid;gap:10px"></div></div>
   </section>
 
   <!-- LEAGUES -->
@@ -1812,7 +1812,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.26";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.27";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2316,6 +2316,161 @@ async function fbInit(){
   addEventListener("pagehide",lock);
   addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 }
+// A reviewed History correction is a separate format, never a full restore or a queue of writes.
+// Only the digest ships with the site. The owner supplies the private evidence locally.
+const historyReviewId="review_20261227";
+const historyReviewHash="75cca3c7bf4ee767f6d9897ac781e7430cca552eec7760157b4a28c0221ae3dd";
+const reviewKey=r=>JSON.stringify(r.slice(0,7));
+const reviewBytes=v=>new TextEncoder().encode(JSON.stringify(v));
+async function checkHistoryReview(file){
+  if(file?.kind!=="cwp-history-review"||file.batch!=="20261227")return false;
+  const digest=await crypto.subtle.digest("SHA-256",reviewBytes(file));
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===historyReviewHash;
+}
+function reviewedFixtureMatch(a,b){
+  if(!a[0]||!a[3]||!a[4]||Math.abs(Date.parse(a[0])-Date.parse(b[0]))>86400000)return false;
+  const h=teamKey(a[3]),v=teamKey(a[4]),home=teamKey(b[3]),away=teamKey(b[4]);
+  return h===home&&v===away||h===away&&v===home;
+}
+function planHistoryReview(file,history,matches){
+  if(history.some(d=>d.id===historyReviewId))return null;
+  const changed=new Map(),existing=[],lookup=new Map(),byDay=new Map();
+  function remember(r){
+    const day=Date.parse(r[0]);
+    if(!Number.isFinite(day))return;
+    if(!byDay.has(day))byDay.set(day,[]);
+    byDay.get(day).push(r);
+  }
+  const add=r=>{
+    const key=reviewKey(r);
+    lookup.set(key,lookup.has(key)?null:r);
+    existing.push(r);remember(r);
+  };
+  for(const doc of history)for(const row of doc.rows||[])add(row);
+  for(const m of matches)remember(marketRow(m));
+  const occupied=(f,except)=>[-86400000,0,86400000].some(delta=>
+    byDay.get(Date.parse(f[0])+delta)?.some(r=>r!==except&&reviewedFixtureMatch(r,f)));
+  const edits=[];
+  for(const change of file.edits){
+    const row=lookup.get(reviewKey(change.before));
+    if(!row||occupied(change.after,row))continue;
+    if([16,17].some(i=>row[i]?.event&&String(row[i].event)!==change.eid))continue;
+    const doc=history.find(d=>d.rows?.includes(row));
+    if(!changed.has(doc.id))changed.set(doc.id,{...doc,rows:doc.rows.slice()});
+    const next=row.slice();
+    for(const i of [0,2,5,6])next[i]=change.after[i];
+    changed.get(doc.id).rows[doc.rows.indexOf(row)]=next;
+    edits.push(change);
+  }
+  const rows=[],quotes=[];
+  const matchKeys=new Map();
+  for(const m of matches){
+    const key=reviewKey(marketRow(m));
+    matchKeys.set(key,matchKeys.has(key)||m.noRes?null:m);
+  }
+  for(const f of file.additions){
+    const ref=file.quotes.find(q=>reviewKey(q.f)===reviewKey(f));
+    if(occupied(f)||matches.some(m=>m.id==="espn_"+ref.eid)||
+       existing.some(r=>[r[16]?.event,r[17]?.event].includes(ref.eid)))continue;
+    const row=[...f,0,"","","","","","","2026-27N",null,{event:ref.eid}];
+    rows.push(row);add(row);
+  }
+  for(const q of file.quotes){
+    const key=reviewKey(q.f);
+    if(q.kind==="h"){
+      const r=lookup.get(key);
+      if(!r||[16,17].some(i=>r[i]?.event&&String(r[i].event)!==q.eid))continue;
+    }else{
+      const m=matchKeys.get(key);
+      if(!m||(/^espn_\d+$/.test(m.id)&&m.id!=="espn_"+q.eid))continue;
+    }
+    quotes.push(q);
+  }
+  if(!edits.length&&quotes.length<=rows.length)throw Error("unmatched");
+  const archive={id:historyReviewId,rows,review:{batch:file.batch,edits,quotes}};
+  const changes=[...changed.values(),archive];
+  if(changes.some(d=>reviewBytes(d).length>970000))throw Error("size");
+  return {changes,edits,rows,quotes,skipped:file.edits.length-edits.length+file.additions.length-rows.length+file.quotes.length-quotes.length};
+}
+function historyReviewSummary(plan){
+  return "History သီးသန့်  ·  "+plan.edits.length+" ပွဲပြင်  ·  "+plan.rows.length+" ပွဲထည့်\n"+
+    "မူရင်းကြေး ချိတ်ရန် "+plan.quotes.length+" ပွဲ  ·  ကျော်ထား "+plan.skipped+" ခု";
+}
+async function importHistoryReview(file){
+  const busy=()=>!feedReady||!FS||!db||offline||releasePaused||Q.length||queueFault||savingOps||flushing||feedBusy||auditBusy;
+  if(restoring||busy())return alert("Login နဲ့ Sync ပြီးမှ ထပ်စစ်ပါ။");
+  restoring=true;
+  const status=text=>{const out=$("#fbImpMsg");if(out)out.textContent=text};
+  try{
+    if(!await checkHistoryReview(file))return alert("History ဖိုင် မကိုက်ပါ။ မူရင်းပြင်ချက်ဖိုင်ကို ရွေးပါ။");
+    if(!await qLoad()||busy())throw Error("pending");
+    status("History စစ်နေသည်…");
+    const col=FS.collection("history");
+    const snap=await col.get({source:"server"});
+    if(snap.metadata.hasPendingWrites||busy())throw Error("pending");
+    const decode=doc=>({...fbDec(doc),id:doc.id});
+    const docs=snap.docs.map(decode);
+    const plan=planHistoryReview(file,docs,S.matches);
+    if(!plan)return alert("ဒီ History ပြင်ချက်ကို သွင်းပြီးပါပြီ။");
+    const summary=historyReviewSummary(plan);
+    if(!window.confirm(summary+"\n\nရှိပြီးသားကြေး၊ ပွဲစဉ်၊ ထိုးစာရင်းနဲ့ ငွေစာရင်း မပြင်ပါ။\nHistory ကို သိမ်းမလား။"))return;
+    if(!await qLoad()||busy())throw Error("pending");
+    status("History သိမ်းနေသည်…");
+    await storeTransaction(async tx=>{
+      const refs=[col.doc(historyReviewId),...docs.map(d=>col.doc(d.id))];
+      const [marker,...current]=await Promise.all(refs.map(ref=>tx.get(ref)));
+      if(marker.exists)throw Error("applied");
+      if(busy()||current.some((d,i)=>!d.exists||fbEnc(decode(d)).j!==fbEnc(docs[i]).j))throw Error("changed");
+      if(S.history.some(d=>!docs.some(x=>x.id===d.id)))throw Error("changed");
+      if(plan.rows.some(r=>S.matches.some(m=>reviewedFixtureMatch(marketRow(m),r)||m.id==="espn_"+r[16].event)))throw Error("changed");
+      for(const d of plan.changes)tx.set(col.doc(d.id),fbEnc(d),{merge:true});
+    });
+    alert("History သိမ်းပြီးပါပြီ။\n"+summary);
+  }catch(err){
+    alert(err.message==="applied"?"ဒီ History ပြင်ချက်ကို သွင်းပြီးပါပြီ။":
+      "သိမ်းပြီးကြောင်း အတည်မပြုနိုင်ပါ။ Sync ပြီးမှ ဖိုင်ကို ပြန်ရွေးပါ။ ထပ်မသွင်းပါ။ ("+(err.code||"sync")+")");
+  }finally{restoring=false;status("")}
+}
+
+// Archive matches use exact raw fixture identities. Never synthesize a live line, a bet or a price snapshot.
+let reviewedBase,reviewedIndex;
+function reviewQuotes(){
+  if(reviewedBase!==S.history){
+    reviewedBase=S.history;
+    reviewedIndex=new Map();
+    const pack=S.history.find(d=>d.id===historyReviewId)?.review;
+    if(Array.isArray(pack?.quotes))for(const q of pack.quotes){
+      if(!Array.isArray(q?.f)||!q.markets)continue;
+      const key=q.kind+reviewKey(q.f);
+      reviewedIndex.set(key,reviewedIndex.has(key)?null:q);
+    }
+  }
+  return reviewedIndex;
+}
+function withReviewedOdds(row,raw){
+  const idx=reviewQuotes();
+  if(!idx.size)return row;
+  const q=idx.get(row.src+reviewKey(raw||marketRow(row)));
+  if(!q||row.archiveEvent&&row.archiveEvent!==q.eid||
+     row.src==="m"&&/^espn_\d+$/.test(row.id)&&row.id!=="espn_"+q.eid)return row;
+  const {Body,Goal,BTTS}=q.markets;
+  const giver=q.giver===1?"home":"away";
+  row.reviewed=q;
+  if(Body&&!row.body&&(!row.giver||row.giver===giver)){
+    if(q.body&&pml(q.body)){
+      row.giver=giver;row.body=q.body;row.estBody=true;row.reviewBody=Body.source;
+    }else if(Array.isArray(Body.decimal)&&Number.isFinite(Body.line)){
+      row.rawHandicap="Home AH "+(Body.line>0?"+":"")+Body.line+" · "+Body.decimal.join(" / ");
+    }
+  }
+  if(Goal&&!row.goal&&q.goal&&pml(q.goal)){
+    row.goal=q.goal;row.estGoal=true;row.reviewGoal=Goal.source;
+  }
+  if(!row.storedBT&&!row.nlBT&&BTTS?.decimal?.length===2&&BTTS.decimal.every(v=>Number.isFinite(v)&&v>1))
+    row.nlBT={kind:"market",src:BTTS.source+" · "+BTTS.book,yes:BTTS.decimal[0],no:BTTS.decimal[1],event:q.eid};
+  return row;
+}
+
 function validateFullBackup(file){
   if(file?.kind!=="kyay-full" || !file.data) return "Full Backup JSON ဖိုင်ကို ရွေးပါ။";
   let count=0;
@@ -4351,7 +4506,7 @@ function H(){
       o.estBody=r[16].body===r[12]&&r[16].giver===r[7];
       o.estGoal=r[16].goal===r[13];
     }
-    o.body=o.bS||o.bT||o.bE;o.goal=o.gS||o.gT||o.gE;out.push(nlDecorate(o,refs,r[16]?.event));(teams[o.league]=teams[o.league]||new Set()).add(o.home).add(o.away);lg.add(o.league);if(o.season)se.add(o.season)}));
+    o.body=o.bS||o.bT||o.bE;o.goal=o.gS||o.gT||o.gE;out.push(withReviewedOdds(nlDecorate(o,refs,r[16]?.event),r));(teams[o.league]=teams[o.league]||new Set()).add(o.home).add(o.away);lg.add(o.league);if(o.season)se.add(o.season)}));
   out.sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||""));
   HC={key,rows:out,teams,leagues:[...lg].sort(lgCmp),seasons:[...se].sort().reverse()};return out;
 }
@@ -4369,9 +4524,9 @@ function allRecs0(includeDuplicates=false){
   for(const r of H())if(completedScore(r)&&add(r))out.push(r);
   S.matches.forEach(m=>{if(m.noRes||!completedScore(m)||!add(m))return;
     const pl=pdLines(m,true);const first=parseLine((mLines(m)[0]||{}).text,m.home,m.away);
-    out.push(nlDecorate({date:m.date,time:m.time||"",league:m.league,home:m.home,away:m.away,hg:+m.hg,ag:+m.ag,giver:pl.body?pl.body.giver:"",
+    out.push(withReviewedOdds(nlDecorate({date:m.date,time:m.time||"",league:m.league,home:m.home,away:m.away,hg:+m.hg,ag:+m.ag,giver:pl.body?pl.body.giver:"",
       body:pl.body?fmtML(pl.body.ball,pl.body.price):"",goal:pl.goal?fmtML(pl.goal.ball,pl.goal.price):"",
-      bE:first.body?fmtML(first.body.ball,first.body.price):"",gE:first.goal?fmtML(first.goal.ball,first.goal.price):"",src:"m",id:m.id},refs,/^espn_(\d+)$/.exec(m.id)?.[1]))});
+      bE:first.body?fmtML(first.body.ball,first.body.price):"",gE:first.goal?fmtML(first.goal.ball,first.goal.price):"",src:"m",id:m.id},refs,/^espn_(\d+)$/.exec(m.id)?.[1])))});
   out.sort((a,b)=>b.date.localeCompare(a.date));return out;
 }
 function bodyF(r,line){const l=pml(line||r.body);if(!l||!r.giver)return null;return factorOf({market:"body",giver:r.giver,pick:r.giver,ball:l.ball,price:l.price},r.hg,r.ag)}
@@ -4619,7 +4774,9 @@ function marketCatalog(data){
  for(const [id,d,t,l,h,a,hg,ag,b,lines] of data.rows){
    const date=("20"+d).replace(/(....)(..)(..)/,"$1-$2-$3"),time=String(t).padStart(4,"0").replace(/(..)(..)/,"$1:$2");
    const [src,p,n]=b;
-   const quote=p?{src:marketSources[src],yes:n?p/1000:10000/p,no:n?n/1000:10000/(10000-p),kind:n?"market":src===13?"model":"fair"}:null;
+   // Spain–Belgium has no verified bookmaker for the mirrored publisher quote.
+   // Leave it out of the fallback catalog. Explicit user quotes still take priority.
+   const quote=p&&!(id==="760511"&&src===49&&p===1710&&n===1710)?{src:marketSources[src],yes:n?p/1000:10000/p,no:n?n/1000:10000/(10000-p),kind:n?"market":src===13?"model":"fair"}:null;
    add({id,date,time,league:data.leagues[l],home:data.teams[h],away:data.teams[a],hg,ag,quote,lines});
  }
  function find(r){
@@ -4705,17 +4862,17 @@ async function loadMarkets(force=false){
 }
 function marketRow(r){return [r.date,r.time,r.league,r.home,r.away,r.hg,r.ag]}
 function savedBT(r){return r?.[17]?.yes||r?.[17]?.no?r[17]:null}
-function fillRow(r,g){
+function fillRow(r,g,reviewed){
  if(!g)return r;
  const a=r.slice();
  const values=[g.date,g.date===(a[0]||g.date)?g.time:"",g.league,g.home[0],g.away[0],g.hg,g.ag];
  values.forEach((x,i)=>{if(!present(a[i])&&present(x))a[i]=x});
  const q=g.quote;
- if(q?.kind==="market"&&!savedBT(a))a[17]=q;
+ if(!reviewed?.BTTS&&q?.kind==="market"&&!savedBT(a))a[17]=q;
  if(g.lines.length){
    const [giver,body,goal]=g.lines;
-   if(!a[8]&&!a[10]&&!a[12]&&(!a[7]||+a[7]===giver)){a[7]=giver;a[12]=body}
-   if(!a[9]&&!a[11]&&!a[13])a[13]=goal;
+   if(!reviewed?.Body&&!a[8]&&!a[10]&&!a[12]&&(!a[7]||+a[7]===giver)){a[7]=giver;a[12]=body}
+   if(!reviewed?.Goal&&!a[9]&&!a[11]&&!a[13])a[13]=goal;
    if((!r[12]&&a[12])||(!r[13]&&a[13])){
     const tag={...a[16],source:"FD-estimate",event:g.id};
     if(!r[12]&&a[12])Object.assign(tag,{body,giver});
@@ -4773,7 +4930,8 @@ async function fillHistory(btOnly){
      let changed=false;
      const rows=d.rows.map(r=>{
        total++;
-       if(btOnly&&r[17]!=null)return r;
+       const reviewed=reviewQuotes().get("h"+reviewKey(r))?.markets;
+       if(btOnly&&(r[17]!=null||reviewed?.BTTS))return r;
        const game=btOnly?cat.findBT(r):cat.find(r);
        if(btOnly){
          if(!game){unmatched++;return r}
@@ -4783,7 +4941,7 @@ async function fillHistory(btOnly){
          return next;
        }
        if(!game){unmatched++;return r}
-       const next=fillRow(r,game);
+       const next=fillRow(r,game,reviewed);
        if(JSON.stringify(next)!==JSON.stringify(r)){count++;changed=true}
        return next;
      });
@@ -4993,26 +5151,26 @@ function nlDisplayRows(rows){
 }
 let nlDisplayBase,nlDisplayMap;
 function nlHistoryPrice(m){
-  if(!isArchiveLeague(m.league)||m.noRes||!completedScore(m))return "";
+  if(m.noRes||!completedScore(m)||(!isArchiveLeague(m.league)&&!reviewQuotes().has("m"+reviewKey(marketRow(m)))))return "";
   const rows=allRecs();
   if(rows!==nlDisplayBase){
-    const items=nlDisplayRows(rows.filter(o=>isArchiveLeague(o.league)));
+    const items=nlDisplayRows(rows.filter(o=>isArchiveLeague(o.league)||o.reviewed));
     const index=new Map();
     for(const o of items){
-      const key=nlKey(marketRow(o));
+      const key=isArchiveLeague(o.league)?nlKey(marketRow(o)):reviewKey(marketRow(o));
       if(key)index.set(key,index.has(key)?null:o);
     }
     nlDisplayMap=index;
     nlDisplayBase=rows;
   }
-  const r=nlDisplayMap.get(nlKey(marketRow(m)));
+  const r=nlDisplayMap.get(isArchiveLeague(m.league)?nlKey(marketRow(m)):reviewKey(marketRow(m)));
   if(!r||r.time&&m.time&&String(r.time).padStart(5,"0")!==String(m.time).padStart(5,"0"))return "";
   const event=/^espn_(\d+)$/.exec(m.id)?.[1];
   if(r.src==="m"?m.id!==r.id:event&&r.archiveEvent&&event!==String(r.archiveEvent))return "";
-  const bt=r.storedBT||r.nlBT;
+  const bt=r.storedBT||(r.reviewed?btRecord(r):r.nlBT);
   const body=r.body&&r.giver?(r.estBody?"≈ ":"")+esc(r[r.giver])+" "+esc(r.body):"";
   const goal=r.goal?"ဂိုး "+(r.estGoal?"≈ ":"")+esc(r.goal):"";
-  const quotes=[body,goal,bt?btPrice(bt):""].filter(Boolean);
+  const quotes=[body||esc(r.rawHandicap||""),goal,bt?btPrice(bt):""].filter(Boolean);
   return quotes.length?'<div class="small nl-history" style="white-space:normal"><b>History ကြေး</b> · '+quotes.join(" · ")+'</div>':"";
 }
 const nlDoc="ere_ned1_20261220",nlTotal=1068;
@@ -5303,8 +5461,8 @@ function renderHistory(){
     return `<tr data-bt-ft="${btFT(r)}"${r.src==="m"?` class="mrow" data-id="${esc(r.id)}"`:""}><td class="num nowrap">${esc(ddmm(r.date))}<span class="small muted">/${esc(r.date.slice(2,4))}</span>${r.time?`<div>${esc(r.time)}</div>`:""}${recordActions(r)}</td>
     <td class="r team"><a class="tlink ${r.giver==="home"?"giver":""}" data-team="${esc(r.home)}">${esc(r.home)}</a></td><td class="c"><span class="score" style="font-size:17px">${r.hg}–${r.ag}</span></td>
     <td class="team"><a class="tlink ${r.giver==="away"?"giver":""}" data-team="${esc(r.away)}">${esc(r.away)}</a></td>
-    <td class="c nowrap">${bChg?`<span class="small muted strike">${esc(r.bE)}</span> → `:""}<span class="line-tag">${esc(r.body||"—")}</span>${r.estBody?`<div class="small muted" title="ခန့်မှန်းမြန်မာကြေး">≈ ${r.estimateSource}</div>`:""}</td><td class="c">${bodyChip(bodyF(r))}</td>
-    <td class="c nowrap">${gChg?`<span class="small muted strike">${esc(r.gE)}</span> → `:""}<span class="line-tag">${esc(r.goal||"—")}</span>${r.estGoal?`<div class="small muted" title="ခန့်မှန်းမြန်မာကြေး">≈ ${r.estimateSource}</div>`:""}</td><td class="c">${goalChip(goalF(r))}</td>
+    <td class="c nowrap">${bChg?`<span class="small muted strike">${esc(r.bE)}</span> → `:""}<span class="line-tag">${esc(r.body||r.rawHandicap||"—")}</span>${r.estBody?`<div class="small muted" title="ခန့်မှန်းမြန်မာကြေး">≈ ${esc(r.reviewBody||r.estimateSource)}</div>`:""}</td><td class="c">${bodyChip(bodyF(r))}</td>
+    <td class="c nowrap">${gChg?`<span class="small muted strike">${esc(r.gE)}</span> → `:""}<span class="line-tag">${esc(r.goal||"—")}</span>${r.estGoal?`<div class="small muted" title="ခန့်မှန်းမြန်မာကြေး">≈ ${esc(r.reviewGoal||r.estimateSource)}</div>`:""}</td><td class="c">${goalChip(goalF(r))}</td>
     <td class="c small nowrap bt-history">${btHistory(r)}</td><td class="small muted">${lgTag(r.league)}</td></tr>`}).join("")}</tbody></table>`+(f.length?"":'<div class="empty"><span class="muted">ကိုက်တဲ့ပွဲ မရှိပါ။</span></div>');
   $("#hMore").hidden=show.length>=f.length;$("#hCount").textContent=f.length?`${show.length} / ${f.length} ပွဲ ပြထားသည်`:"";
 }
@@ -6178,7 +6336,7 @@ function renderSyncPanel(){
     el.innerHTML=`<div class="notice"><span>☁️ <b>Firebase version</b> <span class="chip">App ဗားရှင်း ${APP_VER}</span> — Data ကို Cloud (Firestore) မှာ သိမ်းပါတယ်။ ဖုန်း/ကွန်ပျူတာ ဘယ်ကဖွင့်ဖွင့် စာရင်းတူတူ မြင်ရပါမယ်။${u?` · Login: <b>${esc(u.email||"")}</b>`:""}</span></div>
     <div class="steps small"><b>① Data အပြည့် သွင်း</b> — Claude version (သို့) Offline version က ထုတ်ထားတဲ့ <b>kyay-data-….json</b> ကို သွင်းရင် Firebase ထဲက Data ကို အစားထိုးပါမယ်။</div>
     <div class="row"><label class="btn-file"><input type="file" accept=".json,application/json" id="syImpFull" hidden><span class="btnlike">📥 Data ဖိုင် အပြည့် သွင်း (အစားထိုး)</span></label><span class="small muted" id="fbImpMsg"></span></div>
-    <div class="steps small"><b>② ပြင်ဆင်မှု ဖိုင် သွင်း</b> — Claude (သို့) Offline version က ထုတ်ပေးတဲ့ <b>kyay-changes-….json</b> ကို ပေါင်းထည့်ပါမယ်။</div>
+    <div class="steps small"><b>② ပြင်ဆင်မှု ဖိုင် သွင်း</b> — <b>CWP-History-Fix</b> ဖိုင်ဆိုရင် အရေအတွက် စစ်ပြီး အတည်ပြုမှ History သီးသန့် သိမ်းပါမယ်။ kyay-changes ဖိုင်လည်း သွင်းနိုင်ပါတယ်။</div>
     <div class="row"><label class="btn-file"><input type="file" accept=".json,application/json" id="syImpOps" hidden><span class="btnlike">📥 ပြင်ဆင်မှု ဖိုင် သွင်း</span></label></div>
     <div class="row"><button type="button" id="syExpFull">💾 Backup အပြည့် ထုတ်</button>${u?'<button type="button" class="ghost" id="fbOut">🚪 Logout</button>':""}</div>`;
   }else if(STANDALONE){const L=logLoad();
@@ -6204,6 +6362,10 @@ $("#syncBody").addEventListener("click",async e=>{const b=e.target.closest("butt
   if(b.id==="syClearLog")arm(b,()=>{try{localStorage.setItem(LLOG,"[]")}catch(_){}renderSyncPanel();toast("စာရင်း ရှင်းပြီး")});
 });
 $("#syncBody").addEventListener("change",async e=>{const inp=e.target;if(inp.type!=="file")return;let j;try{j=await readFile(inp)}catch(err){toast("ဖိုင် ဖတ်မရပါ");inp.value="";return}inp.value="";
+  if(j?.kind==="cwp-history-review"){
+    if(!FIREBASE||inp.id!=="syImpOps"){alert("② ပြင်ဆင်မှု ဖိုင် သွင်း ကို ရွေးပါ။");return}
+    await importHistoryReview(j);return;
+  }
   if(inp.id==="syImpFull"){
     const issue=validateFullBackup(j);
     if(issue){toast(issue);return}
