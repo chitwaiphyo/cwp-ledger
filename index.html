@@ -1857,7 +1857,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.22";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.23";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -1865,11 +1865,37 @@ let db=null;const LS="kyay-ledger-v1",LC="kyay-cache-v1",LQ="kyay-queue-v1";
 let Q=[],flushing=false,lastOk=0,offline=false;
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||"{}");COLS.forEach(c=>S[c]=Array.isArray(o[c])?o[c]:[])}catch(e){}}
 function idbOpen(){return new Promise((ok,no)=>{try{const r=indexedDB.open("kyay-offline",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
-async function idbGet(k){try{const d=await idbOpen();return await new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function idbGet(k){let d;try{d=await idbOpen();return await new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}finally{d?.close()}}
 let idbT;function idbSave(){clearTimeout(idbT);idbT=setTimeout(async()=>{try{const o={};COLS.forEach(c=>o[c]=S[c]);const d=await idbOpen();d.transaction("kv","readwrite").objectStore("kv").put(o,LS)}catch(e){toast("သိမ်းမရပါ — Backup ထုတ်ထားပါ")}},300)}
 function lsSave(){if(STANDALONE){idbSave();return}try{const o={};COLS.forEach(c=>o[c]=S[c]);localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
 function cacheLoad(){try{const o=JSON.parse(localStorage.getItem(LC)||"null");if(o){COLS.forEach(c=>{if(Array.isArray(o[c]))S[c]=o[c]});return true}}catch(e){}return false}
-let cacheT;function cacheSave(){if(STANDALONE)return;clearTimeout(cacheT);cacheT=setTimeout(()=>{try{const o={};COLS.forEach(c=>o[c]=S[c]);localStorage.setItem(LC,JSON.stringify(o))}catch(e){try{const o={};COLS.filter(c=>c!=="history").forEach(c=>o[c]=S[c]);localStorage.setItem(LC,JSON.stringify(o))}catch(_){}}},400)}
+let cacheT,cachedHistory;
+async function saveHistoryCache(rows,key){
+  const d=await idbOpen();
+  try{
+    await new Promise((ok,no)=>{
+      const tx=d.transaction("kv","readwrite");
+      tx.oncomplete=ok;tx.onabort=()=>no(tx.error);
+      tx.objectStore("kv").put(rows,key);
+    });
+  }finally{d.close()}
+}
+function cacheSave(){
+  if(STANDALONE)return;
+  clearTimeout(cacheT);
+  cacheT=setTimeout(async()=>{
+    const rows=S.history,owner=FIREBASE&&fbStarted?FB_UID:null;
+    if(FIREBASE&&!owner)return;
+    if(owner&&cachedHistory!==rows){
+      try{await saveHistoryCache(rows,LC+":history:"+owner);cachedHistory=rows}
+      catch{ /* Keep the legacy cache path if IndexedDB is unavailable. */ }
+      if(!fbStarted||S.history!==rows)return;
+    }
+    const o={};for(const c of COLS)if(c!=="history"||!owner||cachedHistory!==rows)o[c]=S[c];
+    try{localStorage.setItem(LC,JSON.stringify(o))}
+    catch{try{delete o.history;localStorage.setItem(LC,JSON.stringify(o))}catch{}}
+  },400)
+}
 let releasePaused=false;
 function storeTransaction(work){
   return FS.runTransaction(async tx=>{
@@ -1970,7 +1996,7 @@ const matchError=field=>Object.assign(new Error("match-conflict"),{field});
 // Inputs may remain on screen while the Firestore listener replaces S.matches.
 function rememberInputs(root){
   const byId=new Map(S.matches.map(m=>[m.id,m]));
-  for(const tr of root.querySelectorAll("tr[data-id]"))tr.matchBase=byId.get(tr.dataset.id);
+  for(const tr of root.querySelectorAll("tr[data-id]"))tr.matchBase??=byId.get(tr.dataset.id);
 }
 function matchEdit(base,next){
   if(base===null&&next)return {kind:"create",row:matchJSON(next)};
@@ -2077,6 +2103,7 @@ function applyLocal(op){
     if(!op.conflict)try{previewMatch(op)}catch{/* Snapshots can precede acknowledgement. Only a server transaction decides conflicts. */}
     return;
   }
+  if(op.col==="history"){S.history=S.history.slice();historyRevision++;HC_T=null}
   const arr=S[op.col];
   if(op.op==="del")S[op.col]=arr.filter(x=>x.id!==op.id);
   else{const i=arr.findIndex(x=>x.id===op.id),o=Object.assign({id:op.id},op.data);if(i>=0)arr[i]=o;else arr.push(o)}
@@ -2246,14 +2273,30 @@ function dbStart(){
   S.mode="db";render();
   const timer=setTimeout(()=>{offline=true;setSync();showStoreNote("<span>လိုင်းမကောင်းလို့ server နဲ့ ချိတ်ဆက်နေဆဲ… နောက်ဆုံးသိမ်းထားတဲ့ စာရင်းကို ပြထားပြီး အသစ်သွင်းတာတွေကို ယာယီသိမ်းထားပါမယ်။</span>",true)},10000);
   const got={};
+  let frame=0;
+  function scheduleRender(){
+    if(!frame)frame=requestAnimationFrame(()=>{frame=0;render(true)});
+  }
   COLS.forEach(c=>{
+    let initialized=false;
     db.collection(c).onSnapshot(snap=>{
+      // A server acknowledgement still advances sync status even without data changes.
+      const changed=!initialized||!snap.changes||snap.changes.length>0||Q.some(op=>op.col===c);
+      if(c==="history"&&!initialized&&snap.metadata?.fromCache&&S.history.length){setSync();return}
+      if(changed){
       if(c==="matches"){AR_C=null;HC_T=null}
       if(c==="history"){historyRevision++;HC_T=null;if(!auditBusy && auditSource.length)clearAudit();$("#hTeams").replaceChildren()}
-      S[c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+      if(c==="history"&&initialized&&snap.changes){
+        const prev=new Map(S.history.map(d=>[d.id,d]));
+        const edited=new Set(snap.changes.map(change=>change.doc.id));
+        S.history=snap.docs.map(d=>!edited.has(d.id)&&prev.has(d.id)?prev.get(d.id):{id:d.id,...d.data()});
+      }else S[c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
       Q.filter(op=>op.col===c).forEach(applyLocal);
+      initialized=true;
+      cacheSave();scheduleRender();
+      }
       if(!snap.metadata||!snap.metadata.fromCache){got[c]=1;if(COLS.every(k=>got[k])){clearTimeout(timer);offline=false;showStoreNote("");flushQ();if(!feedReady){feedReady=true;setTimeout(autoFeed,1000);setTimeout(()=>updateNet(),3500);setTimeout(newsAuto,1800)}}}
-      cacheSave();render();setSync();
+      setSync();
     },err=>{clearTimeout(timer);showStoreNote("<span>စာရင်းဒေတာ ဖတ်မရပါ ("+esc(err&&err.code)+")။ စာမျက်နှာ ပြန်ဖွင့်ကြည့်ပါ။</span>",true)});
   });
   window.addEventListener("online",()=>{offline=false;flushQ()});
@@ -2267,7 +2310,7 @@ function dbStart(){
 const fbEnc=o=>{const x=Object.assign({},o);delete x.id;return {j:JSON.stringify(x),t:Date.now()}};
 const fbDec=d=>{const x=d.data()||{};if(typeof x.j==="string"){try{return JSON.parse(x.j)}catch(e){}}return x};
 function fbAdapter(fs){return {collection:c=>({doc:id=>({set:data=>fs.collection(c).doc(id).set(fbEnc(data)),delete:()=>fs.collection(c).doc(id).delete()}),
-  onSnapshot:(ok,no)=>fs.collection(c).onSnapshot({includeMetadataChanges:true},snap=>ok({docs:snap.docs.map(d=>({id:d.id,data:()=>fbDec(d)})),metadata:snap.metadata}),no)})}}
+  onSnapshot:(ok,no)=>fs.collection(c).onSnapshot({includeMetadataChanges:true},snap=>ok({docs:snap.docs.map(d=>({id:d.id,data:()=>fbDec(d)})),changes:snap.docChanges?.(),metadata:snap.metadata}),no)})}}
 function fbLoginForm(msg){
   showStoreNote(`<form id="fbLogin" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%"><b>🔐 Login ဝင်ပါ</b>
   <input type="email" id="fbEm" placeholder="Email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required style="flex:1;min-width:180px">
@@ -2306,8 +2349,12 @@ async function fbInit(){
     if(fbStarted)return;
     if(!await qLoad())return fail();
     if(turn!==epoch||auth.currentUser?.uid!==FB_UID)return;
+    const history=await idbGet(LC+":history:"+u.uid);
+    if(turn!==epoch||auth.currentUser?.uid!==FB_UID||fbStarted)return;
     fbStarted=true;
-    cacheLoad();Q.forEach(applyLocal);
+    cacheLoad();
+    if(Array.isArray(history)&&!S.history.length){S.history=history;cachedHistory=history}
+    Q.forEach(applyLocal);
     showStoreNote("");db=fbAdapter(FS);dbStart();renderSyncPanel();setSync();
     document.documentElement.classList.remove("auth-lock");
   },fail);
@@ -3853,6 +3900,7 @@ function syncHistorySports(){
  $("#feedMissing").textContent=missing.length?"ESPN မချိတ်ရသေးသော History ပြိုင်ပွဲ · "+missing.join("၊ "):"";
  feedCount();
 }
+function autoLeagues(){return new Set(feedConfig().leagues)}
 function feedConfig(){
   return {leagues: $$("#feedLeagues input:checked").map(x=>x.value),auto:$("#feedAuto").checked,fixtures:$("#feedNew").checked,results:$("#feedFT").checked};
 }
@@ -4256,7 +4304,9 @@ async function updateNet(manual=false,only=null){
   const message=t=>{status.textContent=t;if(manual)toast(t)};
   if(!newsOnline()||feedBusy){if(manual)message("Sync ပြီးမှ ကြေးပြန်စစ်ပါ။");return}
   if(!manual&&document.activeElement?.matches('input:not([type="checkbox"]):not([type="radio"]),textarea'))return;
+  const selected=manual?null:autoLeagues();
   for(const m of S.matches){
+    if(selected&&!selected.has(newsCode(m)))continue;
     if(only&&only!==m.id||!m.time||m.noRes||!beforeKickoff(m)||!newsCode(m))continue;
     const slot=netSlot(m,now),key=newsKey(m);
     if(manual){if(!only&&newsAt(m)-now>3*86400000)continue}
@@ -4697,7 +4747,9 @@ function fillRow(r,g){
  }
  return a;
 }
+let pendingBase;
 function pendingHistory(){
+ if(pendingBase===S.history)return;pendingBase=S.history;
  const items=[];
  for(const d of S.history)d.rows?.forEach((r,i)=>{
    if(!historyReady(r))items.push('<div class="row">'+recordActions({src:"h",docId:d.id,rowIndex:i,revision:historyRevision})+esc([r[0],r[2],r[3]||"?", "vs",r[4]||"?",(r[5]??"")+" – "+(r[6]??"")].join(" "))+'</div>');
@@ -5334,6 +5386,17 @@ $("#nlImport").onclick=async()=>{
   }finally{nlBusy=false;nlState()}
 };
 $("#nlRepair").addEventListener("toggle",()=>{if($("#nlRepair").open)nlState()});
+let leagueViewBase,leagueViews;
+function historyView(recs,league){
+  if(leagueViewBase!==recs){
+    leagueViewBase=recs;leagueViews=new Map();
+    for(const r of recs){
+      if(!leagueViews.has(r.league))leagueViews.set(r.league,[]);
+      leagueViews.get(r.league).push(r);
+    }
+  }
+  return nlDisplayRows(league?(leagueViews.get(league)||[]):recs);
+}
 function renderHistory(){
   renderTeamCoverage();
   pendingHistory();
@@ -5341,14 +5404,14 @@ function renderHistory(){
   auditLeagues();
   try{hcFill()}catch(e){}
   if($("#hcOut").children.length)hcRender();
-  const rows=nlDisplayRows($("#recordDuplicates").checked?allRecs0(true):allRecs());H();
+  const rows=$("#recordDuplicates").checked?allRecs0(true):allRecs();H();
   const ls=$("#hLeague"),sv=$("#hSeason");const lv=ls.value,ssv=sv.value;
   ls.innerHTML='<option value="">ပြိုင်ပွဲ အားလုံး</option>'+[...new Set(rows.map(r=>r.league))].sort(lgCmp).map(x=>`<option>${esc(x)}</option>`).join("");ls.value=lv;
   sv.innerHTML='<option value="">ရာသီ အားလုံး</option>'+HC.seasons.map(x=>`<option>${esc(x)}</option>`).join("");sv.value=ssv;
   const q=$("#hQ").value.trim(),qk=q?normTeam(q):"",qa=q?teamKey(q):"",bl=$("#hLine").value.trim(),gl=$("#hGoal").value.trim();
   document.getElementById("referenceHistory").innerHTML=q&&!$("#recordDuplicates").checked&&!rows.some(r=>teamKey(r.home)===qa||teamKey(r.away)===qa)?referenceHistory(q):"";
   const blN=bl?(pml(bl)?fmtML(pml(bl).ball,pml(bl).price):bl):"",glN=gl?(pml(gl)?fmtML(pml(gl).ball,pml(gl).price):gl):"";
-  let f=rows.filter(r=>(!ls.value||r.league===ls.value)&&(!sv.value||r.season===sv.value)&&(!blN||r.body===blN)&&(!glN||r.goal===glN));
+  let f=historyView(rows,ls.value).filter(r=>(!sv.value||r.season===sv.value)&&(!blN||r.body===blN)&&(!glN||r.goal===glN));
   const mode=$("#btFilter").value;
   if(mode)f=f.filter(r=>{
     if(mode==="yes"||mode==="no")return (r.hg>0&&r.ag>0)===(mode==="yes");
@@ -6408,17 +6471,37 @@ function teamVs(k,recs,n){
 function flLine(v,m){const a=Math.abs(v);if(a<3)return "=";let ball=Math.round(a/200);let price=Math.round((200*ball-a)/5)*5;
   if(price>=100&&ball>0){ball--;price-=200}if(price<=-100&&a>100){ball++;price+=200}
   price=Math.max(-100,Math.min(100,price));return (v>=0?m.home:m.away)+" "+fmtML(ball,price)}
+// Reuse same-day ratings only for the canonical dataset. Backtests supply their own rows.
+let ratingBase,ratingsByDay=new Map();
+function ratingDay(recs,date){
+  if(recs!==ratingBase){ratingBase=recs;ratingsByDay.clear()}
+  let day=ratingsByDay.get(date);
+  if(!day){
+    if(ratingsByDay.size>=3)ratingsByDay.delete(ratingsByDay.keys().next().value);
+    day={rows:recs.filter(r=>r.date&&r.date<date),teams:new Map()};
+    for(const r of day.rows){
+      const home=teamKey(r.home),away=teamKey(r.away);
+      for(const k of home===away?[home]:[home,away]){
+        if(!day.teams.has(k))day.teams.set(k,[]);
+        day.teams.get(k).push(r);
+      }
+    }
+    ratingsByDay.set(date,day);
+  }
+  return day;
+}
 function fairCalc(m,recs,n){
-  if(m.date)recs=recs.filter(r=>r.date&&r.date<m.date);
+  const day=m.date&&recs===AR_C?ratingDay(recs,m.date):null;
+  if(m.date)recs=day?day.rows:recs.filter(r=>r.date&&r.date<m.date);
   const A=teamKey(m.home),B=teamKey(m.away);
   // League and cup matches share the same prior-results eligibility gate.
-  const all=k=>recs.filter(r=>(teamKey(r.home)===k||teamKey(r.away)===k)&&completedScore(r)&&!r.noRes);
+  const all=k=>day?(day.teams.get(k)||[]):recs.filter(r=>(teamKey(r.home)===k||teamKey(r.away)===k)&&completedScore(r)&&!r.noRes);
   const aA=all(A),bA=all(B),least=Math.min(aA.length,bA.length);
   if(least<10)return {
     historyIssue:least?"မှတ်တမ်း မလုံလောက်":"မှတ်တမ်း မရှိ",
     Ao:{n:aA.length},Bo:{n:bA.length},rows:[],fair:null,fairG:null,eH:null,eA:null
   };
-  const ta=teamVs(A,recs,n),tb=teamVs(B,recs,n);
+  const ta=teamVs(A,day?aA:recs,n),tb=teamVs(B,day?bA:recs,n);
   const rows=[];for(const [x,oa] of ta.mp){if(x===B||x===A)continue;const ob=tb.mp.get(x);if(!ob)continue;
     const ia=oa.items[0],ib=ob.items[0];const age=Math.max(flAge(m.date,ia.r.date),flAge(m.date,ib.r.date));rows.push({name:oa.name,oa,ob,av:ia.val,bv:ib.val,d:ia.val-ib.val,age,w:Math.pow(.5,age/FLH)})}
   rows.sort((a,b)=>b.w-a.w);
@@ -6434,10 +6517,10 @@ function fairCalc(m,recs,n){
   let fairGP=null;if(lam!=null){const P=[];let p=Math.exp(-lam);for(let t=0;t<=15;t++){P.push(p);p*=lam/(t+1)}
     let best=1e9;for(let v=100;v<=1400;v+=5){const ball=Math.round(v/200),price=200*ball-v;let ev=0;P.forEach((q,t)=>{ev+=q*factorOf({market:"goal",pick:"over",ball,price},t,0)});if(Math.abs(ev)<best){best=Math.abs(ev);fairGP=v}}}
   const glv=L=>flAvg(L.slice(0,FGN).map(r=>lvOf(r.goal)).filter(v=>v!=null));const gA=glv(aA),gB=glv(bA);const fairGL=av2(gA,gB);
-  const GM=flGoalMethods(m,recs);
+  const GM=flGoalMethods(m,recs,day);
   const gparts=[[GM.mkt,2],[GM.adv,1]].filter(x=>x[0]!=null);const fairG=gparts.length?gparts.reduce((a,x)=>a+x[0]*x[1],0)/gparts.reduce((a,x)=>a+x[1],0):av2(fairGP,fairGL);
   const fairC=neutral==null?null:neutral+hadv(m.league);
-  const rt=flRate(recs,m.date);const rA=rt.R.get(A),rB=rt.R.get(B);const fairR=rA!=null&&rB!=null?hadv(m.league)+rA-rB:null;
+  const rt=day?(day.rate??=flRate(recs,m.date)):flRate(recs,m.date);const rA=rt.R.get(A),rB=rt.R.get(B);const fairR=rA!=null&&rB!=null?hadv(m.league)+rA-rB:null;
   const fairP=eH!=null&&eA!=null?flBodyFromGoals(eH,eA):null;
   const fair=fairC??fairR??fairP;
   const vs=[fairC,fairR,fairP].filter(v=>v!=null);const spread=vs.length>1?Math.max(...vs)-Math.min(...vs):0;
@@ -6469,9 +6552,9 @@ function flAttDef(recs,refDate){const ref=Date.parse(refDate);const G=[];
       if(home){gf+=x.w*x.hg;ef+=x.w*lh*df.get(o);ga+=x.w*x.ag;ea+=x.w*la*at.get(o)}else{gf+=x.w*x.ag;ef+=x.w*la*df.get(o);ga+=x.w*x.hg;ea+=x.w*lh*at.get(o)}});
     at.set(t,gf/ef);df.set(t,ga/ea)}
   return {at,df,LH,LA,n:T}}
-function flGoalMethods(m,recs){const A=teamKey(m.home),B=teamKey(m.away);
-  const gr=flGoalRate(recs,m.date);let mkt=null;if(gr.g.has(A)&&gr.g.has(B))mkt=(gr.mu.get(m.league)??gr.base)+gr.g.get(A)+gr.g.get(B);
-  const ad=flAttDef(recs,m.date);let lamH=null,lamA=null,adv=null;if(ad.at.has(A)&&ad.at.has(B)){const lh=ad.LH.get(m.league)??ad.LH.get(""),la=ad.LA.get(m.league)??ad.LA.get("");lamH=lh*ad.at.get(A)*ad.df.get(B);lamA=la*ad.at.get(B)*ad.df.get(A);adv=flLamLine(lamH+lamA)}
+function flGoalMethods(m,recs,day=null){const A=teamKey(m.home),B=teamKey(m.away);
+  const gr =day?(day.flGoalRate??=flGoalRate(recs,m.date)):flGoalRate(recs,m.date);let mkt=null;if(gr.g.has(A)&&gr.g.has(B))mkt=(gr.mu.get(m.league)??gr.base)+gr.g.get(A)+gr.g.get(B);
+  const ad =day?(day.flAttDef??=flAttDef(recs,m.date)):flAttDef(recs,m.date);let lamH=null,lamA=null,adv=null;if(ad.at.has(A)&&ad.at.has(B)){const lh=ad.LH.get(m.league)??ad.LH.get(""),la=ad.LA.get(m.league)??ad.LA.get("");lamH=lh*ad.at.get(A)*ad.df.get(B);lamA=la*ad.at.get(B)*ad.df.get(A);adv=flLamLine(lamH+lamA)}
   return {mkt,adv,lamH,lamA,gA:gr.g.get(A),gB:gr.g.get(B),mu:gr.mu.get(m.league)??gr.base,nA:(gr.n.get(A)||[]).length,nB:(gr.n.get(B)||[]).length,atA:ad.at.get(A),dfA:ad.df.get(A),atB:ad.at.get(B),dfB:ad.df.get(B)}}
 let FLGB={key:"",b:null};
 function flGoalBack(recs){const key=historyRevision+"|"+recs.length+"|"+(recs[0]?recs[0].date:"");if(FLGB.key===key)return FLGB.b;
@@ -6662,8 +6745,9 @@ async function newsUpdate(m,slot=null,bulk=false,board,onStatus){
 }
 async function newsAuto(){
   if(batchRunning||!$("#newsAuto").checked||!newsOnline()||document.hidden||feedBusy||newsBusy.size||document.activeElement?.matches("input,textarea,select")||$("#newsEditor")?.open)return;
+  const selected=autoLeagues();
   for(const m of S.matches){
-    if(!m.time||m.hg!=null&&m.hg!=="")continue;
+    if(!m.time||m.hg!=null&&m.hg!==""||!selected.has(newsCode(m)))continue;
     const slot=newsSlot(m);
     if(!slot||!newsCode(m)||!beforeKickoff(m)||newsRetry.get(m.id)>Date.now()||newsLog(m).some(x=>x.slot===slot))continue;
     await newsUpdate(m,slot);
@@ -7315,7 +7399,8 @@ function livePaint(){
 }
 async function refreshLive(manual=false){
   if(liveBusy||!manual&&(document.hidden||!feedReady||!$("#liveAuto").checked))return;
-  const games=liveCandidates(),status=$("#liveStatus");
+  const selected=manual?null:autoLeagues();
+  const games=liveCandidates().filter(m=>!selected||selected.has(newsCode(m))),status=$("#liveStatus");
   const unsupported=S.matches.filter(m=>scoreDue(m)&&!newsCode(m)).length;
   if(!games.length){
     livePaint();
@@ -7429,10 +7514,11 @@ function flQuick(m,primary=false){
   const pl=pdLines(m);
   if(!pl.body&&!pl.goal){FLQM.delete(m.id);return null}
   const t=JSON.stringify(pl);
+  const base=allRecs();if(FLQR!==base){FLQ.clear();FLQM.clear();FLQR=base}
   const rk=historyRevision+"|"+HC.key+"|"+S.matches.filter(x=>x.hg!=null).length+"|"+FLN;
   const k=[primary,m.id,m.home,m.away,m.date,m.league].join("|")+"|"+t+"|"+rk+"|"+m.hg+"-"+m.ag;if(FLQ.has(k)){if(!primary)FLQM.set(m.id,FLQ.get(k));return FLQ.get(k)}
   if(FLQRK!==rk){FLQR=allRecs();FLQRK=rk}
-  const recs=FLQR.filter(r=>!(r.src==="m"&&r.id===m.id));let o=null;
+  const recs=m.date&&FLQR===AR_C&&!S.matches.some(r=>r.id===m.id&&r.date<m.date)?FLQR:FLQR.filter(r=>!(r.src==="m"&&r.id===m.id));let o=null;
   try{const c=fairCalc(m,recs,FLN);o=c.historyIssue?{historyIssue:c.historyIssue}:{};
     if(pl.body&&c.fair!=null){const g=pl.body.giver;const d=bodySignal(pl.body,c.fair).delta;let r=null;
       if(m.hg!=null){const mg=(g==="home"?m.hg-m.ag:m.ag-m.hg)-pl.body.ball;r=mg>=1?1:mg<=-1?-1:pl.body.price/100}o.b={d:Math.trunc(d),r,common:c.rows.length}}
@@ -7519,7 +7605,25 @@ function refreshFixtureStatus(){
   if([...list.querySelectorAll("input")].some(i=>i.value!==i.defaultValue||i.validity.badInput))return;
   renderMatches();
 }
-function renderMatches(){
+// Patch only changed rows when the order, grouping and column layout are stable.
+let fixtureLayout;
+function paintFixtures(el,html,parts,fromSync){
+  const header=html.slice(0,html.indexOf("<tbody>"));
+  const body=el.querySelector("table.mtable > tbody");
+  const prev=fixtureLayout;
+  const compatible=fromSync&&body&&prev?.body===body&&header===prev.header&&
+    parts.length===prev.parts.length&&parts.length===body.rows.length&&
+    parts.every((p,i)=>p.key===prev.parts[i].key);
+  if(compatible){
+    for(let i=0;i<parts.length;i++){
+      const row=body.rows[i];
+      if(parts[i].html===prev.parts[i].html)continue;
+      row.outerHTML=parts[i].html;
+    }
+  }else el.innerHTML=html;
+  fixtureLayout={body:el.querySelector("table.mtable > tbody"),header,parts};
+}
+function renderMatches(fromSync=false){
   fixtureStamp=fixtureStatusStamp();
   mvApplyUI();
   if(!editingMatch&&!$("#mTime").value&&document.activeElement!==$("#mTime")){const lm=S.matches.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];if(lm&&lm.time)$("#mTime").value=lm.time}
@@ -7557,7 +7661,8 @@ function renderMatches(){
   const th=(k,lab,cl="")=>`<th class="sortable ${cl}" data-msort="${k}">${lab}${MV.sort===k?(MV.dir<0?" ▼":" ▲"):""}</th>`;
   const marketHeading=fixtureBT?"Body · G O/U · BTTS":"Body · G O/U";
   const YW=C.yws?ywsId():"";const TZ=C.tzo!==false&&tzoId()&&tzoId()!==YW?tzoId():"";const LORD=lordGet();lordCss(LORD);const ncol=3+["noon","evening","date","time","status","league","bets"].filter(k=>C[k]).length+(C.body||C.goal?1:0)+(C.act!==false?1:0)-(C.res===false?1:0)+(YW?1:0)+(TZ?1:0);
-  el.innerHTML=`<div class="tbl-wrap ledger"><table class="mtable"><thead><tr>${C.date?th("time","ရက်"):""}${C.time?th("time","အချိန်"):""}${C.status?th("status","အခြေအနေ","c"):""}${C.league?th("league","ပြိုင်ပွဲ"):""}${th("home","အိမ်ကွင်း","r")}${C.res!==false?th("res","ရလဒ်","c"):""}${th("away","အဝေးကွင်း")}${LORD.map(k=>k==="noon"||k==="evening"?(C[k]?`<th class="c">${quoteGroups[k].replace(" ","<br>")}<br><small>${marketHeading}</small></th>`:""):k==="net"?(C.body||C.goal?th("body",`Internet Update<br><small>${marketHeading}</small>`,"c"):""):k==="yws"?(YW?`<th class="c">${esc(dealerName(YW))} ကြေး</th>`:""):(TZ?`<th class="c">${esc(dealerName(TZ))} ကြေး</th>`:"")).join("")}${C.bets?th("bets","ထိုးစာရင်း","c"):""}${C.act!==false?"<th></th>":""}</tr></thead><tbody>${rows.map(({m,st})=>{const GP=lineGaps(m,[ywsId(),tzoId()].filter(Boolean));const GN=GP.net||{};
+  const parts=[];
+  const fixtureHTML=`<div class="tbl-wrap ledger"><table class="mtable"><thead><tr>${C.date?th("time","ရက်"):""}${C.time?th("time","အချိန်"):""}${C.status?th("status","အခြေအနေ","c"):""}${C.league?th("league","ပြိုင်ပွဲ"):""}${th("home","အိမ်ကွင်း","r")}${C.res!==false?th("res","ရလဒ်","c"):""}${th("away","အဝေးကွင်း")}${LORD.map(k=>k==="noon"||k==="evening"?(C[k]?`<th class="c">${quoteGroups[k].replace(" ","<br>")}<br><small>${marketHeading}</small></th>`:""):k==="net"?(C.body||C.goal?th("body",`Internet Update<br><small>${marketHeading}</small>`,"c"):""):k==="yws"?(YW?`<th class="c">${esc(dealerName(YW))} ကြေး</th>`:""):(TZ?`<th class="c">${esc(dealerName(TZ))} ကြေး</th>`:"")).join("")}${C.bets?th("bets","ထိုးစာရင်း","c"):""}${C.act!==false?"<th></th>":""}</tr></thead><tbody>${rows.map(({m,st})=>{const GP=lineGaps(m,[ywsId(),tzoId()].filter(Boolean));const GN=GP.net||{};
     const bs=betsOf(m.id);const net=bs.map(settle).filter(Boolean).reduce((a,s)=>a+s.net,0);const YID=ywsId();const LOC=localIds();const F=(y,mk)=>bs.some(b=>(y?b.dealerId===YID:!LOC.has(b.dealerId))&&b.market===mk);const fNB=F(0,"body"),fNG=F(0,"goal"),fYB=F(1,"body"),fYG=F(1,"goal");
     const times=quoteTimes(m);
     const updated=times.net[0]?.src==="NET ≈ ESPN"&&!netEstimateActive(m)&&times.net[0].text!==m.line;
@@ -7566,6 +7671,7 @@ function renderMatches(){
     let dayRow="";if(newDay){const dr=rows.filter(x=>mBiz(x.m)===bd);const lv=dr.filter(x=>x.st==="live").length,aw=dr.filter(x=>x.st==="await").length;const col=!!(MV.collapsed||{})[bd];
       const wd=["တနင်္ဂနွေ","တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓဟူး","ကြာသပတေး","သောကြာ","စနေ"][new Date(bd+"T12:00").getDay()]||"";
       dayRow=`<tr class="dayrow" data-day="${esc(bd)}"><td colspan="${ncol}"><span class="box-arrow ${col?"":"on"}" aria-hidden="true"></span> <b class="num">${esc(ddmm(bd))}</b> <span class="small muted">${wd}${bd===td?" · ယနေ့":""}</span> <span class="small">· ${dr.length} ပွဲ</span>${lv?` <span class="chip live">● ${lv}</span>`:""}${aw?` <span class="chip push">ရလဒ် ${aw}</span>`:""}${col?' <span class="small muted">(ဖျောက်ထား · နှိပ်ရင် ပြမယ်)</span>':""}</td></tr>`}
+    if(dayRow)parts.push({key:"day:"+bd,html:dayRow});
     if(MV.sort==="time"&&(MV.collapsed||{})[bd])return dayRow;
     const bodyTxt=pl.body?fmtML(pl.body.ball,pl.body.price):(m.line&&!pl.goal&&!pl.btts?esc(m.line):"—");
     const goalTxt=pl.goal?fmtML(pl.goal.ball,pl.goal.price):"—";
@@ -7586,9 +7692,14 @@ function renderMatches(){
     const sub=(m.hg==null&&openHist.has("u:"+m.id))?`<tr class="mrow sub" data-id="${esc(m.id)}"><td colspan="${ncol}">${m.hg==null&&openHist.has("u:"+m.id)?`<div class="lineup">${lineFieldsHtml("q"+m.id,m)}<button type="button" class="primary" data-act="lineSave">ကြေးအသစ် မှတ်မည်</button></div>`:""}</td></tr>`:"";
     const lh=lhHtml(m);const lhr=lh?`<tr class="mrow sub lhrow" data-id="${esc(m.id)}"><td colspan="${ncol}">${lh}</td></tr>`:"";
     const qbr=openHist.has("b:"+m.id)?`<tr class="mrow sub qbrow" data-id="${esc(m.id)}"><td colspan="${ncol}">${qbHtml(m)}</td></tr>`:"";
+    parts.push({key:"m:"+m.id,html:main});
+    if(qbr)parts.push({key:"b:"+m.id,html:qbr});
+    if(sub)parts.push({key:"s:"+m.id,html:sub});
     return dayRow+main+qbr+sub}).join("")}</tbody></table></div>
     <div class="small muted" style="margin-top:6px"><span class="giver">အနီရောင်</span> = ကြေးပေးအသင်း · ခေါင်းစဉ်ကိုနှိပ်ရင် စီမယ် · အတန်းကိုနှိပ်ရင် ပွဲအသေးစိတ်<br>ကြေးအောက်က အမှတ်အသား = Yar Win Soe ကြေး (မရှိရင် Internet ကြေး) ကို ပေါက်သင့်ကြေးနဲ့ ယှဉ်ချက် · ပြင်း/ပျော့ N = ပေါက်သင့်ထက် N ပြား ပိုပေး/လျော့ပေး · မြင့်/နိမ့် = ဂိုးကြေး · ✓/✗ = ပွဲပြီး ဘော်ဒီ အပေါ်ကြေး/အောက်ကြေး · ဂိုး ပေါ်/အောက်</div>`;
+  paintFixtures(el,fixtureHTML,parts,fromSync);
   for(const acts of el.querySelectorAll(".k-act .acts")){
+    if(acts.querySelector(":scope > details"))continue;
     const more=document.createElement("details");more.innerHTML="<summary>နောက်ထပ်</summary>";
     more.append(...acts.querySelectorAll('[data-act="edit"],[data-act="del"],[data-act="lineUp"]'));
     acts.append(more);
@@ -7968,7 +8079,7 @@ function goalSignal(line,fair){
   return {delta,pick:Math.abs(delta)<20?null:delta>0?"over":"under"};
 }
 function savedComparison(m,lines){
-  const recs=allRecs().filter(r=>r.date&&r.date<m.date);
+  const recs=allRecs();
   const c=fairCalc(m,recs,FLN);
   const body=lines.body,goal=lines.goal;
   const db=bodySignal(body,c.fair);
@@ -9367,7 +9478,7 @@ $("#clearExamples").addEventListener("click",async e=>{
 function ballSvg(){return `<svg class="ball" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="var(--surface-2)" stroke="var(--line)" stroke-width="2"/><path d="M24 14l8 6-3 9h-10l-3-9z" fill="var(--muted)" opacity=".55"/><path d="M24 14V5M32 20l9-3M29 29l5 8M19 29l-5 8M16 20l-9-3" stroke="var(--line)" stroke-width="2"/></svg>`}
 
 /* ---------- render ---------- */
-function render(){
+function render(fromSync=false){
   syncHistorySports();
   liveTick();batchRender();autoRefresh();
   clearTimeout(autoTimer);autoTimer=setTimeout(scheduleAnalysis,2500);
@@ -9376,7 +9487,7 @@ function render(){
   const h=$("#hdrNet");h.textContent=fmtS(net);h.className="num "+cls(net);
   $("#hdrPend").textContent=pn?`· စောင့်ဆဲ ${pn} ပွဲ (${fmt(pend)})`:"";
   $("#exampleNote").hidden=!(S.bets.some(b=>b.example)||S.dealers.some(d=>d.example)||S.matches.some(m=>m.example));
-  renderLedger();renderDealers();if(!$("#v-stats").hidden){renderStats();}renderLeaguePicker();renderLeagueCountries();refreshLeagueTools();renderPurge();payMode();renderMatches();renderStatement();if(!$("#v-match").hidden)renderMatchDetail();if(!$("#v-history").hidden)renderHistory();if(!$("#v-aha").hidden)renderAha();
+  renderLedger();renderDealers();if(!$("#v-stats").hidden){renderStats();}renderLeaguePicker();renderLeagueCountries();refreshLeagueTools();renderPurge();payMode();renderMatches(fromSync===true);renderStatement();if(!$("#v-match").hidden)renderMatchDetail();if(!$("#v-history").hidden)renderHistory();if(!$("#v-aha").hidden)renderAha();
   if(!editingMatch&&$("#mDlWrap")&&MDLD.join()!==[ywsId(),tzoId()].filter(Boolean).join())mDlRender(null);
 }
 $$(".mob-date").forEach(()=>{});
