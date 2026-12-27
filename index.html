@@ -1095,29 +1095,12 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
     </div>
     <div id="fixtureBar" role="group" aria-label="ပွဲစဉ် လုပ်ဆောင်ချက်များ">
       <button class="primary" data-show="mFormBox">＋ ပွဲထည့်</button><button data-show="vbBox">Viber / ChatGPT</button>
-      <button data-show="mvLineTg">ကော်လံ</button><button data-show="syncFixtures">ESPN Auto</button>
+      <button data-show="mvLineTg">ကော်လံ</button>
       <button data-show="actionOptions">စစ်ဆေးမှုများ</button>
     </div>
     <div id="quickFilter"><button data-show="mFilterBox">Filter <span id="filterFlag"></span></button></div>
-    <details class="box" id="syncFixtures">
-      <summary class="box-h"><span>ပွဲစဉ်နှင့် ရလဒ် Auto · ESPN · Team News</span><span class="box-arrow"></span></summary>
-      <div class="box-body" style="display:grid;gap:12px">
-        <div class="row between"><strong>History · League &amp; Cup</strong><span id="feedCount" class="small"></span></div>
-        <div id="feedLeagues"></div>
-        <div id="feedMissing" class="small muted" hidden></div>
-        <div class="small muted">FT သာ အလိုအလျောက် သိမ်းမည်။ အချိန်ပို / ပင်နယ်တီ အထိ ကန်သည့်ပွဲများတွင် မိနစ် ၉၀ ရလဒ်ကို ကိုယ်တိုင် စစ်သိမ်းပါ။</div>
-        <div class="row">
-          <label class="chk"><input type="checkbox" id="feedNew" checked> ပွဲစဉ်အသစ်</label>
-          <label class="chk"><input type="checkbox" id="feedFT" checked> FT Auto · မိနစ် ၉၀ နှင့် နာကျင်အချိန်ပိုအထိသာ သိမ်းမည်။ အချိန်ပိုကန်သွင်းဂိုးနှင့် ပင်နယ်တီအဆုံးအဖြတ် မပါပါ။</label>
-        </div>
-        <div class="small muted">မြန်မာအချိန်ဖြင့် မနေ့၊ ဒီနေ့၊ မနက်ဖြန် ပွဲများ။ FT ထည့်ပါက ချိတ်ထားသော စောင့်ဆဲစာရင်းများကို တွက်ပါမည်။</div>
-        <div class="row"><button id="feedOnce">ယခု သွင်းရန်</button><label class="chk"><input id="feedAuto" type="checkbox"> ဒီစက်မှာ App ဖွင့်ချိန်နှင့် မိနစ် ၃၀ တိုင်း</label></div>
-        <label class="chk"><input id="newsAuto" type="checkbox" checked> Team News · ပွဲမစမီ 60 / 45 / 30 / 15 မိနစ်အလို ESPN စစ်ရန်</label>
-<div class="small muted">App ဖွင့်ကြည့်နေချိန် · ESPN ချိတ်ဆက်ထားသည့် ပြိုင်ပွဲများမှ ရှိပြီးသားပွဲများ · ဒဏ်ရာ၊ ပွဲပယ်နှင့် ရာသီဥတုကို ကိုယ်တိုင်ဖြည့်ပါ။</div>
-<div id="newsStatus" class="small" role="status"></div>
-<div id="feedStatus" class="small" role="status"></div>
-      </div>
-    </details>
+    <div id="feedStatus" class="small" role="status"></div>
+    <div id="archiveStatus" class="small" role="status"></div>
     <div id="noLineBox" class="notice warn nlbox" hidden></div>
     <details class="box" id="mFormBox"><summary class="box-h"><span id="mFormSum">➕ ပွဲ မှတ်မည်</span><span class="box-arrow" aria-hidden="true"></span></summary>
     <form id="matchForm" class="box-body" style="display:grid;gap:12px" novalidate>
@@ -1240,7 +1223,7 @@ Total xG — 3.00
     </div></details>
     <div class="check-tools" id="actionOptions" role="group" aria-label="ESPN အချက်အလက် စစ်ရန်">
       <div>
-        <button type="button" class="check-key" id="liveRefresh">Live Score + FT အားလုံး စစ်ရန်</button>
+        <button type="button" class="check-key" id="liveRefresh">ESPN Update · ပွဲစဉ်၊ Live Score၊ FT နှင့် History</button>
         <label class="chk"><input id="liveAuto" type="checkbox" checked>LIVE ၁ မိနစ်တိုင်း · ပွဲဟောင်း မိနစ် ၃၀ တိုင်း စစ်ရန်</label>
         <span class="small" role="status" id="liveStatus"></span>
       </div>
@@ -1504,6 +1487,24 @@ Total xG — 3.00
 
   <!-- LEAGUES -->
   <section class="view" id="v-leagues" hidden>
+    <details class="box" id="syncFixtures">
+      <summary class="box-h"><span>ပွဲစဉ်နှင့် ရလဒ် Auto · ESPN · Team News</span><span class="box-arrow"></span></summary>
+      <div class="box-body" style="display:grid;gap:12px">
+        <div class="row between"><strong>History · League &amp; Cup</strong><span id="feedCount" class="small"></span></div>
+        <div id="feedLeagues"></div>
+        <div id="feedMissing" class="small muted" hidden></div>
+        <div class="small muted">FT သာ အလိုအလျောက် သိမ်းမည်။ အချိန်ပို / ပင်နယ်တီ အထိ ကန်သည့်ပွဲများတွင် မိနစ် ၉၀ ရလဒ်ကို ကိုယ်တိုင် စစ်သိမ်းပါ။</div>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="feedNew" checked> ပွဲစဉ်အသစ်</label>
+          <label class="chk"><input type="checkbox" id="feedFT" checked> FT Auto · မိနစ် ၉၀ နှင့် နာကျင်အချိန်ပိုအထိသာ သိမ်းမည်။ အချိန်ပိုကန်သွင်းဂိုးနှင့် ပင်နယ်တီအဆုံးအဖြတ် မပါပါ။</label>
+        </div>
+        <div class="small muted">မြန်မာအချိန်ဖြင့် မနေ့၊ ဒီနေ့၊ မနက်ဖြန် ပွဲများ။ FT ထည့်ပါက ချိတ်ထားသော စောင့်ဆဲစာရင်းများကို တွက်ပါမည်။</div>
+        <div class="row"><label class="chk"><input id="feedAuto" type="checkbox"> ဒီစက်မှာ App ဖွင့်ချိန်နှင့် မိနစ် ၃၀ တိုင်း</label></div>
+        <label class="chk"><input id="newsAuto" type="checkbox" checked> Team News · ပွဲမစမီ 60 / 45 / 30 / 15 မိနစ်အလို ESPN စစ်ရန်</label>
+<div class="small muted">App ဖွင့်ကြည့်နေချိန် · ESPN ချိတ်ဆက်ထားသည့် ပြိုင်ပွဲများမှ ရှိပြီးသားပွဲများ · ဒဏ်ရာ၊ ပွဲပယ်နှင့် ရာသီဥတုကို ကိုယ်တိုင်ဖြည့်ပါ။</div>
+<div id="newsStatus" class="small" role="status"></div>
+      </div>
+    </details>
     <div class="panel" style="display:grid;gap:8px;margin-bottom:14px">
       <h3 style="margin:0">🔤 အသင်းနာမည် ပြင်ရန်</h3>
       <div class="small muted">မှားနေတဲ့ နာမည်ကို ပွဲစဉ်၊ ထိုးစာရင်း၊ ကြေးမှတ်တမ်း၊ History အကုန်မှာ တစ်ခါတည်း ပြင်ပေးပြီး နောက်ပိုင်း ကြေးစာထဲ နာမည်ဟောင်း ပါလာရင်လည်း နာမည်မှန်နဲ့ တွဲပေးပါမယ်။ ပွဲတစ်ပွဲတည်းပဲ ပြင်ချင်ရင် ပွဲကိုနှိပ် → "ပွဲပြင်"။</div>
@@ -1545,53 +1546,7 @@ Total xG — 3.00
       <div class="row"><button class="primary" type="submit">သိမ်းမည်</button><span class="small" id="cErr" style="color:var(--loss)"></span></div>
     </form>
     <div class="panel"><h3>ကိုယ်တိုင် ထည့်ထားသည်များ</h3><div class="tbl-wrap" id="customList"></div></div>
-    <details class="box" id="leagueTools">
-      <summary class="box-h"><span>League History · ထည့်ရန် / ပြင်ရန်</span><span class="box-arrow"></span></summary>
-      <div class="box-body">
-    <details class="box" id="ptBox">
-      <summary class="box-h"><span>🇵🇹 Portugal Primeira Liga · History ထည့်ရန်</span><span class="box-arrow"></span></summary>
-      <div class="box-body">
-        <p>၂၀၂၃–၂၄ မှ ၂၃/၁၂/၂၀၂၆ အထိ · 1,052 ပွဲ</p>
-        <p class="small">ဘော်ဒီ၊ ဂိုးပေါင်း 1,052 ပွဲ (≈ Football-Data ကြေးမှ ပြောင်းတွက်ထားသည်) · BTTS Yes / No 1,043 ပွဲ</p>
-        <p class="small muted">၂၈/၁၁ မှ ၀၁/၁၂ အတွင်း BTTS အတည်မပြုနိုင်သေးသော ၉ ပွဲကို ကွက်လပ်ထားပါမည်။ ရှိပြီးသားပွဲများ မဖုံးပါ။ ပွဲစဉ်စစ်ရန်လည်း ရွေးပေးမည်။</p>
-        <button type="button" id="ptImport" class="btn primary">Primeira Liga · History ထည့်ရန်</button>
-        <div role="status" id="ptStatus" class="small"></div>
-      </div>
-    </details>
-    <details class="box" id="d2Box">
-      <summary class="box-h"><span>🇩🇪 2. Bundesliga · History ထည့်ရန်</span><span class="box-arrow"></span></summary>
-      <div class="box-body">
-        <p>၂၀၂၃–၂၄ မှ ၂၀/၁၂/၂၀၂၆ အထိ · 1,062 ပွဲ</p>
-        <p class="small">ဘော်ဒီ၊ ဂိုးပေါင်း 1,062 ပွဲ (≈ Football-Data / ESPN) · BTTS 1,061 ပွဲ</p>
-        <p class="small muted">28/11/2026 Hertha Berlin – Karlsruher SC အတွက် BTTS ကြေး မရသေးပါ။ ရှိပြီးသားပွဲများ မဖုံးပါ။ ပွဲစဉ်စစ်ရန်လည်း ရွေးပေးမည်။</p>
-        <button type="button" id="d2Import" class="btn primary">2. Bundesliga · History ထည့်ရန်</button>
-        <div role="status" id="d2Status" class="small"></div>
-      </div>
-    </details>
-    <details class="box" id="j1Box">
-      <summary class="box-h"><span>🇯🇵 Japan J1 League · History ထည့်ရန်</span><span class="box-arrow"></span></summary>
-      <div class="box-body">
-        <p>၂၀၂၃ မှ ၁၉/၁၂/၂၀၂၆ အထိ · မိနစ် ၉၀ ရလဒ် 1,465 ပွဲ</p>
-        <p class="small">≈ ဘော်ဒီ 1,112 · ≈ ဂိုးပေါင်း 1,464 · BTTS 1,214 · သုံးမျိုးစုံ 862 ပွဲ</p>
-        <p class="small muted">ESPN နှင့် Flashscore မှ မြန်မာကြေး ပြောင်းတွက်ထားသည်။ ၂၀၂၆–၂၇ တွင် မူရင်း BTTS မရသေးပါ။ ကြေးမရသည့်နေရာကို အလွတ်ထားမည်။ J1 ပွဲစဉ် စစ်ရန်ပါ ရွေးပေးမည်။</p>
-        <button type="button" id="j1Import" class="btn primary">J1 League · History ထည့်ရန်</button>
-        <div role="status" id="j1Status" class="small"></div>
-      </div>
-    </details>
-    <details class="box" id="nlRepair">
-      <summary class="box-h"><span>History ကြေး ပြင်ဆင်ရန် · Eredivisie</span><span class="box-arrow"></span></summary>
-      <div class="box-body">
-    <div class="row"><button type="button" class="small" id="nlFixtures">Eredivisie · LIVE + ပွဲစဉ် ယူရန်</button><span id="nlFeedStatus" class="small" role="status"></span></div>
-        <button class="btn primary" id="nlImport">Eredivisie · History + ကြေးသုံးမျိုး ထည့်ရန်</button>
-        <button type="button" id="nlSee">Eredivisie ကြေးကြည့်ရန်</button>
-        <div role="status" id="nlMessage" class="small"></div>
-        <div id="nlPreview" hidden class="tbl-wrap" style="max-height:340px;overflow:auto"></div>
-        <strong class="small" id="nlStatus" role="status"></strong>
-        <div class="small muted">နယ်သာလန် · 2023–24 မှ 21/12/2026 အထိ · ရှိပြီးသားပွဲတွင် ကြေးလွတ်များသာ ဖြည့်မည်။ ဘော်ဒီ၊ ဂိုးပေါင်း ≈ Football-Data (FD) / ESPN မှ ခန့်မှန်းမြန်မာကြေး · BTTS Yes/No · မှတ်တမ်း 841၊ ဒိုင်အမည်ပါ 151၊ OddsPortal ပျမ်းမျှ 77။ <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday contributors</a></div>
-      </div>
-    </details>
-      </div>
-    </details>
+
   </section>
 
   <!-- STATEMENT -->
@@ -1857,7 +1812,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.23";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.24";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2509,7 +2464,7 @@ function route(){
   if(h==="history")renderHistory();
   if(h==="stats"){renderStats();autoRefresh()}
   if(h==="leagues")try{renderRank()}catch(e){}
-  if(h==="leagues"){refreshLeagueTools();if($("#nlRepair").open)nlState()}
+
   if(h==="aha")renderAha();
   if(h==="match"){if(!viewMatch){location.hash="matches";return}renderMatchDetail();renderAI();window.scrollTo(0,0)}
   if(h==="matches"||h==="match"||h==="statement"||h==="stats")liveTick();
@@ -3911,6 +3866,9 @@ try{
     $("#feedAuto").checked=saved.auto;
     $("#feedNew").checked=saved.fixtures;
     $("#feedFT").checked=saved.results;
+  }else{
+    for(const input of $$("#feedLeagues input"))input.checked=true;
+    $("#feedAuto").checked=true;
   }
 }catch{}
 feedCount();
@@ -4006,7 +3964,7 @@ async function runFeed(){
   if(!feedReady||!FS||!db||offline||Q.length||restoring||flushing||editingMatch||editing){status.textContent="Login နှင့် Sync ပြီးမှ ပြန်စစ်ပါ။";return}
   feedBusy=true;
   feedLast=Date.now();
-  $$("#syncFixtures input,#feedOnce").forEach(el=>el.disabled=true);
+  $$("#syncFixtures input").forEach(el=>el.disabled=true);
   status.textContent="ESPN စစ်နေပါတယ်…";
   try{
     const dates=[-1,0,1].map(i=>feedTime(feedLast+i*86400000).slice(0,10));
@@ -4037,6 +3995,7 @@ async function runFeed(){
               if(cfg.fixtures&&event.status?.type?.state==="in"){
                 const score=scoreboardResult(g,[event]);
                 if(score&&!score.ft)liveCache.set(liveKey(g),score);
+                if(code==="ned.1"&&updatingESPN)await dutchLiveQuote(g,event);
               }
             }
           }
@@ -4052,7 +4011,7 @@ async function runFeed(){
     const scored=plans.filter(p=>p.game.hg!==null).length;
     status.textContent=`${feedTime(feedLast).slice(11,16)} · အသစ် ${added} · ရလဒ် ${scored} · စစ်ရန် ${skipped} · မရသော request ${failed}`+(failedCodes.size?" · "+[...failedCodes].join(", "):"");
   }catch(e){status.textContent="Sync မအောင်မြင်ပါ။ အင်တာနက်နှင့် စာရင်းကိုစစ်ပြီး ပြန်ကြိုးစားပါ။"}
-  finally{feedBusy=false;$$("#syncFixtures input,#feedOnce").forEach(el=>el.disabled=false)}
+  finally{feedBusy=false;$$("#syncFixtures input").forEach(el=>el.disabled=false)}
 }
 // ESPN supplies US prices. Use signed Malay prices for each side before
 // removing the two-way margin. A line alone has no unique Myanmar price.
@@ -4357,7 +4316,17 @@ async function autoFeed(){
   if(feedReady&&!document.hidden)await syncLeagueArchives();
   if(feedReady&&$("#feedAuto").checked&&!document.hidden&&Date.now()-feedLast>=1800000)runFeed();
 }
-$("#feedOnce").onclick=runFeed;
+let updatingESPN=false;
+async function updateESPN(){
+  if(updatingESPN||liveBusy||feedBusy)return;
+  updatingESPN=true;
+  checkState("#liveRefresh",true);
+  try{
+    await syncLeagueArchives(true);
+    await runFeed();
+    await refreshLive(true);
+  }finally{updatingESPN=false;checkState("#liveRefresh",false)}
+}
 document.addEventListener("visibilitychange",autoFeed);
 setInterval(autoFeed,60000);
 
@@ -5056,12 +5025,7 @@ const leagueArchives=[
   {id:"pt",doc:"por1_20261226",league:"Primeira Liga",code:"por.1",file:"por1-20261226.json",count:1052,refs:"ptRefs",sha:"83bd34349b46c5fbd993894f8aa8311fcde7507d317b324d226301eb16e01d16"},
   {auto:true,doc:"sco1_20261226",league:"Scottish Premiership",code:"sco.1",file:"sco1-20261226.json",count:799,refs:"scoRefs",sha:"408f61fb874cd9de64d9668b776316290f6992b445d08c353f2d8e1ec70ee8cf"}
 ];
-function refreshLeagueTools(){
-  for(const {id,doc} of leagueArchives){
-    if(!id)continue;
-    $("#"+id+"Box").hidden=S.history.some(d=>d.id===doc);
-  }
-}
+
 function isArchiveLeague(league){
   return league==="Eredivisie"||leagueArchives.some(c=>c.league===league);
 }
@@ -5081,10 +5045,10 @@ async function leagueArchive(config){
 }
 async function importLeagueArchive(config){
     const rows=await leagueArchive(config);
-    if(!nlReady())throw Error("sync");
+    if(!nlReady()||auditBusy||PG.busy)throw Error("sync");
     return storeTransaction(async tx=>{
       const ref=FS.collection("history").doc(config.doc),snap=await tx.get(ref);
-      if(!nlReady())throw Error("sync");
+      if(!nlReady()||auditBusy||PG.busy)throw Error("sync");
       if(snap.exists)return null;
       if(S.history.some(d=>d.id===config.doc))throw Error("sync");
       const added=nlMissing(rows),included=new Set(added);
@@ -5094,114 +5058,54 @@ async function importLeagueArchive(config){
       return added.length;
     });
 }
-let nextArchiveAttempt=0;
-async function syncLeagueArchives(){
-  if(!nlReady()||auditBusy||feedBusy||nlBusy||navigator.onLine===false||Date.now()<nextArchiveAttempt)return;
-  for(const config of leagueArchives){
-    if(!config.auto)continue;
-    if(!S.history.some(d=>d.id===config.doc)){
-      nlBusy=true;
-      try{
-        const n=await importLeagueArchive(config);
-        if(n!==null)toast(config.league+" · History အသစ် "+n+" ပွဲ");
-      }catch{
-        nextArchiveAttempt=Date.now()+300000;
-        toast(config.league+" · History မဝင်သေးပါ။ ၅ မိနစ်အကြာ ပြန်စစ်မည်။");
-        return;
-      }finally{nlBusy=false}
-    }
-    // Enable once per browser. Keep subsequent opt-outs and existing auto settings.
-    const key=feedKey+"-enabled-"+config.code;
+const archiveSources=[...leagueArchives,{league:"Eredivisie",doc:nlDoc,code:"ned.1"}];
+const archiveRetry=new Map();
+let archiveTask=null;
+function syncLeagueArchives(manual=false){
+  if(archiveTask)return archiveTask;
+  if(!nlReady()||auditBusy||feedBusy||navigator.onLine===false){
+    if(manual)$("#archiveStatus").textContent=nlReason();
+    return;
+  }
+  nlBusy=true;
+  archiveTask=syncArchives(manual).finally(()=>{nlBusy=false;archiveTask=null});
+  return archiveTask;
+}
+async function syncArchives(manual){
+  const status=$("#archiveStatus"),failed=[];
+  let added=0,checked=0;
+  const skip=blocked();
+  for(const c of archiveSources){
+    if(skip.has(c.league))continue;
+    if(!nlReady()||auditBusy||PG.busy)break;
+    const saved=S.history.find(d=>d.id===c.doc);
+    const dutch=c.doc===nlDoc;
+    if(saved&&(!dutch||saved.nlVersion===2&&!manual))continue;
+    if(!manual&&Date.now()<archiveRetry.get(c.doc)){failed.push(c.league);continue}
+    status.textContent="History · "+c.league+" စစ်နေသည်…";
     try{
-      if(!localStorage.getItem(key)){
-        const input=$('#feedLeagues input[value="'+config.code+'"]');
-        input.checked=true;feedCount();
-        localStorage.setItem(feedKey,JSON.stringify(feedConfig()));
-        localStorage.setItem(key,"1");
-      }
-    }catch{}
+      const n=dutch?await syncDutchHistory():await importLeagueArchive(c);
+      archiveRetry.delete(c.doc);
+      checked++;
+      added+=n||0;
+    }catch{
+      archiveRetry.set(c.doc,Date.now()+300000);
+      failed.push(c.league);
+    }
   }
+  if(manual||checked||failed.length)status.textContent="History · အသစ် "+added+" ပွဲ"+(failed.length?" · ထပ်စစ်ရန် "+failed.join(", "):"");
 }
-for(const config of leagueArchives)if(!config.auto)$("#"+config.id+"Import").onclick=async()=>{
-  if(nlBusy)return;
-  const status=$("#"+config.id+"Status"),btn=$("#"+config.id+"Import");
-  if(!nlReady()||auditBusy||feedBusy){status.textContent=nlReason();return}
-  nlBusy=btn.disabled=true;
-  status.textContent=config.league+" · စစ်နေသည်…";
-  try{
-    const result=await importLeagueArchive(config);
-    const pick=$(`#feedLeagues input[value="${config.code}"]`);
-    pick.checked=true;feedCount();
-    try{localStorage.setItem(feedKey,JSON.stringify(feedConfig()))}catch{}
-    status.textContent=(result===null?"သွင်းပြီးသားဖြစ်သည်။":("အသစ် "+result+" ပွဲ · ထပ်တူဖြစ်နိုင်၍ ကျော်ထား "+(config.count-result)+" ပွဲ"))+" · History → "+config.league;
-    toast(status.textContent);
-  }catch(e){
-    status.textContent=e.message==="sync"?nlReason():"သိမ်းပြီးကြောင်း မအတည်ပြုနိုင်ပါ။ အင်တာနက်နှင့် Sync စစ်ပြီး ထပ်နှိပ်ပါ။";
-  }finally{nlBusy=btn.disabled=false}
-};
-function nlSavedRows(rows){
-  const result=rows.map(r=>r.slice()),keys=new Set(result.map(nlKey));
-  nlFill(result,nlWeekend);
-  for(const o of nlDisplayRows(allRecs())){
-    if(o.league!=="Eredivisie")continue;
-    const r=marketRow(o),k=nlKey(r);
-    if(keys.has(k))continue;
-    keys.add(k);
-    r[7]=o.giver==="home"?1:o.giver==="away"?2:0;
-    r[12]=o.body;r[13]=o.goal;r[17]=btRecord(o);
-    result.push(r);
-  }
-  return result.sort((a,b)=>String(a[0]+a[1]).localeCompare(String(b[0]+b[1])));
-}
-function nlShow(rows,saved=true){
-  if(saved)rows=nlSavedRows(rows);
-  const box=$("#nlPreview");
-  box.hidden=false;
-  box.innerHTML='<b>'+(saved?"သိမ်းထားသော History":"ကြေးဖိုင် · ကြိုကြည့်ရန်")+' · '+rows.length+' ပွဲ</b>'+
-    '<table class="mtable"><thead><tr><th>ရက်</th><th>ပွဲ</th><th>FT</th><th>ဘော်ဒီ ≈</th><th>ဂိုး ≈</th><th>BTTS</th></tr></thead><tbody>'+
-    rows.slice().reverse().map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[3])+' vs '+esc(r[4])+'</td><td>'+esc(r[5]+' – '+r[6])+'</td><td>'+esc((r[7]===1?r[3]:r[7]===2?r[4]:"")+' '+(r[12]||r[10]||r[8]||"—"))+'</td><td>'+esc(r[13]||r[11]||r[9]||"—")+'</td><td>'+(savedBT(r)?btPrice(r[17])+'<br><small>'+esc(r[17].src||"")+'</small>':"—")+'</td></tr>').join("")+'</tbody></table>';
-}
-$("#nlSee").onclick=async()=>{
-  const box=$("#nlPreview");
-  if(!box.hidden){box.hidden=true;return}
-  try{const saved=S.history.find(d=>d.id===nlDoc);nlShow(saved?.rows||await nlArchive(),!!saved)}
-  catch{$("#nlMessage").textContent="ကြေးဖိုင် မရပါ။ အင်တာနက် ပြန်စစ်ပါ။"}
-};
+
 const nlClosing=new Map();
 function nlCloseView(m){
   const q=nlClosing.get(liveKey(m));
   return q&&!m.line&&liveUnsettled(m)?'<div class="small">≈ ESPN ပွဲကြိုပိတ်ကြေး · '+esc(q.line)+'<br>≈ Fair '+btPrice(q.bttsFair)+'</div>':"";
 }
-async function nlFixtures(){
-  const say=t=>{$("#nlFeedStatus").textContent=t};
-  if(!newsOnline()||feedBusy||nlBusy||releasePaused){say(editingMatch||editing?"ပြင်နေသော စာရင်းကို အရင်သိမ်းပါ။":nlReason());return}
-  feedBusy=true;
-  $("#nlFixtures").disabled=true;
-  say("ESPN · Eredivisie စစ်နေသည်…");
-  try{
-    const today=feedTime(Date.now()).slice(0,10);
-    const dates=[-1,0,1].map(n=>bizShift(today,n));
-    const events=new Map();
-    let received=0;
-    await Promise.all([-2,-1,0,1].map(async n=>{
-      try{
-        const b=await newsFetch("ned.1/scoreboard?dates="+bizShift(today,n).replaceAll("-","")+"&limit=200");
-        if(!Array.isArray(b.events))return;
-        received++;
-        for(const e of b.events){
-          const m=feedGame(e,"Eredivisie");
-          if(m&&m.hg===null&&dates.includes(m.date)&&(e.status.type.state==="in"||beforeKickoff(m)))events.set(m.id,{m,e});
-        }
-      }catch{}
-    }));
-    if(!received)throw Error("ESPN");
-    const games=Array.from(events.values(),v=>v.m);
-    const {plans,skipped}=planFeed(games,{fixtures:true,results:false});
-    for(const {m,e} of events.values()){
+async function dutchLiveQuote(m,e){
       const existing=S.matches.find(x=>x.league===m.league&&pitchMatches(x,e)&&liveUnsettled(x)&&(!/^espn_/.test(x.id)||m.id===x.id));
       const row=existing||m;
       const score=scoreboardResult(row,[e]);
-      if(!score||score.ft)continue;
+      if(!score||score.ft)return;
       liveCache.set(liveKey(row),score);
       if(!row.line&&!nlClosing.has(liveKey(row)))try{
         const data=await newsFetch("ned.1/summary?event="+e.id);
@@ -5211,36 +5115,6 @@ async function nlFixtures(){
           if(quote)nlClosing.set(liveKey(row),quote);
         }
       }catch{}
-    }
-    await commitFeed(plans);
-    const pick=$('#feedLeagues input[value="ned.1"]');
-    pick.checked=true;feedCount();
-    try{localStorage.setItem(feedKey,JSON.stringify(feedConfig()))}catch{}
-    const count=games.length;
-    say("ESPN · "+count+" ပွဲ တွေ့ · အသစ် "+plans.length+" · စစ်ရန် "+skipped+(received<4?" · ရက်အချို့ မရပါ။":""));
-    if(count){
-      if(blocked().has("Eredivisie")){say("Eredivisie ကို ပြိုင်ပွဲ Tab မှာ ပြရန် ရွေးပေးပါ။");return}
-      MV={...MV,status:"open",day:"all",bet:"all",yws:"all",q:"",lgs:[],collapsed:{},cols:{...MV.cols,res:true}};
-      $("#mvQ").value="";
-      location.hash="matches";
-      renderMatches();
-      if($("#netAuto").checked)setTimeout(async()=>{
-        for(const m of games)if(beforeKickoff(m)&&S.matches.some(x=>x.id===m.id))await updateNet(false,m.id);
-      },500);
-    }
-  }catch(e){say("Eredivisie မရပါ။ ပြန်နှိပ်ပါ။ ("+String(e.code||e.message||e.name).slice(0,55)+")")}
-  finally{feedBusy=false;$("#nlFixtures").disabled=false}
-}
-$("#nlFixtures").onclick=nlFixtures;
-function nlState(){
-  const saved=S.history.find(d=>d.id===nlDoc),button=$("#nlImport");
-  button.disabled=nlBusy;
-  button.textContent=nlBusy?"စစ်ဆေးနေသည်…":saved?"Eredivisie · ကြေးလွတ်များ ဖြည့်ရန်":"Eredivisie · History + ကြေးသုံးမျိုး ထည့်ရန်";
-  if(saved&&!nlBusy){
-    const rows=nlDisplayRows(allRecs().filter(r=>r.league==="Eredivisie"));
-    const count=key=>rows.filter(r=>r[key]).length;
-    $("#nlStatus").textContent=rows.length+" ပွဲ · ဘော်ဒီ "+count("body")+" · ဂိုးပေါင်း "+count("goal")+" · BTTS "+rows.filter(r=>{const q=btRecord(r);return q?.yes>1&&q.no>1}).length;
-  }
 }
 // Match by ordered teams, MMT date and FT. Reject conflicting event IDs and kickoff times.
 function nlKey(r){
@@ -5337,24 +5211,13 @@ async function nlArchive(){
   rows.push(JSON.parse(JSON.stringify(nlWeekend.at(-1))));
   return rows;
 }
-$("#nlImport").onclick=async()=>{
-  if(nlBusy)return;
-  const status=$("#nlStatus");
-  const message=$("#nlMessage");
-  message.textContent="";
-  if(!nlReady()||auditBusy){
-    message.textContent=nlReason();
-    if($("#nlPreview").hidden)$("#nlSee").click();
-    return;
-  }
-  nlBusy=true;nlState();status.textContent="မှတ်တမ်း တိုက်စစ်နေသည်…";
-  try{
+async function syncDutchHistory(){
     const archive=await nlArchive();
     const updating=S.history.some(d=>d.id===nlDoc);
-    const result=await storeTransaction(async tx=>{
+    return storeTransaction(async tx=>{
       const ref=FS.collection("history").doc(nlDoc);
       const snap=await tx.get(ref);
-      if(!nlReady()||auditBusy)throw Error("sync");
+      if(!nlReady()||auditBusy||PG.busy)throw Error("sync");
       if(!snap.exists&&(updating||S.history.some(d=>d.id===nlDoc)))throw Error("removed");
       const current=snap.exists?fbDec(snap):{rows:[]};
       if(!Array.isArray(current.rows))throw Error("history");
@@ -5371,21 +5234,9 @@ $("#nlImport").onclick=async()=>{
         current.nlRefs=refs;
         tx.set(ref,fbEnc(current),{merge:true});
       }
-      const updates=filled?" · ကြေးပြန်ဖြည့်ပြီး ဘော်ဒီ "+stats.body+" / ဂိုးပေါင်း "+stats.goal+" / BTTS "+stats.bt:"";
-      return {rows:current.rows,text:"ပွဲအသစ် "+additions.length+updates+" · ရှိပြီးသားပွဲအပါအဝင် ကြေးစာရင်းကို အောက်တွင် ကြည့်ပါ။"};
+      return additions.length;
     });
-    message.textContent=result.text;
-    status.textContent="";
-    nlShow(result.rows);
-  }catch(e){
-    const code=e.code||e.message;
-    message.textContent=code==="sync"?nlReason():code==="permission-denied"?"Firebase သိမ်းခွင့် မရပါ။ Login ပြန်စစ်ပါ။":
-      ["checksum","archive","archive rows"].includes(code)?"History ဖိုင် မကိုက်ပါ။ Refresh လုပ်ပြီး ပြန်နှိပ်ပါ။":
-      "သိမ်းပြီးကြောင်း အတည်မပြုနိုင်ပါ။ ထပ်နှိပ်နိုင်သည်။ ("+String(e.code||e.name)+")";
-    status.textContent="";
-  }finally{nlBusy=false;nlState()}
-};
-$("#nlRepair").addEventListener("toggle",()=>{if($("#nlRepair").open)nlState()});
+}
 let leagueViewBase,leagueViews;
 function historyView(recs,league){
   if(leagueViewBase!==recs){
@@ -7459,7 +7310,8 @@ $("#liveAuto").onchange=e=>{
   try{localStorage.setItem("cwp-live-score",e.target.checked?"on":"off")}catch{}
   if(e.target.checked)refreshLive(true);
 };
-$("#stmtRefresh").onclick=$("#liveRefresh").onclick=$("#liveDetailRefresh").onclick=()=>refreshLive(true);
+$("#stmtRefresh").onclick=$("#liveDetailRefresh").onclick=()=>refreshLive(true);
+$("#liveRefresh").onclick=updateESPN;
 function liveTick(){
   if(document.hidden)return;
   for(const [key,item] of liveCache)if(Date.now()-item.at>=125000)liveCache.delete(key);
@@ -9487,7 +9339,7 @@ function render(fromSync=false){
   const h=$("#hdrNet");h.textContent=fmtS(net);h.className="num "+cls(net);
   $("#hdrPend").textContent=pn?`· စောင့်ဆဲ ${pn} ပွဲ (${fmt(pend)})`:"";
   $("#exampleNote").hidden=!(S.bets.some(b=>b.example)||S.dealers.some(d=>d.example)||S.matches.some(m=>m.example));
-  renderLedger();renderDealers();if(!$("#v-stats").hidden){renderStats();}renderLeaguePicker();renderLeagueCountries();refreshLeagueTools();renderPurge();payMode();renderMatches(fromSync===true);renderStatement();if(!$("#v-match").hidden)renderMatchDetail();if(!$("#v-history").hidden)renderHistory();if(!$("#v-aha").hidden)renderAha();
+  renderLedger();renderDealers();if(!$("#v-stats").hidden){renderStats();}renderLeaguePicker();renderLeagueCountries();renderPurge();payMode();renderMatches(fromSync===true);renderStatement();if(!$("#v-match").hidden)renderMatchDetail();if(!$("#v-history").hidden)renderHistory();if(!$("#v-aha").hidden)renderAha();
   if(!editingMatch&&$("#mDlWrap")&&MDLD.join()!==[ywsId(),tzoId()].filter(Boolean).join())mDlRender(null);
 }
 $$(".mob-date").forEach(()=>{});
@@ -9566,7 +9418,7 @@ function fixtureTools(){
   const bar=$("#fixtureBar"),filter=$("#quickFilter");
   for(const id of ["liveRefresh","batchUpdate","netUpdate","batchCopy"]){
     const b=$("#"+id);
-    b.title=b.textContent;b.textContent=({liveRefresh:"Live + FT",batchUpdate:"Starting XI",netUpdate:"Update ကြေး",batchCopy:"All Copy"})[id];
+    b.title=b.textContent;b.textContent=({liveRefresh:"ESPN Update",batchUpdate:"Starting XI",netUpdate:"Update ကြေး",batchCopy:"All Copy"})[id];
     bar.insertBefore(b,bar.querySelector('[data-show="mvLineTg"]'));
   }
   for(const id of ["mStatus","mDay","mvDate","mvLgPick","mvQ"]){
