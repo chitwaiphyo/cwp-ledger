@@ -1812,7 +1812,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.28";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.29";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2322,13 +2322,19 @@ const historyReviewId="review_20261227";
 const historyReviewHash="75cca3c7bf4ee767f6d9897ac781e7430cca552eec7760157b4a28c0221ae3dd";
 const extraReviewId="review_20261227b";
 const extraReviewHash="0fe83145ab96ce19f076efb17eb2bce3f6b3e8a6161d1916af8452ab17458099";
-const reviewIdFor=file=>file.batch==="20261227b"?extraReviewId:historyReviewId;
+const decemberReviewId="review_20261228";
+const approvedReviews=new Map([
+  ["20261227",[historyReviewId,historyReviewHash]],
+  ["20261227b",[extraReviewId,extraReviewHash]],
+  ["20261228",[decemberReviewId,"c6ea31d5ba69260400ae100753ce9db9c6c4fcf98141c0fbfeb84d85c7e2910a"]]
+]);
+const reviewIdFor=file=>approvedReviews.get(file.batch)?.[0];
 const reviewKey=r=>JSON.stringify(r.slice(0,7));
 const reviewBytes=v=>new TextEncoder().encode(JSON.stringify(v));
 async function checkHistoryReview(file){
-  if(file?.kind!=="cwp-history-review"||!["20261227","20261227b"].includes(file.batch))return false;
+  if(file?.kind!=="cwp-history-review"||!approvedReviews.has(file.batch))return false;
   const digest=await crypto.subtle.digest("SHA-256",reviewBytes(file));
-  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===(file.batch==="20261227b"?extraReviewHash:historyReviewHash);
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===approvedReviews.get(file.batch)[1];
 }
 function reviewedFixtureMatch(a,b){
   if(!a[0]||!a[3]||!a[4]||Math.abs(Date.parse(a[0])-Date.parse(b[0]))>86400000)return false;
@@ -2338,8 +2344,9 @@ function reviewedFixtureMatch(a,b){
 function planHistoryReview(file,history,matches){
   const targetId=reviewIdFor(file);
   if(history.some(d=>d.id===targetId))return null;
-  const extra=targetId===extraReviewId;
-  if(extra&&!history.some(d=>d.id===historyReviewId))throw Error("missing-first-review");
+  const latest=targetId===decemberReviewId;
+  const extra=targetId===extraReviewId||latest;
+  if(targetId===extraReviewId&&!history.some(d=>d.id===historyReviewId))throw Error("missing-first-review");
   const changed=new Map(),existing=[],lookup=new Map(),byDay=new Map();
   function remember(r){
     const day=Date.parse(r[0]);
@@ -2381,12 +2388,17 @@ function planHistoryReview(file,history,matches){
     const row=[...f,0,"","","","","","","2026-27N",null,{event:ref.eid}];
     rows.push(row);add(row);
   }
-  const prior=new Map((history.find(d=>d.id===historyReviewId)?.review?.quotes||[]).map(q=>[q.kind+reviewKey(q.f),q]));
+  const prior=new Map();
+  for(const d of history)for(const q of d.review?.quotes||[]){
+    const key=q.kind+reviewKey(q.f);
+    if(!prior.has(key))prior.set(key,[]);
+    prior.get(key).push(q);
+  }
   for(const q of file.quotes){
     const key=reviewKey(q.f);
     if(extra){
       const prev=prior.get(q.kind+key);
-      if(prev&&(prev.eid!==q.eid||Object.keys(q.markets).some(k=>prev.markets[k])))continue;
+      if(prev?.some(p=>p.eid!==q.eid||Object.keys(q.markets).some(k=>p.markets[k])))continue;
       if(q.kind==="h"){
         const r=lookup.get(key);
         if(!r||q.markets.BTTS&&r[17]!=null||
@@ -2394,7 +2406,7 @@ function planHistoryReview(file,history,matches){
            q.markets.Goal&&(r[9]||r[11]||r[13]))continue;
       }else{
         const m=matchKeys.get(key);
-        if(!m||pdLines(m,true).btts)continue;
+        if(!m||pdLines(m,true).btts||latest&&m.id!=="espn_"+q.eid)continue;
       }
     }
     if(q.kind==="h"){
@@ -2418,7 +2430,7 @@ function planHistoryReview(file,history,matches){
   return {changes,edits,rows,quotes,skipped:file.edits.length-edits.length+file.additions.length-rows.length+file.quotes.length-quotes.length};
 }
 function historyReviewSummary(plan){
-  if(plan.changes[0]?.id===extraReviewId){
+  if([extraReviewId,decemberReviewId].includes(plan.changes[0]?.id)){
     const n=k=>plan.quotes.filter(q=>q.markets[k]).length;
     return "History ကြေးကွက်လပ် · "+plan.quotes.length+" ပွဲ · ကျော်ထား "+plan.skipped+" ခု\nဘော်ဒီ ≈ "+n("Body")+" · ဂိုးပေါင်း ≈ "+n("Goal")+" · BTTS "+n("BTTS")+"\n≈ မြန်မာကြေး ပြောင်းတွက်ထားသည်။";
   }
@@ -2449,6 +2461,15 @@ async function importHistoryReview(file){
       const refs=[col.doc(reviewIdFor(file)),...docs.map(d=>col.doc(d.id))];
       const [marker,...current]=await Promise.all(refs.map(ref=>tx.get(ref)));
       if(marker.exists)throw Error("applied");
+      // Verify the four match-backed references against the server at commit time.
+      if(reviewIdFor(file)===decemberReviewId){
+        const refs=plan.quotes.filter(q=>q.kind==="m");
+        const live=await Promise.all(refs.map(q=>tx.get(FS.collection("matches").doc("espn_"+q.eid))));
+        for(const [i,snap] of live.entries()){
+          const m=snap.exists&&decode(snap);
+          if(!m||m.noRes||reviewKey(marketRow(m))!==reviewKey(refs[i].f)||pdLines(m,true).btts)throw Error("changed");
+        }
+      }
       if(busy()||current.some((d,i)=>!d.exists||fbEnc(decode(d)).j!==fbEnc(docs[i]).j))throw Error("changed");
       if(S.history.some(d=>!docs.some(x=>x.id===d.id)))throw Error("changed");
       if(plan.rows.some(r=>S.matches.some(m=>reviewedFixtureMatch(marketRow(m),r)||m.id==="espn_"+r[16].event)))throw Error("changed");
@@ -2473,10 +2494,13 @@ function reviewQuotes(){
       const key=q.kind+reviewKey(q.f);
       reviewedIndex.set(key,reviewedIndex.has(key)?null:q);
     }
-    const extra=S.history.find(d=>d.id===extraReviewId)?.review;
-    // The second file can add a market to an already reviewed fixture.
+    const extraQuotes=[extraReviewId,decemberReviewId].flatMap(id=>{
+      const quotes=S.history.find(d=>d.id===id)?.review?.quotes;
+      return Array.isArray(quotes)?quotes:[];
+    });
+    // Later files can add a market to an already reviewed fixture.
     // Preserve earlier values and reject conflicts in event identity.
-    if(Array.isArray(extra?.quotes))for(const q of extra.quotes){
+    for(const q of extraQuotes){
       if(!Array.isArray(q?.f)||!q.markets)continue;
       const key=q.kind+reviewKey(q.f),prev=reviewedIndex.get(key);
       if(!reviewedIndex.has(key))reviewedIndex.set(key,q);
