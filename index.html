@@ -1812,7 +1812,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.27";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.28";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2320,12 +2320,15 @@ async function fbInit(){
 // Only the digest ships with the site. The owner supplies the private evidence locally.
 const historyReviewId="review_20261227";
 const historyReviewHash="75cca3c7bf4ee767f6d9897ac781e7430cca552eec7760157b4a28c0221ae3dd";
+const extraReviewId="review_20261227b";
+const extraReviewHash="0fe83145ab96ce19f076efb17eb2bce3f6b3e8a6161d1916af8452ab17458099";
+const reviewIdFor=file=>file.batch==="20261227b"?extraReviewId:historyReviewId;
 const reviewKey=r=>JSON.stringify(r.slice(0,7));
 const reviewBytes=v=>new TextEncoder().encode(JSON.stringify(v));
 async function checkHistoryReview(file){
-  if(file?.kind!=="cwp-history-review"||file.batch!=="20261227")return false;
+  if(file?.kind!=="cwp-history-review"||!["20261227","20261227b"].includes(file.batch))return false;
   const digest=await crypto.subtle.digest("SHA-256",reviewBytes(file));
-  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===historyReviewHash;
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===(file.batch==="20261227b"?extraReviewHash:historyReviewHash);
 }
 function reviewedFixtureMatch(a,b){
   if(!a[0]||!a[3]||!a[4]||Math.abs(Date.parse(a[0])-Date.parse(b[0]))>86400000)return false;
@@ -2333,7 +2336,10 @@ function reviewedFixtureMatch(a,b){
   return h===home&&v===away||h===away&&v===home;
 }
 function planHistoryReview(file,history,matches){
-  if(history.some(d=>d.id===historyReviewId))return null;
+  const targetId=reviewIdFor(file);
+  if(history.some(d=>d.id===targetId))return null;
+  const extra=targetId===extraReviewId;
+  if(extra&&!history.some(d=>d.id===historyReviewId))throw Error("missing-first-review");
   const changed=new Map(),existing=[],lookup=new Map(),byDay=new Map();
   function remember(r){
     const day=Date.parse(r[0]);
@@ -2375,11 +2381,30 @@ function planHistoryReview(file,history,matches){
     const row=[...f,0,"","","","","","","2026-27N",null,{event:ref.eid}];
     rows.push(row);add(row);
   }
+  const prior=new Map((history.find(d=>d.id===historyReviewId)?.review?.quotes||[]).map(q=>[q.kind+reviewKey(q.f),q]));
   for(const q of file.quotes){
     const key=reviewKey(q.f);
+    if(extra){
+      const prev=prior.get(q.kind+key);
+      if(prev&&(prev.eid!==q.eid||Object.keys(q.markets).some(k=>prev.markets[k])))continue;
+      if(q.kind==="h"){
+        const r=lookup.get(key);
+        if(!r||q.markets.BTTS&&r[17]!=null||
+           q.markets.Body&&(r[8]||r[10]||r[12]||r[7]&&+r[7]!==q.giver)||
+           q.markets.Goal&&(r[9]||r[11]||r[13]))continue;
+      }else{
+        const m=matchKeys.get(key);
+        if(!m||pdLines(m,true).btts)continue;
+      }
+    }
     if(q.kind==="h"){
       const r=lookup.get(key);
-      if(!r||[16,17].some(i=>r[i]?.event&&String(r[i].event)!==q.eid))continue;
+      // An existing Flashscore BTTS ID and an ESPN line ID use different namespaces.
+      const bt=r?.[17];
+      const sameFlash=extra&&q.priorFlashscore&&bt?.src==="Flashscore"&&bt.event===q.priorFlashscore&&
+        bt.marketLeague===q.f[2]&&bt.marketDate+" "+bt.marketTime===q.kickoff&&!q.markets.BTTS;
+      if(!r||r[16]?.event&&String(r[16].event)!==q.eid||
+         bt?.event&&String(bt.event)!==q.eid&&!sameFlash)continue;
     }else{
       const m=matchKeys.get(key);
       if(!m||(/^espn_\d+$/.test(m.id)&&m.id!=="espn_"+q.eid))continue;
@@ -2387,12 +2412,16 @@ function planHistoryReview(file,history,matches){
     quotes.push(q);
   }
   if(!edits.length&&quotes.length<=rows.length)throw Error("unmatched");
-  const archive={id:historyReviewId,rows,review:{batch:file.batch,edits,quotes}};
+  const archive={id:targetId,rows,review:{batch:file.batch,edits,quotes}};
   const changes=[...changed.values(),archive];
   if(changes.some(d=>reviewBytes(d).length>970000))throw Error("size");
   return {changes,edits,rows,quotes,skipped:file.edits.length-edits.length+file.additions.length-rows.length+file.quotes.length-quotes.length};
 }
 function historyReviewSummary(plan){
+  if(plan.changes[0]?.id===extraReviewId){
+    const n=k=>plan.quotes.filter(q=>q.markets[k]).length;
+    return "History ကြေးကွက်လပ် · "+plan.quotes.length+" ပွဲ · ကျော်ထား "+plan.skipped+" ခု\nဘော်ဒီ ≈ "+n("Body")+" · ဂိုးပေါင်း ≈ "+n("Goal")+" · BTTS "+n("BTTS")+"\n≈ မြန်မာကြေး ပြောင်းတွက်ထားသည်။";
+  }
   return "History သီးသန့်  ·  "+plan.edits.length+" ပွဲပြင်  ·  "+plan.rows.length+" ပွဲထည့်\n"+
     "မူရင်းကြေး ချိတ်ရန် "+plan.quotes.length+" ပွဲ  ·  ကျော်ထား "+plan.skipped+" ခု";
 }
@@ -2417,7 +2446,7 @@ async function importHistoryReview(file){
     if(!await qLoad()||busy())throw Error("pending");
     status("History သိမ်းနေသည်…");
     await storeTransaction(async tx=>{
-      const refs=[col.doc(historyReviewId),...docs.map(d=>col.doc(d.id))];
+      const refs=[col.doc(reviewIdFor(file)),...docs.map(d=>col.doc(d.id))];
       const [marker,...current]=await Promise.all(refs.map(ref=>tx.get(ref)));
       if(marker.exists)throw Error("applied");
       if(busy()||current.some((d,i)=>!d.exists||fbEnc(decode(d)).j!==fbEnc(docs[i]).j))throw Error("changed");
@@ -2443,6 +2472,16 @@ function reviewQuotes(){
       if(!Array.isArray(q?.f)||!q.markets)continue;
       const key=q.kind+reviewKey(q.f);
       reviewedIndex.set(key,reviewedIndex.has(key)?null:q);
+    }
+    const extra=S.history.find(d=>d.id===extraReviewId)?.review;
+    // The second file can add a market to an already reviewed fixture.
+    // Preserve earlier values and reject conflicts in event identity.
+    if(Array.isArray(extra?.quotes))for(const q of extra.quotes){
+      if(!Array.isArray(q?.f)||!q.markets)continue;
+      const key=q.kind+reviewKey(q.f),prev=reviewedIndex.get(key);
+      if(!reviewedIndex.has(key))reviewedIndex.set(key,q);
+      else if(prev&&prev.eid===q.eid&&Object.keys(q.markets).every(k=>!prev.markets[k]))
+        reviewedIndex.set(key,{...q,...prev,markets:{...q.markets,...prev.markets}});
     }
   }
   return reviewedIndex;
