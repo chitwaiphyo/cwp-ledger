@@ -248,6 +248,19 @@ tbody tr:last-child td{border-bottom:0}
 svg text{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
 
 /* poisson matrix */
+#v-poisson .grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));align-items:start}
+#v-poisson .panel{grid-template-columns:minmax(0,1fr)}
+#v-poisson .probrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#v-poisson .prob{padding:7px;overflow-wrap:anywhere}
+#v-poisson .prob b{font-size:clamp(15px,4.4vw,23px)}
+#v-poisson .tbl-wrap{min-width:0;max-width:100%;overflow-x:auto!important}
+#v-poisson table.pin{min-width:436px}
+#v-poisson table.pin input{min-width:0}
+#v-poisson #pOU table{min-width:290px}
+#v-poisson .matrix{min-width:272px;table-layout:fixed}
+#v-poisson .matrix :is(th,td){min-width:0;padding:5px 1px;font-size:11px}
+#v-poisson [aria-invalid=true]{border-color:var(--loss,#c24135)}
+#v-poisson #pStatus{grid-column:1/-1}
 .matrix td{text-align:center;font-family:var(--f-mono);font-size:12px;padding:5px 4px;border:1px solid var(--line);min-width:44px}
 .matrix th{text-align:center;padding:5px}
 .matrix th:first-child{min-width:44px}
@@ -1694,9 +1707,8 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
           <tr><td><b>အဝေးကွင်းအသင်း</b><br><span class="small muted">သူ့ အဝေးကွင်းပွဲတွေ</span></td><td><input id="pAn" type="number" min="1" inputmode="numeric" value="10"></td><td><input id="pAg" type="number" min="0" inputmode="numeric" value="12"></td><td><input id="pAk" type="number" min="0" inputmode="numeric" value="14"></td><td class="c num"><b id="pAavg"></b></td></tr>
           <tr><td><b>လိဂ်တစ်ခုလုံး</b><br><span class="small muted">အိမ်ကွင်းဂိုး / အဝေးကွင်းဂိုး</span></td><td><input id="pLn" type="number" min="1" inputmode="numeric" value="100"></td><td><input id="pLg" type="number" min="0" inputmode="numeric" value="155"></td><td><input id="pLk" type="number" min="0" inputmode="numeric" value="125"></td><td class="c num"><b id="pLavg"></b></td></tr>
         </tbody></table></div>
-        <div class="small muted">လိဂ်အတန်း: ပွဲ = လိဂ်ပွဲအရေအတွက်၊ "ဂိုးသွင်း" နေရာမှာ အိမ်ကွင်းအသင်းတွေ သွင်းတဲ့ ဂိုးပေါင်း၊ "ဂိုးပေး" နေရာမှာ အဝေးကွင်းအသင်းတွေ သွင်းတဲ့ ဂိုးပေါင်း။ မသိရင် ပွဲ 100 · 150 · 120 ထားလိုက်ပါ (လိဂ်အများစုရဲ့ ပုံမှန်)။</div>
-        <div hidden><input id="pHs" type="number"><input id="pHc" type="number"><input id="pAs" type="number"><input id="pAc" type="number"><input id="pLh" type="number"><input id="pLa" type="number"></div>
-        <div class="row small"><span class="muted">မျှော်မှန်းဂိုး:</span> <span>အိမ် λ <b class="num" id="lamH"></b></span> <span>အဝေး λ <b class="num" id="lamA"></b></span></div>
+        <div class="small muted">စတင်ပြထားသော ကိန်းဂဏန်းများသည် နမူနာဖြစ်သည်။ လိဂ်အတန်းတွင် ပွဲအရေအတွက်၊ အိမ်ဂိုးစုစုပေါင်းနှင့် အဝေးဂိုးစုစုပေါင်းကို အစဉ်လိုက်ထည့်ပါ။ ပွဲနှင့် ဂိုးအရေအတွက်ကို ကိန်းပြည့်သာ ထည့်ပါ။</div>
+        <div class="row small"><span class="muted">မှတ်တမ်းအရ မျှော်မှန်းဂိုး</span> <span>အိမ် λ <b class="num" id="lamH"></b></span> <span>အဝေး λ <b class="num" id="lamA"></b></span></div>
         <div class="probrow" id="p1x2"></div>
         <div class="tbl-wrap" id="pOU"></div>
       </div>
@@ -1713,7 +1725,7 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
         <div id="evOut"></div>
       </div>
     </div>
-    <div class="panel"><h3>ဂိုးရလဒ် ဖြစ်နိုင်ခြေ ဇယား (%)</h3><div class="small muted">ဘယ်ဘက် = အိမ်ကွင်းဂိုး၊ အပေါ် = အဝေးကွင်းဂိုး</div><div class="tbl-wrap" id="pMatrix"></div></div>
+    <div class="panel"><h3>ဂိုးရလဒ် ဖြစ်နိုင်ခြေ ဇယား (%)</h3><div class="small muted">ဘယ်ဘက်မှာ အိမ်ဂိုး၊ အပေါ်မှာ အဝေးဂိုးပါ။ ဇယားမှာ ၀–၆ ဂိုးသာ ပြထားပြီး တွက်ရာတွင် ၆ ဂိုးအထက်လည်း ပါဝင်သည်။</div><div class="tbl-wrap" id="pMatrix"></div></div>
   </section>
 
   <p class="disclaim">ဒီ app က စာရင်းနဲ့ ခန့်မှန်းချက်တွေကို တွက်ပေးရုံသာ ဖြစ်ပါတယ်။ ဘောလုံးပွဲရလဒ်ကို ဘယ် model ကမှ အာမခံ မပေးနိုင်ပါ။ ဆုံးရှုံးလည်း ခံနိုင်တဲ့ ပမာဏအတွင်းသာ ကစားပါ။</p>
@@ -1803,7 +1815,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.35";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.36";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -6578,16 +6590,47 @@ function modelData(m,recs,N){
   const sum=(xs,f)=>xs.reduce((a,r)=>a+(+f(r)||0),0);
   return {H,A,L,hn:H.length,hg:sum(H,r=>r.hg),hk:sum(H,r=>r.ag),an:A.length,ag:sum(A,r=>r.ag),ak:sum(A,r=>r.hg),ln:L.length,lg:sum(L,r=>r.hg),lk:sum(L,r=>r.ag)};
 }
+// Independent Poisson scores. Past the mode, the first missing term
+// divided by (1 - next ratio) bounds the entire remaining tail.
+// Keep at least 0..6 for the view. Verify mass before correcting roundoff.
+function scoreMass(lambda){
+  if(!Number.isFinite(lambda)||lambda<0||lambda>100)return null;
+  const a=[Math.exp(-lambda)];
+  let sum=a[0];
+  for(let k=1;k<=300;k++){
+    a.push(a[k-1]*lambda/k);
+    sum+=a[k];
+    if(k<6||k<lambda)continue;
+    const tail=a[k]*lambda/(k+1)/(1-lambda/(k+2));
+    if(tail<=1e-15)return Math.abs(1-sum)<=1e-12?a.map(p=>p/sum):null;
+  }
+  return null;
+}
 function modelCalc(d){
-  const lh=d.ln?d.lg/d.ln:1.5,la=d.ln?d.lk/d.ln:1.2;
-  const hs=d.hn?d.hg/d.hn:lh,hc=d.hn?d.hk/d.hn:la,as=d.an?d.ag/d.an:la,ac=d.an?d.ak/d.an:lh;
-  const lH=Math.max(0.05,(hs/lh)*(ac/lh)*lh),lA=Math.max(0.05,(as/la)*(hc/la)*la);
-  const N=10,M=[];for(let i=0;i<=N;i++){M[i]=[];for(let j=0;j<=N;j++)M[i][j]=pois(i,lH)*pois(j,lA)}
-  let pH=0,pD=0,pA=0,bt=0;const sc=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const p=M[i][j];if(i>j)pH+=p;else if(i<j)pA+=p;else pD+=p;if(i>0&&j>0)bt+=p;sc.push([i,j,p])}
-  sc.sort((a,b)=>b[2]-a[2]);
-  const ev=b=>{let e=0;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)e+=M[i][j]*factorOf(b,i,j);return e};
-  const ou=t=>{let o=0;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)if(i+j>t)o+=M[i][j];return o};
-  return {lh,la,hs,hc,as,ac,lH,lA,pH,pD,pA,bt,sc:sc.slice(0,4),ev,ou};
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  if(![d.hn,d.an,d.ln,d.lg,d.lk].every(n=>count(n)&&n>0)||
+     ![d.hg,d.hk,d.ag,d.ak].every(count))return null;
+  const lh=d.lg/d.ln,la=d.lk/d.ln,hs=d.hg/d.hn,hc=d.hk/d.hn,as=d.ag/d.an,ac=d.ak/d.an;
+  const lH=hs*ac/lh,lA=as*hc/la;
+  const home=scoreMass(lH),away=scoreMass(lA);
+  if(!home||!away)return null;
+  const M=home.map(h=>away.map(a=>h*a));
+  const each=fn=>M.forEach((row,i)=>row.forEach((p,j)=>fn(i,j,p)));
+  let pH=0,pD=0,pA=0;
+  const sc=[],total=[];
+  each((i,j,p)=>{
+    if(i>j)pH+=p;else if(i<j)pA+=p;else pD+=p;
+    total[i+j]=(total[i+j]||0)+p;
+    if(p>0&&(sc.length<4||p>sc[3][2])){
+      sc.push([i,j,p]);sc.sort((a,b)=>b[2]-a[2]);if(sc.length>4)sc.pop();
+    }
+  });
+  const sum=pH+pD+pA;
+  if(!Number.isFinite(sum)||Math.abs(sum-1)>1e-12)return null;
+  const bt=Math.expm1(-lH)*Math.expm1(-lA);
+  const ou=t=>Math.min(1,total.slice(Math.floor(t)+1).reduce((a,p)=>a+p,0));
+  const ev=b=>{let e=0;each((i,j,p)=>{e+=p*factorOf(b,i,j)});return e};
+  return {lh,la,hs,hc,as,ac,lH,lA,pH:pH/sum,pD:pD/sum,pA:pA/sum,bt,sc,ev,ou,M,each};
 }
 /* ---------- တွက်ကြေး: ကြားခံအသင်းနဲ့ ယှဉ်ပြီး ပေါက်သင့်တဲ့ကြေး ---------- */
 let FLN=(()=>{try{return +localStorage.getItem("kyay-fln")||20}catch(e){return 20}})();
@@ -7280,6 +7323,7 @@ $("#mdBody").addEventListener("change",e=>{if(e.target.id==="fgN"){FGN=+e.target
 $("#mdBody").addEventListener("change",e=>{if(e.target.id==="flN"){FLN=+e.target.value||20;try{localStorage.setItem("kyay-fln",FLN)}catch(_){}renderMatchDetail()}});
 function modelPanel(m,recs){
   const d=modelData(m,recs,MDN);const c=modelCalc(d);const pl=flqPL(m);
+  if(!c)return '<div class="panel model-p">မတွက်နိုင်ပါ · ပွဲမှတ်တမ်းနှင့် လိဂ်ဂိုးပေါင်းကို စစ်ပါ။</div>';
   const pc=x=>(x*100).toFixed(0)+"%";const fo=x=>x>0?(1/x).toFixed(2):"—";
   const evTxt=v=>`<b class="num ${v>0.02?"pos":v<-0.02?"neg":""}">${v>=0?"+":""}${(v*100).toFixed(0)}</b>`;
   const lines=[];
@@ -7314,8 +7358,8 @@ $("#mdBody").addEventListener("change",e=>{if(e.target.id==="mdN"){MDN=e.target.
   if(e.target.id==="mdL"){MDL=e.target.value;try{localStorage.setItem("kyay-mdl",MDL)}catch(_){}renderMatchDetail()}});
 $("#mdBody").addEventListener("click",e=>{const b=e.target.closest('[data-md="model"]');if(!b)return;const m=S.matches.find(x=>x.id===viewMatch);if(!m)return;
   const d=modelData(m,allRecs().filter(r=>!(r.src==="m"&&r.id===m.id)),MDN);
-  const set=(id,v)=>{$(id).value=v};set("#pHn",d.hn||10);set("#pHg",d.hg);set("#pHk",d.hk);set("#pAn",d.an||10);set("#pAg",d.ag);set("#pAk",d.ak);set("#pLn",d.ln||100);set("#pLg",d.lg);set("#pLk",d.lk);
-  const pl=flqPL(m);if(pl.body){$("#evGiver").value=pl.body.giver;$("#evBall").value=pl.body.ball;$("#evPrice").value=pl.body.price}
+  const set=(id,v)=>{$(id).value=v};set("#pHn",d.hn||"");set("#pHg",d.hg);set("#pHk",d.hk);set("#pAn",d.an||"");set("#pAg",d.ag);set("#pAk",d.ak);set("#pLn",d.ln||"");set("#pLg",d.lg);set("#pLk",d.lk);
+  const pl=flqPL(m);if(pl.body){setSeg("#evMarket","body");$("#evGiverL").hidden=false;$("#evGiver").value=pl.body.giver;$("#evBall").value=pl.body.ball;$("#evPrice").value=pl.body.price}
   location.hash="poisson";setTimeout(pTotals,50)});
 
 /* collapsible boxes on matches page */
@@ -9488,42 +9532,77 @@ function calcOdds(){
 }
 
 /* ---------- poisson ---------- */
-function pTotals(){const v=s=>parseFloat($(s).value);const av=(g,n)=>n>0&&g>=0?g/n:NaN;
-  const set=(id,x)=>{$(id).value=isFinite(x)?x.toFixed(3):""};
-  const hs=av(v("#pHg"),v("#pHn")),hc=av(v("#pHk"),v("#pHn")),as=av(v("#pAg"),v("#pAn")),ac=av(v("#pAk"),v("#pAn")),lh=av(v("#pLg"),v("#pLn")),la=av(v("#pLk"),v("#pLn"));
-  set("#pHs",hs);set("#pHc",hc);set("#pAs",as);set("#pAc",ac);set("#pLh",lh);set("#pLa",la);
-  const f=(a,b)=>isFinite(a)&&isFinite(b)?`${a.toFixed(2)}<br>${b.toFixed(2)}`:"—";
-  $("#pHavg").innerHTML=f(hs,hc);$("#pAavg").innerHTML=f(as,ac);$("#pLavg").innerHTML=f(lh,la);calcPoisson()}
+function pTotals(){calcPoisson()}
 ["#pHn","#pHg","#pHk","#pAn","#pAg","#pAk","#pLn","#pLg","#pLk"].forEach(s=>$(s).addEventListener("input",pTotals));
 ["#evGiver","#evBall","#evPrice","#evComm"].forEach(s=>$(s).addEventListener("input",calcPoisson));
 const getEvM=seg("#evMarket",v=>{$("#evGiverL").hidden=v!=="body";$("#evBall").value=v==="body"?1:2;$("#evPrice").value=v==="body"?50:80;calcPoisson()});
-const fact=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r};
-const pois=(k,l)=>Math.exp(-l)*Math.pow(l,k)/fact(k);
+// Use tenths of a percentage point for display only. Allocate the last
+// tenth to a large outcome so the displayed 1/X/2 always adds up to 100%.
+function scorePercents(probs){
+  const units=probs.map(p=>Math.round(p*1000));
+  const diff=1000-units.reduce((s,n)=>s+n,0);
+  const i=probs.length===3&&Math.abs(probs[0]-probs[2])<1e-14&&units[1]>0?1:units.indexOf(Math.max(...units));
+  units[i]+=diff;
+  return units.map(n=>(n/10).toFixed(1)+"%");
+}
 function calcPoisson(){
-  const hs=num("#pHs"),hc=num("#pHc"),as=num("#pAs"),ac=num("#pAc"),lh=num("#pLh",1.5)||1.5,la=num("#pLa",1.2)||1.2;
-  const lH=Math.max(0.05,(hs/lh)*(ac/lh)*lh),lA=Math.max(0.05,(as/la)*(hc/la)*la);
-  $("#lamH").textContent=lH.toFixed(2);$("#lamA").textContent=lA.toFixed(2);
-  const N=10;const M=[];for(let i=0;i<=N;i++){M[i]=[];for(let j=0;j<=N;j++)M[i][j]=pois(i,lH)*pois(j,lA)}
-  let H=0,D=0,A=0;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){if(i>j)H+=M[i][j];else if(i<j)A+=M[i][j];else D+=M[i][j]}
-  $("#p1x2").innerHTML=[["အိမ်နိုင် (1)",H],["သရေ (X)",D],["အဝေးနိုင် (2)",A]].map(([l,p])=>`<div class="prob"><span>${l}</span><b>${pct(p)}</b><span class="num">fair ${(1/p).toFixed(2)}</span></div>`).join("");
-  const tot=k=>{let s=0;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)if(i+j>k)s+=M[i][j];return s};
-  let btts=0;for(let i=1;i<=N;i++)for(let j=1;j<=N;j++)btts+=M[i][j];
-  $("#pOU").innerHTML=`<table><thead><tr><th>Market</th><th>ဖြစ်နိုင်ခြေ</th><th>Fair odds</th></tr></thead><tbody>${[1.5,2.5,3.5].map(k=>{const o=tot(Math.floor(k));return `<tr><td>Over ${k}</td><td class="num">${pct(o)}</td><td class="num">${(1/o).toFixed(2)}</td></tr><tr><td>Under ${k}</td><td class="num">${pct(1-o)}</td><td class="num">${(1/(1-o)).toFixed(2)}</td></tr>`}).join("")}<tr><td>နှစ်သင်းလုံး ဂိုးသွင်း (BTTS)</td><td class="num">${pct(btts)}</td><td class="num">${(1/btts).toFixed(2)}</td></tr></tbody></table>`;
+  const d={};
+  for(const row of ["H","A","L"]){
+    const k=row.toLowerCase();
+    for(const key of ["n","g","k"]){
+      const el=$("#p"+row+key),value=el.valueAsNumber;
+      const valid=Number.isSafeInteger(value)&&value>=(key==="n"||row==="L"?1:0);
+      el.setAttribute("aria-invalid",String(!valid));
+      d[k+key]=valid?value:null;
+    }
+    const avg=key=>d[k+"n"]&&d[k+key]!=null?(d[k+key]/d[k+"n"]).toFixed(2):"—";
+    $("#p"+row+"avg").innerHTML=avg("g")+"<br>"+avg("k");
+  }
+  const c=modelCalc(d);
+  if(!c){
+    $("#lamH").textContent=$("#lamA").textContent="—";
+    for(const key of ["#pOU","#pMatrix","#evOut"])$(key).replaceChildren();
+    const message=Object.values(d).includes(null)?"ပွဲအရေအတွက်နှင့် လိဂ်ဂိုးနှစ်ဖက်စလုံး ၁ နှင့်အထက် လိုသည်။ အသင်းဂိုး သုညဖြစ်လျှင် ၀ ထည့်ပါ။":"တစ်သင်းလျှင် မျှော်မှန်းဂိုး ၀ မှ ၁၀၀ အထိသာ တွက်နိုင်သည်။";
+    $("#p1x2").innerHTML=`<div id="pStatus" role="status" class="small">မတွက်နိုင်ပါ · ${message}</div>`;
+    return;
+  }
+  const {lH,lA,M,pH,pD,pA,bt}=c;
+  const lambda=v=>v>0&&v<0.005?"<0.005":v.toFixed(2);
+  $("#lamH").textContent=lambda(lH);$("#lamA").textContent=lambda(lA);
+  const odds=p=>p<=0?"—":p<0.001?"&gt;1000":(1/p).toFixed(2);
+  const probs=[pH,pD,pA],shown=scorePercents(probs);
+  $("#p1x2").innerHTML=["အိမ်နိုင် (1)","သရေ (X)","အဝေးနိုင် (2)"].map((label,i)=>
+    `<div class="prob"><span>${label}</span><b>${shown[i]}</b><span class="num">fair ${odds(probs[i])}</span></div>`).join("");
+  const pair=(names,p)=>{
+    const percentages=scorePercents([p,1-p]);
+    return names.map((name,i)=>`<tr><td>${name}</td><td class="num">${percentages[i]}</td><td class="num">${odds(i?1-p:p)}</td></tr>`).join("");
+  };
+  $("#pOU").innerHTML=`<table><thead><tr><th>Market</th><th>ဖြစ်နိုင်ခြေ</th><th>Fair odds</th></tr></thead><tbody>
+    ${[1.5,2.5,3.5].map(t=>pair(["Over "+t,"Under "+t],c.ou(t))).join("")}
+    ${pair(["BTTS Yes · နှစ်သင်းလုံးသွင်း","BTTS No · အနည်းဆုံးတစ်သင်း မသွင်း"],bt)}
+    </tbody></table><div class="small muted">ရာခိုင်နှုန်းများကို ဒဿမတစ်နေရာအထိ ပြထားသည်။</div>`;
   // matrix 0..6
   const mxv=Math.max(...M.slice(0,7).flatMap(r=>r.slice(0,7)));
   $("#pMatrix").innerHTML=`<table class="matrix"><thead><tr><th></th>${[0,1,2,3,4,5,6].map(j=>`<th>${j}</th>`).join("")}</tr></thead><tbody>${[0,1,2,3,4,5,6].map(i=>`<tr><th>${i}</th>${[0,1,2,3,4,5,6].map(j=>{const v=M[i][j];const a=(v/mxv*0.55).toFixed(3);const c=i>j?"var(--win)":i<j?"var(--pending)":"var(--push)";return `<td style="background:color-mix(in srgb, ${c} ${Math.round(a*100)}%, transparent)">${(v*100).toFixed(1)}</td>`}).join("")}</tr>`).join("")}</tbody></table>`;
   // EV of Myanmar line
-  const m=getEvM(),ball=num("#evBall"),pr=num("#evPrice"),cm=num("#evComm");
-  let pW=0,pE=0,pL=0;
-  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){
-    let d;if(m==="body")d=$("#evGiver").value==="home"?i-j:j-i;else d=i+j;
-    if(d>ball)pW+=M[i][j];else if(d<ball)pL+=M[i][j];else pE+=M[i][j];
+  const fields=["#evBall","#evPrice","#evComm"].map(id=>$(id));
+  if(fields.some(el=>!Number.isFinite(el.valueAsNumber)||!el.validity.valid)){
+    $("#evOut").textContent="EV မတွက်နိုင်ပါ · ဂိုးလိုင်း၊ ပေါက်ကြေးနှင့် ကော်မရှင်ကို စစ်ပါ။";
+    return;
   }
+  const m=getEvM(),[ball,pr,cm]=fields.map(el=>el.valueAsNumber);
+  let pW=0,pE=0,pL=0;
+  const homeGives=$("#evGiver").value==="home";
+  c.each((i,j,p)=>{
+    const diff=m==="body"?(homeGives?i-j:j-i):i+j;
+    if(diff>ball)pW+=p;else if(diff<ball)pL+=p;else pE+=p;
+  });
   const ev=(w,e,l,p)=>{const g=[[w,1],[e,p/100],[l,-1]];return g.reduce((s,[q,f])=>s+q*netOf(100*f,cm,0),0)};
   const evA=ev(pW,pE,pL,pr),evB=ev(pL,pE,pW,-pr);
-  const fair=pE>0.0001?Math.max(-100,Math.min(100,100*(pL-pW)/pE)):null;
+  const price=pE>0.0001?100*(pL-pW)/pE:null;
+  const fair=price!=null&&Math.abs(price)<=100?price:null;
   const nA=m==="body"?"ပေးသူဘက်":"ဂိုးပေါ်",nB=m==="body"?"ယူသူဘက်":"ဂိုးအောက်";
-  const lab=(ball===0?"=":ball)+(pr>=0?"+":"−")+Math.abs(pr);
+  const lab=fmtML(ball,pr);
   $("#evOut").innerHTML=`<table><tbody>
     <tr><td>${m==="body"?"ပေးသူ "+ball+" လုံးထက်ပိုနိုင်":"ဂိုး "+ball+" ထက်များ"}</td><td class="num">${pct(pW)}</td></tr>
     ${Number.isInteger(ball)?`<tr><td>${m==="body"?"တိတိ "+ball+" လုံး":"ဂိုး "+ball+" တိတိ"}</td><td class="num">${pct(pE)}</td></tr>`:""}
@@ -9531,7 +9610,7 @@ function calcPoisson(){
     <div class="scen" style="margin-top:10px">
       <div><span>${nA} — 100 ထိုးရင် EV</span><b class="${cls(evA*10)}">${evA>=0?"+":""}${evA.toFixed(1)}</b></div>
       <div><span>${nB} — 100 ထိုးရင် EV</span><b class="${cls(evB*10)}">${evB>=0?"+":""}${evB.toFixed(1)}</b></div>
-      <div><span>Model အရ မျှတတဲ့ ပေါက်ကြေး</span><b>${fair==null?"–":(ball===0?"=":ball)+(fair>=0?"+":"−")+Math.abs(Math.round(fair))}</b></div>
+      <div><span>မျှတကြေး (ကော်မပါ)</span><b>${fair==null?"–":fmtML(ball,Math.round(fair))}</b></div>
     </div>
     <div class="small muted" style="margin-top:8px"><span class="line-tag">${esc(lab)}</span> ကြေးကို ကော်မရှင် ${cm}% နဲ့ တွက်ထားတယ်။ EV အပေါင်းဆိုရင် model အရ တန်တယ်လို့ ဆိုလိုပေမယ့် model ကိုယ်တိုင် မှားနိုင်ပါတယ်။</div>`;
 }
