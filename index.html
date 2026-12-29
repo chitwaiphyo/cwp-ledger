@@ -665,15 +665,22 @@ input:is([id*="Stake"],[id*="Amt"]){color:var(--cash);font-weight:650}
 #matchReview{margin:10px 0;max-width:100%;overflow:hidden}
 #matchReview .row{flex-wrap:wrap}
 #matchReview .analysis-scroll{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px}
-#matchReview table{width:100%;min-width:950px!important;table-layout:fixed;border-collapse:separate;border-spacing:0}
+#matchReview table{width:100%;min-width:760px!important;table-layout:fixed;border-collapse:separate;border-spacing:0}
 #matchReview :is(td,th){white-space:normal;overflow-wrap:anywhere;text-align:center;vertical-align:top;padding:9px 6px;border-right:1px solid var(--line);line-height:1.75}
 #matchReview th{font-size:12px;text-transform:none;letter-spacing:normal}
 #matchReview :is(td,th)>b:first-child{display:block;color:var(--body-ink);font-size:14px}
-#matchReview :is(td,th):nth-child(n+4)>b:first-child{color:var(--goal-ink)}
-#matchReview :is(td,th):nth-child(n+4){background:color-mix(in srgb,var(--goal-ink) 5%,var(--surface))}
-#matchReview th:first-child{position:sticky;left:0;background:var(--surface);box-shadow:2px 0 4px #0001;width:18%;z-index:1;vertical-align:middle}
+#matchReview :is(td,th):nth-child(3)>b:first-child{color:var(--goal-ink)}
+#matchReview :is(td,th):nth-child(4){background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+#matchReview :is(td,th):nth-child(4)>b:first-child{color:var(--accent)}
+#matchReview th:first-child{position:sticky;left:0;background:var(--surface);box-shadow:2px 0 4px #0001;width:23%;z-index:1;vertical-align:middle}
 #matchReview [data-review-match]{max-width:100%;white-space:normal;color:var(--accent);font-weight:700;padding:4px}
-@media(max-width:650px){#matchReview .box-body{padding:8px}#matchReview th:first-child{width:112px}#matchReview table{min-width:840px!important}}
+@media(max-width:650px){#matchReview .box-body{padding:8px}#matchReview th:first-child{width:112px}#matchReview table{min-width:658px!important}}
+@container (max-width:316px){
+  #matchReview .day-games{padding-inline:2px}
+  #matchReview th:first-child{width:36cqi}
+  /* Fit the sticky fixture plus one complete market on narrow screens. */
+  #matchReview table{min-width:calc(228cqi - 24px)!important}
+}
 @media(min-width:1200px){
   #matchList table.mtable{width:100%!important}
   #matchList .mtable th + th,
@@ -1630,7 +1637,7 @@ Total xG — 3.00
         <div class="row">
           <strong>စမ်းတွက်ထားသော နိုင်ရှုံး</strong>
           <label class="chk"><input type="checkbox" id="reviewPartial"> တစ်စိတ်တစ်ပိုင်းနိုင်ရှုံးကို ကြေးအချိုးအတိုင်းတွက်ရန်</label>
-          <label class="chk"><input type="checkbox" id="reviewCalc"> App ပြန်တွက်ချက်မှုပါ ထည့်ကြည့်ရန်</label>
+          <label class="chk"><input type="checkbox" id="reviewCalc"> ဘော်ဒီ၊ ဂိုးပေါင်း ပြန်တွက်ချက်မှုပါ ထည့်ကြည့်ရန်</label>
           <div id="reviewPages" hidden><button type="button" id="reviewNewer">‹ ရက်သစ်</button> <span class="small" id="reviewRange"></span> <button type="button" id="reviewOlder">ရက်ဟောင်း ›</button></div>
         </div>
         <p class="small muted">ပွဲနေ့ မနက် ၁၀ မှ နောက်နေ့ မနက် ၁၀ မတိုင်မီ (MMT) · ရက်စွဲကိုနှိပ်ပြီး အသေးစိတ်ကြည့်ပါ။ ခန့်မှန်း % ကို ပွဲအားလုံးဖြင့်၊ နိုင် / ရှုံး % ကို နိုင်ရှုံးသိပြီးပွဲဖြင့် တွက်သည်။ နောက်ကျထည့်ထားသည့် ChatGPT ပါဝင်သည်။</p>
@@ -1816,7 +1823,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.30";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.31";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -8375,7 +8382,20 @@ function autoRefresh(){
 function fixtureUnchanged(m,p){
   return !p?.comparison||!["home","away","date","time"].some(k=>p.comparison[k]&&p.comparison[k]!==m[k]);
 }
-function reviewSelections(m,counts,inclCalc=true,summaryOnly=false){
+// The app's BTTS model is reconstructed from prior dates, not a saved forecast or a bet.
+function reviewBTTS(m,bt={index:btIndex(allRecs()),wins:0,losses:0}){
+  const model=btModel(m,bt.index);
+  if(!model)return '<td class="small muted">မှတ်တမ်း မလုံလောက်</td>';
+  if(model.pick==="—")return '<td class="small muted">Yes / No 50% စီ · မရွေးပါ</td>';
+  const side=model.pick.toLowerCase(),actual=btFT(m);
+  const hit=actual===side;
+  if(actual)bt[hit?"wins":"losses"]++;
+  const label=actual?(hit?"✓ မှန်":"✗ မှား"):m.noRes?"ရလဒ်မလို":"ရလဒ်စောင့်";
+  return `<td><b><span class="bt-${side}">${model.pick} · ${model[side]}%</span></b>
+    <span class="chip ${actual?(hit?"win":"loss"):"pending"}">${label}</span>
+    <div class="small muted">ပြန်တွက် · ${model.sample} ပွဲ</div></td>`;
+}
+function reviewSelections(m,counts,inclCalc=true,summaryOnly=false,bt){
   const p=m.pred||m.predReport,snapshot=autoSource(m)?.s;
   const upcoming=beforeKickoff(m);
   const lines=pdLines(m);
@@ -8438,27 +8458,31 @@ function reviewSelections(m,counts,inclCalc=true,summaryOnly=false){
   return `<tr><th scope="row">
     <div class="small muted">${esc([ddmm(m.date),m.time,m.league].filter(Boolean).join(" · "))}</div>
     <button type="button" class="ghost" data-review-match="${esc(m.id)}">${esc(m.home)} vs ${esc(m.away)}</button>
-    <div class="small">${esc(status)} ${btBadge(m)}</div>${scoreForecast(p,m,true)}</th>
-    ${cell("body",false)}${cell("goal",false)}${cell("body",true)}${cell("goal",true)}</tr>`;
+    <div class="small">${esc(status)} ${btBadge(m)}</div></th>
+    ${cell("body",false)}${cell("goal",false)}${reviewBTTS(m,bt)}</tr>`;
 }
 function dailyAnalysis(date,inclCalc=true){
   const games=S.matches.filter(m=>mBiz(m)===date).sort((a,b)=>newsAt(a)-newsAt(b));
+  if(!games.length)return '<p class="muted">ဒီပွဲနေ့အတွက် ပွဲမရှိပါ။</p>';
   const counts=reviewCounts();
-  const cards=games.map(m=>reviewSelections(m,counts,inclCalc)).join("");
-  const totals=counts.map(({all,pre},i)=>{
+  const bt={index:btIndex(allRecs()),wins:0,losses:0};
+  const cards=games.map(m=>reviewSelections(m,counts,inclCalc,false,bt)).join("");
+  const decided=bt.wins+bt.losses;
+  const totals=counts.slice(0,2).map(({all,pre},i)=>{
     const x=wpl(all),early=wpl(pre);
     const summary=x.n?`<span class="pos">မှန် ${x.w}</span> · <span class="neg">မှား ${x.l}</span> · အမ်း ${x.p} · <b>${pct(x.pct,0)}</b>`:"ရေတွက်ရန် ရလဒ်မရှိသေး";
     const prior=early.w+early.l>0?`ပွဲကြို ${early.w+early.l} ကြိမ် · ${pct(early.pct,0)}`:"ပွဲကြိုမှန်နှုန်း —";
-    return `<th scope="col"><b>${i<2?"App Analysis":"ChatGPT"} · ${autoMarket(i%2?"goal":"body")}</b>
+    return `<th scope="col"><b>App Analysis · ${autoMarket(i?"goal":"body")}</b>
       <div>${summary} · ${reviewNet(all)}</div>
       ${all.length!==pre.length?`<div class="muted">${prior}</div>`:""}</th>`;
   }).join("");
-  if(!games.length)return '<p class="muted">ဒီပွဲနေ့အတွက် ပွဲမရှိပါ။</p>';
+  const btTotal=decided?`<span class="pos">မှန် ${bt.wins}</span> · <span class="neg">မှား ${bt.losses}</span> · <b>${pct(bt.wins/decided,0)}</b>`:"ရေတွက်ရန် ရလဒ်မရှိသေး";
   return `<div class="small muted">${games.length} ပွဲ · FT ${games.filter(completedScore).length} · အသေးစိတ်ကြည့်ရန် အသင်းအမည်ကို နှိပ်ပါ။</div>${scoreSummary(games)}
     <div class="analysis-scroll" tabindex="0" role="region" aria-label="ပွဲအလိုက် Analysis နှိုင်းယှဉ်ချက်">
-      <table><thead><tr><th scope="col">ပွဲစဉ် / ရလဒ်</th>${totals}</tr></thead>
+      <table><thead><tr><th scope="col">ပွဲစဉ် / ရလဒ်</th>${totals}
+        <th scope="col"><b>App Analysis · BTTS</b><div>${btTotal}</div><div class="muted">ယခင်ပွဲများအရ ပြန်တွက်</div></th></tr></thead>
       <tbody>${cards}</tbody></table>
-    </div><div class="small muted">${inclCalc?"App ပြန်တွက်ချက်မှု ပါဝင်သည်။":"သိမ်းထားသည့် ခန့်မှန်းချက်များသာ။"} ပွဲကြိုမှန်နှုန်းကို ပွဲမစမီ သိမ်းထားသည့် မှတ်တမ်းဖြင့်သာ တွက်သည်။ မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။</div>`;
+    </div><div class="small muted">ဘော်ဒီ၊ ဂိုးပေါင်းတွင် ${inclCalc?"ပြန်တွက်ချက်မှု ပါဝင်သည်။":"သိမ်းထားသည့် ခန့်မှန်းချက်များသာ ပြထားသည်။"} ပွဲကြိုမှန်နှုန်းကို ပွဲမစမီ သိမ်းထားသည့် မှတ်တမ်းဖြင့်သာ တွက်သည်။ မှန်နှုန်း = မှန် ÷ (မှန် + မှား)။<br>BTTS ကို ပွဲနေ့မတိုင်မီ မှတ်တမ်းများဖြင့် ပြန်တွက်ထားပြီး နိုင်ရှုံးငွေတွင် မထည့်ပါ။</div>`;
 }
 const reviewLabels=["App · ဘော်ဒီ","App · ဂိုးပေါင်း","ChatGPT · ဘော်ဒီ","ChatGPT · ဂိုးပေါင်း"];
 function reviewCounts(){
