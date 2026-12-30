@@ -1822,7 +1822,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.39";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.40";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2346,7 +2346,185 @@ const approvedReviews=new Map([
 const reviewIdFor=file=>approvedReviews.get(file.batch)?.[0];
 const reviewKey=r=>JSON.stringify(r.slice(0,7));
 const reviewBytes=v=>new TextEncoder().encode(JSON.stringify(v));
+// Only the verification key is shipped. A signed batch may fill price gaps only.
+// Legacy correction files retain their exact pinned hashes and separate planner.
+const oddsPublicKey="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXOHdDSR016cug27p5Qidfgc2ZjmjAhDgI8EVnJlHbFzT6apP+HEnfKKa3L5ZaCfFPNFs/i4eXvm64srHZHuu4g==";
+const oddsFileKind="cwp-odds-v1";
+const oddsArchiveId=/^review_odds_[0-9]{8}$/;
+function nextOddsSlot(docs){
+  // Simultaneous batches observe the same next slot. Reading it inside the
+  // transaction makes a competing import abort and require a fresh preview.
+  const last=docs.reduce((n,d)=>oddsArchiveId.test(d.id)?Math.max(n,+d.id.slice(-8)):n,0);
+  if(last>=99999999)throw Error("size");
+  return "review_odds_"+String(last+1).padStart(8,"0");
+}
+function validOddsBatch(quotes){
+  const shape=(o,required,optional=[])=>o&&typeof o==="object"&&!Array.isArray(o)&&
+    required.every(k=>Object.hasOwn(o,k))&&Object.keys(o).every(k=>required.includes(k)||optional.includes(k));
+  const label=s=>typeof s==="string"&&s.length<=140&&s.trim()&&!/[<>\u0000-\u001f]/.test(s);
+  const url=s=>{try{const u=new URL(s);return typeof s==="string"&&s.length<=1024&&u.protocol==="https:"&&!u.username&&!u.password}catch{return false}};
+  const pair=a=>Array.isArray(a)&&a.length===2;
+  const teams=a=>pair(a)&&a.every(label)&&teamKey(a[0])&&teamKey(a[1])&&teamKey(a[0])!==teamKey(a[1]);
+  // Spelling variants independently reconciled for the 2026-12-30 review.
+  // Scope them to this check and competition. Never mutate the app alias table.
+  const variants={
+    "UEFA Nations League":[["Ireland","Republic of Ireland"],["Türkiye","Turkey"],["Czechia","Czech Republic"],["Bosina","Bosnia-Herzegovina","Bosnia & Herzegovina"],["Austrai","Austria"]],
+    "EFL Cup":[["Man City","Manchester City"],["Brighton","Brighton & Hove Albion","Brighton and Hove Albion"],["A Villa","Aston Villa"]],
+    "UEFA Europa League":[["Union St. Gilloise","Union Saint-Gilloise"],["Hapoel Beer","Hapoel Be'er","Hapoel Be'er Sheva"]],
+    "UEFA Champions League":[["Fenerbache","Fenerbahce"],["Leipzing","RB Leipzig"],["Lens","RC Lens"],["Man U","Manchester United"],["PSV","PSV Eindhoven"],["Roma","AS Roma"],["Sabah","Sabah FK"],["Shakhtar","Shakhtar Donetsk"],["Slavia Praha","Slavia Prague"]],
+    "Bundesliga":[["RB Leipzi/","RB Leipzig"]],
+    "Coppa Italia":[["Verona","Hellas Verona"]]
+  };
+  const identity=(lg,x)=>{
+    const row=Object.hasOwn(variants,lg)&&variants[lg].find(group=>group.some(v=>normTeam(v)===normTeam(x)));
+    return teamKey(row?row[0]:x);
+  };
+  const tick=s=>typeof s==="string"&&/^(?:\d{1,2})?(?:=|[+-]\d{1,3})$/.test(s)&&pml(s)&&pml(s).ball<=20;
+  const utc=s=>{
+    if(typeof s!=="string"||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(s))return NaN;
+    const t=Date.parse(s);
+    return Number.isFinite(t)&&new Date(t).toISOString().slice(0,19)===s.slice(0,19)?t:NaN;
+  };
+  const seen=new Set(),events=new Set(),sources=new Map();
+  for(const q of quotes){
+    if(!shape(q,["kind","eid","f","kickoff","score_source","score_teams","markets"],["body","goal","giver"])||
+       !["h","m"].includes(q.kind)||typeof q.eid!=="string"||!/^\d{1,16}$/.test(q.eid)||
+       !url(q.score_source)||!teams(q.score_teams))return false;
+    const f=q.f;
+    const same=(a,b)=>identity(f[2],a[0])!==identity(f[2],a[1])&&
+      a.every((x,i)=>identity(f[2],x)===identity(f[2],b[i]));
+    if(!Array.isArray(f)||f.length!==7||!label(f[2])||!teams(f.slice(3,5))||!same(f.slice(3,5),q.score_teams)||
+       !f.slice(5).every(x=>Number.isInteger(x)&&x>=0&&x<=99))return false;
+    if(typeof q.kickoff!=="string"||!/^\d{4}-\d\d-\d\d ([01]\d|2[0-3]):[0-5]\d$/.test(q.kickoff)||
+       f[0]!==q.kickoff.slice(0,10)||!(f[1]===""||f[1]===q.kickoff.slice(11)))return false;
+    const ko=Date.parse(q.kickoff.replace(" ","T")+":00+06:30");
+    if(!(ko<Date.now())||new Date(ko+23400000).toISOString().slice(0,10)!==f[0])return false;
+    const fixture=JSON.stringify([q.kickoff,f[2],identity(f[2],f[3]),identity(f[2],f[4])]);
+    if(seen.has(fixture)||events.has(q.eid))return false;
+    seen.add(fixture);events.add(q.eid);
+    const mk=q.markets;
+    if(!shape(mk,[],["Body","Goal","BTTS"])||!Object.keys(mk).length)return false;
+    if(mk.Body?(!tick(q.body)||![1,2].includes(q.giver)):("body" in q||"giver" in q))return false;
+    if(mk.Goal?!tick(q.goal):"goal" in q)return false;
+    for(const [k,v] of Object.entries(mk)){
+      if(!shape(v,["source","book","url","phase","source_time","source_event","source_teams","decimal","raw_prices"],
+                k==="BTTS"?["snapshot"]:["line","snapshot"])||
+         !label(v.source)||!label(v.book)||!label(v.source_event)||!url(v.url)||
+         !teams(v.source_teams)||!same(q.score_teams,v.source_teams)||v.phase!=="pre-match"||
+         /(?:≈|\b(?:fair|model|estimated?|average|avg)\b)/i.test(v.source+" "+v.book))return false;
+      const at=utc(v.source_time);
+      if(!(at<ko)||("snapshot" in v&&!(at<=utc(v.snapshot)&&utc(v.snapshot)<ko)))return false;
+      if(!pair(v.decimal)||!pair(v.raw_prices)||!v.decimal.every((x,i)=>Number.isFinite(x)&&x>1&&
+         typeof v.raw_prices[i]==="string"&&/^\d+(\.\d+)?$/.test(v.raw_prices[i])&&Number(v.raw_prices[i])===x))return false;
+      const src=JSON.stringify([v.source,v.source_event]);
+      if(sources.has(src)&&sources.get(src)!==q.eid)return false;
+      sources.set(src,q.eid);
+      if(k!=="BTTS"&&(!Number.isFinite(v.line)||!Number.isInteger(v.line*4)||Math.abs(v.line)>20||
+        (k==="Goal"?v.line<=0:v.line===0||q.giver!==(v.line<0?1:2))))return false;
+    }
+  }
+  return true;
+}
+async function verifyOddsFile(file){
+  try{
+    const {kind,batch,quotes,signature}=file;
+    if(kind!==oddsFileKind||typeof batch!=="string"||!/^([0-9a-f]{64})$/.test(batch)||
+       Object.keys(file).length!==4||typeof signature!=="string"||!/^[A-Za-z0-9+/]{86}==$/.test(signature)||
+       !Array.isArray(quotes)||quotes.length<1||quotes.length>250)return false;
+    const data=reviewBytes({kind,batch,quotes});
+    if(data.length>900000)return false;
+    const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+    const key=await crypto.subtle.importKey("spki",decode(oddsPublicKey),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+    if(!await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,decode(signature),data))return false;
+    const digest=await crypto.subtle.digest("SHA-256",reviewBytes(quotes));
+    return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===batch&&validOddsBatch(quotes);
+  }catch{return false}
+}
+// Check the entire archive of manually entered lines as well as the current line.
+function matchPriceSet(m){
+  const result=new Set();
+  for(const src of [m,...Object.values(m.dl||{})]){
+    const texts=[src?.line,...(src?.lines||[]).map(x=>x.text)];
+    for(const text of texts){
+      if(!text)continue;
+      const v=parseLine(text,m.home,m.away);
+      if(v.body||v.warning)result.add("Body");
+      if(v.goal||v.warning)result.add("Goal");
+      if(v.btts)result.add("BTTS");
+    }
+  }
+  const lines=pdLines(m,true);
+  if(lines.body||lines.warning)result.add("Body");
+  if(lines.goal||lines.warning)result.add("Goal");
+  if(lines.btts)result.add("BTTS");
+  return result;
+}
+function planOddsBatch(file,docs,matches){
+  if(docs.some(d=>oddsArchiveId.test(d.id)&&d.review?.batch===file.batch))return null;
+  if(!marketDB)throw Error("catalog");
+  const byFixture=new Map(),byEvent=new Map(),bySource=new Map(),fixtureCounts=new Map();
+  const rowId=(src,f)=>src+reviewKey(f);
+  const group=f=>JSON.stringify([f[0],...[teamKey(f[3]),teamKey(f[4])].sort()]);
+  const note=(k,v)=>{if(k)byEvent.set(String(k),byEvent.has(String(k))&&byEvent.get(String(k))!==v?null:v)};
+  function index(src,f,m){
+    const key=rowId(src,f),g=group(f);
+    fixtureCounts.set(g,(fixtureCounts.get(g)||0)+1);
+    byFixture.set(key,byFixture.has(key)?null:{f,m});
+    if(m)note(/^espn_(\d+)$/.exec(m.id)?.[1],key);
+    else for(const i of [16,17])note(f[i]?.event,key);
+  }
+  for(const doc of docs){
+    for(const f of doc.rows||[])if(historyReady(f))index("h",f);
+    for(const q of doc.review?.quotes||[]){
+      note(q.eid,rowId(q.kind,q.f));
+      for(const v of Object.values(q.markets||{}))if(v.source_event)
+        bySource.set(JSON.stringify([v.source,v.source_event]),q.eid);
+    }
+  }
+  for(const m of matches)index("m",marketRow(m),m);
+  // Use the same eligibility and fallback prices as History, including held
+  // duplicates, archived league references and the bundled catalogue.
+  const eligible=new Map();
+  const historyById=new Map(S.history.map(d=>[d.id,d]));
+  for(const r of allRecs()){
+    const f=r.src==="m"?marketRow(r):historyById.get(r.docId)?.rows?.[r.rowIndex];
+    if(f)eligible.set(rowId(r.src,f),r);
+  }
+  const quotes=[],matchRefs=[],counts={Body:0,Goal:0,BTTS:0};
+  let conflict=0,occupied=0;
+  for(const q of file.quotes){
+    const key=rowId(q.kind,q.f),entry=byFixture.get(key),r=eligible.get(key);
+    if(!entry||!r||fixtureCounts.get(group(q.f))!==1||
+       (byEvent.has(q.eid)&&byEvent.get(q.eid)!==key)||
+       [r.archiveEvent,r.reviewed?.eid,entry.f[16]?.event,entry.f[17]?.event].some(id=>id&&/^\d+$/.test(id)&&String(id)!==q.eid)||
+       (entry.m&&(/^espn_/.test(entry.m.id)&&entry.m.id!=="espn_"+q.eid||entry.m.noRes||entry.m.id!==r.id))||
+       r.hg!==q.f[5]||r.ag!==q.f[6]||
+       Object.values(q.markets).some(v=>{const id=bySource.get(JSON.stringify([v.source,v.source_event]));return id&&id!==q.eid})){
+      conflict++;continue;
+    }
+    const {f,m}=entry,prices=m?matchPriceSet(m):new Set();
+    const prior=r.reviewed?.markets||{},bt=btRecord(r);
+    if(r.body||r.rawHandicap||(!m&&(f[8]||f[10]||f[12]||f[7]&&+f[7]!==q.giver)))prices.add("Body");
+    if(r.goal||!m&&(f[9]||f[11]||f[13]))prices.add("Goal");
+    if((!m&&f[17]!=null)||r.storedBT||r.nlBT||bt?.kind==="market")prices.add("BTTS");
+    const next={...q,markets:{}};
+    for(const [name,value] of Object.entries(q.markets)){
+      if(prices.has(name)||prior[name]){occupied++;continue}
+      next.markets[name]=value;counts[name]++;
+    }
+    if(!Object.keys(next.markets).length)continue;
+    if(!next.markets.Body){delete next.giver;delete next.body}
+    if(!next.markets.Goal)delete next.goal;
+    quotes.push(next);
+    if(m)matchRefs.push({id:m.id,q:next});
+  }
+  const archive={id:nextOddsSlot(docs),rows:[],review:{batch:file.batch,quotes,edits:[]}};
+  if(reviewBytes(archive).length>950000)throw Error("size");
+  return {changes:[archive],quotes,rows:[],edits:[],matchRefs,counts,conflict,occupied,skipped:file.quotes.length-quotes.length};
+}
+
 async function checkHistoryReview(file){
+  if(file?.kind===oddsFileKind)return verifyOddsFile(file);
   if(file?.kind!=="cwp-history-review"||!approvedReviews.has(file.batch))return false;
   const digest=await crypto.subtle.digest("SHA-256",reviewBytes(file));
   return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===approvedReviews.get(file.batch)[1];
@@ -2357,6 +2535,7 @@ function reviewedFixtureMatch(a,b){
   return h===home&&v===away||h===away&&v===home;
 }
 function planHistoryReview(file,history,matches){
+  if(file.kind===oddsFileKind)return planOddsBatch(file,history,matches);
   const targetId=reviewIdFor(file);
   if(history.some(d=>d.id===targetId))return null;
   const latest=targetId===decemberReviewId;
@@ -2447,6 +2626,12 @@ function planHistoryReview(file,history,matches){
   return {changes,edits,rows,quotes,matchRefs,skipped:file.edits.length-edits.length+file.additions.length-rows.length+file.quotes.length-quotes.length};
 }
 function historyReviewSummary(plan){
+  if(plan.counts){
+    const {Body,Goal,BTTS}=plan.counts;
+    return "History ကြေးဖြည့်ရန် · "+plan.quotes.length+" ပွဲ\nဘော်ဒီ ≈ "+Body+" · ဂိုးပေါင်း ≈ "+Goal+" · BTTS "+BTTS+
+      "\nပွဲမကိုက် "+plan.conflict+" ပွဲ · ရှိပြီးသား/မသေချာ "+plan.occupied+" ကွက်"+
+      (Body||Goal?"\n≈ မြန်မာကြေး ပြောင်းတွက်ထားသည်။":"");
+  }
   if([bttsReviewId,nextBttsReviewId].includes(plan.changes[0]?.id)){
     return "BTTS Yes / No · "+plan.quotes.length+" ပွဲ · ကျော်ထား "+plan.skipped+" ပွဲ\nပွဲကြို မူရင်းကြေး နှစ်ဖက်စလုံးပါသော အတွဲများသာ ထည့်ပါမည်။";
   }
@@ -2463,7 +2648,9 @@ async function importHistoryReview(file){
   restoring=true;
   const status=text=>{const out=$("#fbImpMsg");if(out)out.textContent=text};
   try{
-    if(!await checkHistoryReview(file))return alert("History ဖိုင် မကိုက်ပါ။ မူရင်းပြင်ချက်ဖိုင်ကို ရွေးပါ။");
+    const signed=file.kind===oddsFileKind;
+    if(!await checkHistoryReview(file))return alert(signed?"ကြေးဖိုင် လက်မှတ် သို့မဟုတ် ပွဲကြိုအချက်အလက် မကိုက်ပါ။ မသိမ်းပါ။":"History ဖိုင် မကိုက်ပါ။ မူရင်းပြင်ချက်ဖိုင်ကို ရွေးပါ။");
+    if(signed&&!marketDB)await loadMarkets();
     if(!await qLoad()||busy())throw Error("pending");
     status("History စစ်နေသည်…");
     const col=FS.collection("history");
@@ -2471,32 +2658,50 @@ async function importHistoryReview(file){
     if(snap.metadata.hasPendingWrites||busy())throw Error("pending");
     const decode=doc=>({...fbDec(doc),id:doc.id});
     const docs=snap.docs.map(decode);
+    // The signed planner checks rendered History as well as raw server rows.
+    const synced=()=>docs.length===S.history.length&&docs.every(d=>{
+      const local=S.history.find(h=>h.id===d.id);
+      return local&&fbEnc(local).j===fbEnc(d).j;
+    });
+    if(signed&&!synced())throw Error("changed");
     const plan=planHistoryReview(file,docs,S.matches);
     if(!plan)return alert("ဒီ History ပြင်ချက်ကို သွင်းပြီးပါပြီ။");
     const summary=historyReviewSummary(plan);
+    if(signed&&!plan.quotes.length)return alert(summary+"\nဖြည့်ရန် မရှိပါ။ မသိမ်းပါ။");
     if(!window.confirm(summary+"\n\nရှိပြီးသားကြေး၊ ပွဲစဉ်၊ ထိုးစာရင်းနဲ့ ငွေစာရင်း မပြင်ပါ။\nHistory ကို သိမ်းမလား။"))return;
     if(!await qLoad()||busy())throw Error("pending");
     status("History သိမ်းနေသည်…");
     await storeTransaction(async tx=>{
-      const refs=[col.doc(reviewIdFor(file)),...docs.map(d=>col.doc(d.id))];
+      const target=signed?plan.changes[0].id:reviewIdFor(file);
+      const refs=[col.doc(target),...docs.map(d=>col.doc(d.id))];
       const [marker,...current]=await Promise.all(refs.map(ref=>tx.get(ref)));
-      if(marker.exists)throw Error("applied");
+      if(marker.exists)throw Error(signed?"changed":"applied");
+      // Guard absent markers too, so two distinct file imports cannot race.
+      const absent=[nextOddsSlot(docs),...Array.from(approvedReviews.values(),v=>v[0])]
+        .filter(id=>id!==target&&!docs.some(d=>d.id===id));
+      if((await Promise.all(absent.map(id=>tx.get(col.doc(id))))).some(d=>d.exists))throw Error("changed");
       // Recheck the same server documents, including fixtures originally entered by hand.
-      if([decemberReviewId,bttsReviewId,nextBttsReviewId].includes(reviewIdFor(file))){
+      if(signed||[decemberReviewId,bttsReviewId,nextBttsReviewId].includes(reviewIdFor(file))){
         const live=await Promise.all(plan.matchRefs.map(({id})=>tx.get(FS.collection("matches").doc(id))));
         for(const [i,snap] of live.entries()){
           const m=snap.exists&&decode(snap),{q}=plan.matchRefs[i];
-          if(!m||m.noRes||reviewKey(marketRow(m))!==reviewKey(q.f)||pdLines(m,true).btts)throw Error("changed");
+          if(!m||m.noRes||reviewKey(marketRow(m))!==reviewKey(q.f))throw Error("changed");
+          if(signed){
+            const prices=matchPriceSet(m);
+            if(Object.keys(q.markets).some(k=>prices.has(k)))throw Error("changed");
+          }else if(pdLines(m,true).btts)throw Error("changed");
         }
       }
       if(busy()||current.some((d,i)=>!d.exists||fbEnc(decode(d)).j!==fbEnc(docs[i]).j))throw Error("changed");
       if(S.history.some(d=>!docs.some(x=>x.id===d.id)))throw Error("changed");
+      if(signed&&(!synced()||JSON.stringify(planOddsBatch(file,docs,S.matches).changes)!==JSON.stringify(plan.changes)))throw Error("changed");
       if(plan.rows.some(r=>S.matches.some(m=>reviewedFixtureMatch(marketRow(m),r)||m.id==="espn_"+r[16].event)))throw Error("changed");
       for(const d of plan.changes)tx.set(col.doc(d.id),fbEnc(d),{merge:true});
     });
     alert("History သိမ်းပြီးပါပြီ။\n"+summary);
   }catch(err){
-    alert(err.message==="applied"?"ဒီ History ပြင်ချက်ကို သွင်းပြီးပါပြီ။":
+    alert(err.message==="changed"?"စာရင်းပြောင်းနေပါတယ်။ Sync ပြီးမှ ဖိုင်ကို ပြန်ရွေးပါ။":
+      err.message==="applied"?"ဒီ History ပြင်ချက်ကို သွင်းပြီးပါပြီ။":
       "သိမ်းပြီးကြောင်း အတည်မပြုနိုင်ပါ။ Sync ပြီးမှ ဖိုင်ကို ပြန်ရွေးပါ။ ထပ်မသွင်းပါ။ ("+(err.code||"sync")+")");
   }finally{restoring=false;status("")}
 }
@@ -2513,7 +2718,8 @@ function reviewQuotes(){
       const key=q.kind+reviewKey(q.f);
       reviewedIndex.set(key,reviewedIndex.has(key)?null:q);
     }
-    const extraQuotes=[extraReviewId,decemberReviewId,bttsReviewId,nextBttsReviewId].flatMap(id=>{
+    const signedIds=S.history.map(d=>d.id).filter(id=>oddsArchiveId.test(id)).sort();
+    const extraQuotes=[extraReviewId,decemberReviewId,bttsReviewId,nextBttsReviewId,...signedIds].flatMap(id=>{
       const quotes=S.history.find(d=>d.id===id)?.review?.quotes;
       return Array.isArray(quotes)?quotes:[];
     });
@@ -2549,7 +2755,8 @@ function withReviewedOdds(row,raw){
     row.goal=q.goal;row.estGoal=true;row.reviewGoal=Goal.source;
   }
   if(!row.storedBT&&!row.nlBT&&BTTS?.decimal?.length===2&&BTTS.decimal.every(v=>Number.isFinite(v)&&v>1))
-    row.nlBT={kind:"market",src:BTTS.source+" · "+BTTS.book,yes:BTTS.decimal[0],no:BTTS.decimal[1],event:q.eid};
+    row.nlBT={kind:"market",src:BTTS.source+" · "+BTTS.book,yes:BTTS.decimal[0],no:BTTS.decimal[1],event:q.eid,
+      ...(BTTS.source_time?{quoteTime:BTTS.source_time}:{})};
   return row;
 }
 
@@ -6627,7 +6834,7 @@ function renderSyncPanel(){
     el.innerHTML=`<div class="notice"><span>☁️ <b>Firebase version</b> <span class="chip">App ဗားရှင်း ${APP_VER}</span> — Data ကို Cloud (Firestore) မှာ သိမ်းပါတယ်။ ဖုန်း/ကွန်ပျူတာ ဘယ်ကဖွင့်ဖွင့် စာရင်းတူတူ မြင်ရပါမယ်။${u?` · Login: <b>${esc(u.email||"")}</b>`:""}</span></div>
     <div class="steps small"><b>① Data အပြည့် သွင်း</b> — Claude version (သို့) Offline version က ထုတ်ထားတဲ့ <b>kyay-data-….json</b> ကို သွင်းရင် Firebase ထဲက Data ကို အစားထိုးပါမယ်။</div>
     <div class="row"><label class="btn-file"><input type="file" accept=".json,application/json" id="syImpFull" hidden><span class="btnlike">📥 Data ဖိုင် အပြည့် သွင်း (အစားထိုး)</span></label><span class="small muted" id="fbImpMsg"></span></div>
-    <div class="steps small"><b>② ပြင်ဆင်မှု ဖိုင် သွင်း</b> — <b>CWP-History-Fix</b> ဖိုင်ဆိုရင် အရေအတွက် စစ်ပြီး အတည်ပြုမှ History သီးသန့် သိမ်းပါမယ်။ kyay-changes ဖိုင်လည်း သွင်းနိုင်ပါတယ်။</div>
+    <div class="steps small"><b>② ပြင်ဆင်မှု ဖိုင် သွင်း</b> — လက်မှတ်ပါ ကြေးဖိုင်အတွက် ဘော်ဒီ၊ ဂိုးပေါင်း၊ BTTS ကွက်လပ်များကို စစ်ပြီး အတည်ပြုမှ ဖြည့်ပါမယ်။ အရင် History ပြင်ချက်နဲ့ kyay-changes ဖိုင်လည်း သွင်းနိုင်ပါတယ်။</div>
     <div class="row"><label class="btn-file"><input type="file" accept=".json,application/json" id="syImpOps" hidden><span class="btnlike">📥 ပြင်ဆင်မှု ဖိုင် သွင်း</span></label></div>
     <div class="row"><button type="button" id="syExpFull">💾 Backup အပြည့် ထုတ်</button>${u?'<button type="button" class="ghost" id="fbOut">🚪 Logout</button>':""}</div>`;
   }else if(STANDALONE){const L=logLoad();
@@ -6653,7 +6860,8 @@ $("#syncBody").addEventListener("click",async e=>{const b=e.target.closest("butt
   if(b.id==="syClearLog")arm(b,()=>{try{localStorage.setItem(LLOG,"[]")}catch(_){}renderSyncPanel();toast("စာရင်း ရှင်းပြီး")});
 });
 $("#syncBody").addEventListener("change",async e=>{const inp=e.target;if(inp.type!=="file")return;let j;try{j=await readFile(inp)}catch(err){toast("ဖိုင် ဖတ်မရပါ");inp.value="";return}inp.value="";
-  if(j?.kind==="cwp-history-review"){
+  if(j?.kind!==oddsFileKind&&j?.signature&&j?.quotes){alert("ကြေးဖိုင် အမျိုးအစား မကိုက်ပါ။");return}
+  if(j?.kind==="cwp-history-review"||j?.kind===oddsFileKind){
     if(!FIREBASE||inp.id!=="syImpOps"){alert("② ပြင်ဆင်မှု ဖိုင် သွင်း ကို ရွေးပါ။");return}
     await importHistoryReview(j);return;
   }
@@ -6667,6 +6875,7 @@ $("#syncBody").addEventListener("change",async e=>{const inp=e.target;if(inp.typ
     toast(`Data သွင်းပြီး — ပွဲ ${S.bets.length} · ပွဲစဉ် ${S.matches.length} · ဒိုင် ${S.dealers.length}`)}
   if(inp.id==="syImpOps"){if(!j||j.kind!=="kyay-ops"||!Array.isArray(j.ops)){toast("ကွန်ပျူတာ version က ထုတ်ထားတဲ့ ပြင်ဆင်မှု ဖိုင် မဟုတ်ပါ");return}
     const ops=j.ops.filter(o=>o&&COLS.includes(o.col)&&o.id&&(o.op==="del"||o.op==="put"));let n=0;toast(`သွင်းနေပါတယ်… ${ops.length} ခု`);
+    if(ops.some(o=>o.col==="history"&&oddsArchiveId.test(o.id)))return alert("ကြေးမှတ်တမ်းအတွက် လက်မှတ်ပါဖိုင်ကိုသာ သုံးပါ။");
     if(ops.some(o=>o.col==="matches"&&!o.edit)){toast("မူရင်းတန်ဖိုး မပါသည့် ပွဲပြင်ဆင်မှုဖိုင်ကို အလိုအလျောက် မရေးပါ။");return}
     for(const o of ops){
       if(o.col==="matches"){
