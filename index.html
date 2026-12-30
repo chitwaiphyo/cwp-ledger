@@ -857,6 +857,19 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
 #ledgerList .lrow>span{min-width:0;overflow-wrap:anywhere}
 #ledgerList .c-res .score-in{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
 #ledgerList .c-res input{width:38px}
+#v-ledger .ledger-calendar{gap:8px;padding:10px 0;flex-wrap:wrap}
+#v-ledger .ledger-picker{display:flex;gap:4px;align-items:center;max-width:100%}
+#v-ledger .ledger-picker button{font-size:21px;line-height:1;min-width:34px;padding:4px 8px}
+#v-ledger .ledger-calendar :is(button,input){min-height:38px}
+#v-ledger .ledger-calendar button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+#v-ledger #fDay{width:153px;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+#v-ledger .other-pending .lsec-h{background:var(--push-soft)}
+@media(max-width:575px){
+ #v-ledger .ledger-picker{order:-1;flex-basis:100%}
+ #v-ledger #fDay{flex:1}
+ #v-ledger .ledger-calendar>button{flex:1}
+ #v-ledger #fRange{flex-basis:100%}
+}
 #ledgerList .lsec-h,.ledger-day summary{padding:9px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--line)}
 #ledgerList .current-day .lsec-h,#foldSettled[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .ledger-day summary{cursor:pointer;display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
@@ -1033,6 +1046,66 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
 #v-matches.tight #matchList .fixture-balance .balance-nets{display:none}
 #v-matches.tight #matchList .fixture-balance{font-size:11px;line-height:1.5;margin-top:1px;padding-top:1px}
 @media(min-width:1200px){#matchList .k-bets:has(.fixture-balance){max-width:230px;white-space:normal;overflow-wrap:anywhere}}
+/* Four independent calculation columns, separate from the editable market prices. */
+#matchList .k-calc,#matchList .calc-head{background:color-mix(in srgb,var(--accent) 5%,var(--surface));text-align:center;font-variant-numeric:tabular-nums;line-height:1.65;font-size:12px}
+#matchList .calc-head small{display:block;color:var(--muted);font-weight:500;line-height:1.6}
+#matchList :is(.calc-head,.calc-mobile) :is(button,select){display:block;margin:auto;border:1px solid var(--line);background:var(--surface);color:var(--accent);box-shadow:none;border-radius:6px;padding:2px 4px;font-size:11px;line-height:1.65;white-space:nowrap;min-height:26px}
+#matchList :is(.calc-head,.calc-mobile) button:is(:hover,[aria-pressed=true]){color:white;background:#17694a;border-color:transparent}
+#matchList .calc-head select{width:74px;margin-top:3px}
+#matchList .calc-mobile{display:none}
+#matchList .k-calc .chip{border-radius:7px;padding:2px 4px;white-space:normal;line-height:1.7;justify-content:center;font-size:11px}
+#matchList .k-calc .flq-r,#matchList .calc-bt summary :is(b,small){display:block}
+#matchList .calc-bt summary{font-size:11px;cursor:pointer;color:var(--accent);list-style:none}
+#matchList .calc-bt summary::-webkit-details-marker{display:none}
+#matchList .calc-bt summary small{color:var(--muted);line-height:1.6;font-size:11px}
+#matchList .calc-bt[open]{min-width:115px;max-width:170px;margin:auto}
+#matchList .calc-bt-slot .bt-strength{white-space:normal}
+#matchList .pair-label{font-weight:650;font-size:11px}
+#matchList .calc-pair{line-height:1.9}
+#matchList .mtable th:last-child>.rz{right:0}
+#lordBox{flex-wrap:wrap}
+@media(min-width:1200px){
+ #v-matches #matchList .mtable .k-net{min-width:112px}
+ #v-matches #matchList .mtable .k-btts{max-width:165px}
+ #matchList .mtable :is(.k-bets,.k-lg,.k-lg .lg-tag,.k-away,.k-home,.k-calc){overflow-wrap:anywhere!important;white-space:normal!important}
+ #matchList .mtable .k-lg .lg-tag>span{min-width:0}
+ #matchList .mtable .k-away .chip,#matchList .mtable .analysis-alert{white-space:normal}
+ #matchList .mtable .calc-head{padding:3px 2px}
+ #matchList .mtable .calc-head button{width:100%}
+}
+@media(min-width:1200px) and (max-width:1599px){
+ #v-matches #matchList .mtable .k-bets{min-width:58px}
+ #v-matches #matchList .mtable .k-act{min-width:92px}
+ #v-matches #matchList .mtable :is(td,th){padding-inline:2px}
+ #v-matches #matchList .k-away .ell{max-width:68px}
+ #v-matches #matchList .mtable .k-lg .lg-tag{min-width:56px;gap:2px;flex-direction:column;align-items:flex-start}
+ #v-matches #matchList .mtable td.team{min-width:64px!important}
+ #v-matches #matchList .mtable :is(.k-noon,.k-evening){min-width:86px}
+ #v-matches #matchList .mtable .k-act .acts button{padding-inline:2px;font-size:11px}
+}
+@media(min-width:1200px) and (max-width:1350px){
+ #v-matches #matchList .mtable :is(td,th){padding-inline:1px}
+ #v-matches #matchList .mtable :is(.k-noon,.k-evening){min-width:66px}
+ #v-matches #matchList .mtable .k-net{min-width:84px}
+ #v-matches #matchList .k-away .ell{max-width:58px}
+ #v-matches #matchList .mtable .k-bets{min-width:42px}
+ #v-matches #matchList .mtable .k-act .acts button{white-space:normal;max-width:85px}
+ #matchList .mtable .score-in input{width:28px}
+ #matchList .calc-head button{padding-inline:1px}
+ #matchList .calc-head select{width:62px}
+}
+@media(max-width:1199px){
+ #matchList .calc-mobile{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:12px}
+ #matchList .calc-mobile :is(button,select){display:inline-block;margin:0;min-height:36px;font-size:12px;padding:3px 6px;max-width:100%;width:auto}
+ #matchList .calc-mobile select{width:172px}
+ #matchList .mtable tr.mrow:not(.sub)>td.k-calc{border-radius:7px;padding:4px!important}
+ #matchList .mtable .k-calc .k-lab{display:block;font-size:11px;color:var(--muted)}
+ #matchList [data-calc=gapBody]{grid-area:cb}
+ #matchList [data-calc=gapGoal]{grid-area:cg}
+ #matchList [data-calc=gapBT]{grid-area:cy}
+ #matchList [data-calc=gapPair]{grid-area:cp}
+ #matchList .calc-bt[open]{min-width:0}
+}
 header.top .tab-line,header.top .tab-actions{display:flex;align-items:center;gap:6px}
 header.top .tab-actions{flex:none}
 header.top .modeBar{flex-wrap:nowrap;gap:3px}
@@ -1113,9 +1186,19 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
         <button data-v="up" aria-pressed="false">မကန်သေး</button>
         <button data-v="started" aria-pressed="false">ကန်ပြီး</button>
       </div>
-      <select id="fDay" style="width:auto" aria-label="စာရင်းနေ့"><option value="">နေ့ အားလုံး</option></select>
+
       <select id="fDealer" style="width:auto"><option value="">ဒိုင် အားလုံး</option></select>
       <input id="fSearch" type="search" placeholder="အသင်း / ပြိုင်ပွဲ ရှာရန်" style="max-width:240px">
+    </div>
+    <div class="ledger-calendar row" role="group" aria-label="စာရင်းနေ့ ရွေးရန်">
+      <button type="button" id="fToday" aria-pressed="true">ယနေ့</button>
+      <div class="ledger-picker">
+        <button class="ghost" type="button" id="fPrev" aria-label="စာရင်းရှိသည့် အရင်ရက်">‹</button>
+        <input type="date" id="fDay" aria-label="စာရင်းနေ့" title="ရက်ရွေးကြည့်ရန်">
+        <button class="ghost" type="button" id="fNext" aria-label="စာရင်းရှိသည့် နောက်ရက်">›</button>
+      </div>
+      <button class="ghost" type="button" id="fAllDays" aria-pressed="false">ရက်အားလုံး</button>
+      <span class="small muted" role="status" id="fRange"></span>
     </div>
     <div id="ledgerSum"></div>
     <div id="hedgeBox"></div>
@@ -1174,14 +1257,19 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
           <label class="chk"><input type="checkbox" data-col="noon"><span>12:00 စတည်ကြေး</span></label>
           <label class="chk"><input type="checkbox" data-col="evening"><span>18:00 ညနေကြေး</span></label>
           <label class="chk"><input type="checkbox" data-col="net"><span>Internet Update ကြေး</span></label>
+          <label class="chk"><input type="checkbox" data-col="calc"><span>ကြေးတွက်ချက်ခြင်း</span></label>
+          <label class="chk"><input type="checkbox" data-col="gapBody"><span>တွက်ကြေး · ဘော်ဒီ</span></label>
+          <label class="chk"><input type="checkbox" data-col="gapGoal"><span>တွက်ကြေး · ဂိုးပေါင်း</span></label>
+          <label class="chk"><input type="checkbox" data-col="gapBT"><span>တွက်ကြေး · BTTS</span></label>
+          <label class="chk"><input type="checkbox" data-col="gapPair"><span>ဘော်ဒီ + ဂိုးပေါင်း အတွဲ</span></label>
           <label class="chk"><input type="checkbox" data-col="yws"><span>Yar Win Soe ကြေး</span></label>
           <label class="chk"><input type="checkbox" data-col="tzo"><span>Thin Zar Oo ကြေး</span></label>
-          <label class="chk"><input type="checkbox" data-col="btts"><span>BTTS Yes / No</span></label>
+          <label class="chk"><input type="checkbox" data-col="btts"><span>BTTS Yes / No ကြေး</span></label>
           <label class="chk"><input type="checkbox" data-col="bets"><span>ထိုး</span></label>
           <label class="chk"><input type="checkbox" data-col="act"><span>ခလုတ်များ (ထိုးမည်/ပြင်/ဖျက်)</span></label>
           <div class="small muted" style="grid-column:1/-1;margin-top:6px;line-height:1.5">↔ ကွန်ပျူတာမှာ ခေါင်းစဉ်ကြားက မျဉ်းလေးကို ဆွဲပြီး ကော်လံ ချဲ့/ချုံ့ပါ (မျဉ်းကို နှစ်ချက်နှိပ်ရင် မူလ)</div>
           <button type="button" class="ghost small" id="mvColW" style="grid-column:1/-1">↔ ကော်လံ အကျယ် မူလအတိုင်း</button>
-        </div></details><span class="muted">ကြေး ကော်လံ ပြ:</span><button type="button" class="tg" data-tg="noon">စတည်ကြေး</button><button type="button" class="tg" data-tg="evening">ညနေကြေး</button><button type="button" class="tg" data-tg="net">Internet Update</button><button type="button" class="tg" data-tg="yws">Yar Win Soe</button><button type="button" class="tg" data-tg="tzo">Thin Zar Oo</button><button type="button" class="tg" data-tg="btts">BTTS</button><span class="muted" style="margin-left:6px">အစီ:</span><span id="lordBox" style="display:inline-flex;gap:3px;align-items:center"></span><span class="muted"><span class="betfill-key"></span> = ထိုးထား</span></div>
+        </div></details><span class="muted">ကြေး ကော်လံ ပြ:</span><button type="button" class="tg" data-tg="noon">စတည်ကြေး</button><button type="button" class="tg" data-tg="evening">ညနေကြေး</button><button type="button" class="tg" data-tg="net">Internet Update</button><button type="button" class="tg" data-tg="calc">ကြေးတွက်ချက်ခြင်း</button><button type="button" class="tg" data-tg="yws">Yar Win Soe</button><button type="button" class="tg" data-tg="tzo">Thin Zar Oo</button><button type="button" class="tg" data-tg="btts">BTTS</button><span class="muted" style="margin-left:6px">အစီ:</span><span id="lordBox" style="display:inline-flex;gap:3px;align-items:center"></span><span class="muted"><span class="betfill-key"></span> = ထိုးထား</span></div>
     <div class="seg scope-seg" id="mvScope" hidden role="group" aria-label="ပွဲစဉ် အုပ်စု"><button type="button" data-sc="main" aria-pressed="true">⭐ Main ပွဲစဉ် <span class="sc-n" id="scMain"></span></button><button type="button" data-sc="other" aria-pressed="false">အခြား <span class="sc-n" id="scOther"></span></button></div>
     <details class="box" id="mFilterBox"><summary class="box-h"><span>🔍 Filter / စီရန် · <span id="mFilterSum" class="small muted"></span></span><span class="box-arrow" aria-hidden="true"></span></summary>
     <div class="box-body mv-bar" style="display:grid;gap:10px">
@@ -1822,7 +1910,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.40";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.41";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -3134,7 +3222,37 @@ $("#betForm").addEventListener("submit",async e=>{
 });
 
 /* ---------- ledger ---------- */
-const getStatus=seg("#fStatus",()=>renderLedger());$("#fDay").addEventListener("change",()=>renderLedger());const getKick=seg("#fKick",()=>renderLedger());
+const getStatus=seg("#fStatus",()=>renderLedger());
+const getKick=seg("#fKick",()=>renderLedger());
+// Empty calendar = current business day plus outstanding results. All dates is opt-in.
+let ledgerAllDays=false,hideSelected=false;
+function ledgerScope(day="",all=false){
+  ledgerAllDays=all;hideSelected=false;
+  $("#fDay").value=day;
+  renderLedger();
+}
+$("#fToday").onclick=()=>ledgerScope();
+$("#fAllDays").onclick=()=>ledgerScope("",true);
+$("#fDay").onchange=e=>ledgerScope(e.target.value);
+$("#fPrev").onclick=$("#fNext").onclick=e=>{
+  const date=e.currentTarget.dataset.date;
+  if(date)ledgerScope(date);
+};
+function ledgerCalendar(today){
+  const selected=$("#fDay").value,ref=selected||today;
+  const dates=[...new Set(S.bets.map(b=>b.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  for(const [id,day] of [["fPrev",dates.filter(d=>d<ref).at(-1)],["fNext",dates.find(d=>d>ref)]]){
+    const btn=$("#"+id);
+    btn.disabled=!day;
+    btn.dataset.date=day||"";
+    btn.title=day||"";
+  }
+  $("#fToday").setAttribute("aria-pressed",String(!selected&&!ledgerAllDays));
+  $("#fAllDays").setAttribute("aria-pressed",String(ledgerAllDays));
+  const text=selected?"ရွေးထားသောရက် · "+selected:ledgerAllDays?"ရက်အားလုံး":"ယနေ့ "+today+" နှင့် ရလဒ်စောင့်စာရင်း";
+  $("#fRange").textContent=text;
+  return selected;
+}
 function betStarted(b){const m=b.matchId&&S.matches.find(x=>x.id===b.matchId);if(m&&m.hg!=null)return true;const k=kickTs(m||{date:b.date,time:b.time});return k!=null&&Date.now()>=k}
 $("#fDealer").addEventListener("change",()=>renderLedger());
 $("#fSearch").addEventListener("input",()=>renderLedger());
@@ -3216,7 +3334,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-hgno
   toast(on?"ကိုယ်ပိုင်အဖြစ် ထားလိုက်ပါပြီ":"ပြန်ညှိစစ်ပါမယ်");renderHedge()});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-hgok]");if(!b)return;e.preventDefault();b.disabled=true;await hedgeDone(+b.dataset.hgok,b.closest("[data-hgbox]"));b.disabled=false});
 function renderHedge(){
-  const el=$("#hedgeBox");if(!el)return;const gs=hedgeGroups();HG=gs;
+  const el=$("#hedgeBox");if(!el)return;const day=$("#fDay").value;
+  // Show complete groups even when their counter-entries were logged on a different day.
+  const gs=hedgeGroups().filter(g=>!day||[...g.yb,...g.ib].some(b=>b.date===day));HG=gs;
   let bad=0;
   const rows=gs.map((g,gi)=>{
     const b=g.b0,yA=g.y,iA=g.i,{dir,diff,acked,same}=hedgeState(g);
@@ -3244,6 +3364,7 @@ const hideKey="cwp-ledger-hide-settled";
 let hideSettled=false;
 try{hideSettled=localStorage.getItem(hideKey)==="1"}catch{}
 $("#foldSettled").onclick=()=>{
+  if($("#fDay").value){hideSelected=!hideSelected;renderLedger();return}
   hideSettled=!hideSettled;
   try{localStorage.setItem(hideKey,hideSettled?"1":"0")}catch{}
   renderLedger();
@@ -3253,17 +3374,18 @@ function renderLedger(){
   const st=getStatus(),dl=$("#fDealer").value,q=$("#fSearch").value.trim().toLowerCase();
   const fold=$("#foldSettled");
   fold.hidden=st!=="all";
-  fold.setAttribute("aria-pressed",String(hideSettled));
-  fold.textContent=hideSettled?"ပြီးသား ပြန်ပြ":"ပြီးသားဖျောက်";
+  const hideDone=$("#fDay").value?hideSelected:hideSettled;
+  fold.setAttribute("aria-pressed",String(hideDone));
+  fold.textContent=hideDone?"ပြီးသား ပြန်ပြ":"ပြီးသားဖျောက်";
   $("#ledgerSum").replaceChildren();
   let rows=S.bets.slice();
   if(dl)rows=rows.filter(b=>b.dealerId===dl);
-  {const sel=$("#fDay"),cur=sel.value,tdy=betDay(Date.now());const days=[...new Set(S.bets.map(b=>b.date).filter(Boolean))].sort().reverse();
-   const lab=d=>ddmm(d)+(d===tdy?" (ဒီနေ့)":d===bizShift(tdy,-1)?" (မနေ့)":"");
-   sel.innerHTML='<option value="">နေ့ အားလုံး</option>'+days.map(d=>`<option value="${d}"${d===cur?" selected":""}>${lab(d)}</option>`).join("");
-   if(cur&&days.includes(cur))rows=rows.filter(b=>b.date===cur)}
+  const tdy=betDay(Date.now()),selected=ledgerCalendar(tdy);
+  const current=!selected&&!ledgerAllDays;
+  if(selected)rows=rows.filter(b=>b.date===selected);
   if(q)rows=rows.filter(b=>[b.home,b.away,b.league,b.note].join(" ").toLowerCase().includes(q));
   rows=rows.map(b=>({b,s:settle(b)}));
+  if(current)rows=rows.filter(r=>r.b.date===tdy||!r.s);
   if(st==="pending")rows=rows.filter(r=>!r.s);if(st==="settled")rows=rows.filter(r=>r.s);
   const kk=getKick();if(kk==="up")rows=rows.filter(r=>!betStarted(r.b));if(kk==="started")rows=rows.filter(r=>betStarted(r.b));
   rows.sort((x,y)=>(!!x.s-!!y.s)||(y.b.date||"").localeCompare(x.b.date||"")||(y.b.createdAt||0)-(x.b.createdAt||0));
@@ -3272,7 +3394,11 @@ function renderLedger(){
     L.innerHTML=`<div class="empty">${ballSvg()}<b>${S.mode==="loading"?"မှတ်တမ်း ဖွင့်နေသည်…":"ထိုးထားတဲ့ ပွဲ မရှိသေးပါ"}</b>
       <span class="muted small">${S.dealers.length?"ပွဲစဉ် tab မှာ ပွဲထည့်ပြီး “ထိုးမည်” နှိပ်ရင် ဒီမှာ စာရင်းပေါ်လာပါမယ်။":"အရင်ဆုံး ဒိုင်များ tab မှာ ဒိုင်နဲ့ ကော်မရှင် % သတ်မှတ်ပါ၊ ပြီးရင် ပွဲသွင်းပါ။"}</span>
       <button class="primary" onclick="location.hash='${S.dealers.length?"matches":"dealers"}'">${S.dealers.length?"ပွဲစဉ်သို့ သွားမည်":"ဒိုင် ထည့်မည်"}</button></div>`;return}
-  if(!rows.length){L.innerHTML='<div class="ledger"><div class="empty"><span class="muted">ရှာဖွေမှုနဲ့ ကိုက်တဲ့ပွဲ မရှိပါ။</span></div></div>';return}
+  if(!rows.length){
+    const msg=selected&&!S.bets.some(b=>b.date===selected)?"ရွေးထားတဲ့နေ့မှာ စာရင်းမရှိပါ။":current&&st==="all"&&!q&&!dl&&kk==="all"?"ယနေ့စာရင်းနဲ့ ရလဒ်စောင့်ပွဲ မရှိပါ။ အရင်ရက်ကို Calendar မှာ ရွေးကြည့်နိုင်ပါတယ်။":"ရှာဖွေမှုနဲ့ ကိုက်တဲ့ပွဲ မရှိပါ။";
+    L.innerHTML=`<div class="ledger"><div class="empty"><span class="muted">${msg}</span></div></div>`;
+    return;
+  }
   const HEAD='<div class="lrow head"><span>ရက်စွဲ</span><span>ပွဲ</span><span>ထိုးကွက်</span><span class="r">ထိုးကြေး</span><span>ရလဒ်</span><span class="r">အသားတင်</span></div>'+
   "";
   const rowHtml=({b,s})=>`<div class="lrow${b.id===lastFlash?" flash":""}" data-id="${esc(b.id)}">
@@ -3285,7 +3411,6 @@ function renderLedger(){
     <span class="c-net r" data-netcell="${esc(b.id)}">${s&&!s.byDay?(unitOfB(b)?`<span class="big ${cls(s.net)}" style="font-size:22px">${uFmt(s.net/unitOfB(b))} U</span><br><span class="small muted num">${fmtS(s.net)} ကျပ်</span>`:`<span class="big ${cls(s.net)}" style="font-size:22px">${fmtS(s.net)}</span>`)+adjTag(b,s):'<span class="muted small">—</span>'}
       <div class="acts c-acts">${adjBtn(b,s)}${s&&!s.byDay?'<button class="ghost" data-act="reopen" title="ရလဒ် ပြန်ဖျက်">ရလဒ်ပြင်</button>':""}<button class="ghost" data-act="edit">ပြင်</button><button class="ghost danger" data-act="del">ဖျက်</button></div></span>
   </div>`;
-  const tdy=betDay(Date.now());
   {const PD=new Map();const pd=id=>{if(!PD.has(id))PD.set(id,{win:0,loss:0,nw:0,nl:0,np:0,stk:0,pst:0,sst:0});return PD.get(id)};
    rows.forEach(r=>{const o=pd(r.b.dealerId);o.stk+=+r.b.stake||0;if(!r.s){o.np++;o.pst+=+r.b.stake||0;return}o.sst+=+r.b.stake||0;if(r.s.byDay)return;const n=r.s.net;if(n>0){o.win+=n;o.nw++}else if(n<0){o.loss+=n;o.nl++}});
    {const dd2=new Set();rows.forEach(r=>{if(r.s&&r.s.byDay)dd2.add(r.b.dealerId+"|"+r.b.date)});dd2.forEach(k=>{const [di,da]=k.split("|");const p=S.payments.find(x=>isAdj(x)&&x.dealerId===di&&x.date===da);if(p){const a=+p.actual||0,o=pd(di);if(a>0)o.win+=a;else o.loss+=a}})}
@@ -3311,19 +3436,21 @@ function renderLedger(){
      <div><span>အသားတင် နိုင်/ရှုံး</span><b class="${cls(win+loss)}">${fmtS(win+loss)}</b></div>
      ${np?`<div><span>ရလဒ်မသိသေး (${np} ပွဲ)</span><b>${fmt(pst)}</b></div>`:""}</div>${dd.size?`<div class="small muted" style="margin:-6px 0 10px">iBet နေ့စဉ် +/- ${dd.size} ခု ပါဝင် (${fmtS(adj)})</div>`:""}`:"";}
   // Keep the original financial summary independent of the display preference.
-  const visible=hideSettled&&st==="all"?rows.filter(r=>!r.s):rows;
+  const visible=hideDone&&st==="all"?rows.filter(r=>!r.s):rows;
   const expanded=new Set([...L.querySelectorAll(".ledger-day[open]")].map(el=>el.dataset.day));
-  const byDay=new Map();visible.forEach(r=>{const d=r.b.date||"";if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(r)});
+  // No stack of old dates in the daily view. Each pending entry carries its own date.
+  const outside=":pending";
+  const byDay=new Map();visible.forEach(r=>{const d=current&&r.b.date!==tdy?outside:r.b.date||"";if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(r)});
   const days=[...byDay.keys()].sort().reverse();
   if(byDay.has(tdy))days.unshift(...days.splice(days.indexOf(tdy),1));
   L.innerHTML=days.map(d=>{const list=byDay.get(d);const pe=list.filter(r=>!r.s),dn=list.filter(r=>r.s);
     const stk=list.reduce((a,r)=>a+(+r.b.stake||0),0),net=dn.reduce((a,r)=>a+(r.s.byDay?0:r.s.net),0);
-    const t=`${d?esc(ddmm(d)+"/"+d.slice(0,4)):"ရက်မသတ်မှတ်"}${d===tdy?' <span class="chip pending">ဒီနေ့</span>':d===bizShift(tdy,-1)?' <span class="chip ex">မနေ့</span>':""}`;
+    const t=d===outside?"အခြားရက် · ရလဒ်စောင့်":`${d?esc(ddmm(d)+"/"+d.slice(0,4)):"ရက်မသတ်မှတ်"}${d===tdy?' <span class="chip pending">ဒီနေ့</span>':d===bizShift(tdy,-1)?' <span class="chip ex">မနေ့</span>':""}`;
     const sum=`${list.length} ပွဲ · ထိုးကြေး <b class="num">${fmt(stk)}</b>${pe.length?` · <span class="chip pending">မသိသေး ${pe.length}</span>`:""}${dn.length?` · အသားတင် <b class="num ${cls(net)}">${fmtS(net)}</b>`:""}`;
     const content=`<div class="ledger">${HEAD}${pe.concat(dn).map(rowHtml).join("")}</div>`;
     const label=`<strong>${t}</strong><span class="small">${sum}</span>`;
-    if(d===tdy)return `<section class="lsec current-day"><div class="row between lsec-h">${label}</div>${content}</section>`;
-    const opened=expanded.has(d)||$("#fDay").value===d||list.some(r=>r.b.id===lastFlash);
+    if(d===tdy||!ledgerAllDays)return `<section class="lsec ${d===outside?"other-pending":"current-day"}"><div class="row between lsec-h">${label}</div>${content}</section>`;
+    const opened=expanded.has(d)||list.some(r=>r.b.id===lastFlash);
     return `<details class="ledger-day" data-day="${esc(d)}" ${opened?"open":""}><summary>${label}</summary>${content}</details>`;
   }).join("")||'<div class="empty">ပြီးသားများ ဖျောက်ထားသည်။ စောင့်ဆဲပွဲ မရှိပါ။</div>';
   lastFlash=null;
@@ -5538,18 +5665,103 @@ function btStrength(q,model){
  return `<div class="bt-strength"><small>${ref}<br>App Yes ${model.yes}% · No ${(1000-Math.round(model.yes*10))/10}%</small>
    ${diff?tag("Yes",diff)+tag("No",-diff):'<span>Yes / No တူညီ · 0 မှတ်</span>'}</div>`;
 }
-function btFixture(m,index){
- const entry=latestInternetBT(m),q=entry?.price,model=btModel(m,index);
- const pick=!model?"History မလုံလောက်":model.pick==="—"?"တူညီ 50%":model.pick+" "+(model.pick==="Yes"?model.yes:model.no)+"%";
- const strength=btStrength(q,model);
- const label=model?"App "+pick:pick;
- const market=btMarketTenths(q);
- const diff=model&&market!=null?market-Math.round(model.yes*10):null;
- const brief=diff==null?"":diff===0?"တူညီ":(diff>0?"Yes":"No")+" ပြင်း "+Math.abs(diff)/10;
- const fold=`<button type="button" class="bt-fold" data-act="btFold" aria-expanded="false">
-   ${q?btPrice(q):nlClosing.has(liveKey(m))&&!m.line&&liveUnsettled(m)?"BTTS ≈ Fair":m.league==="Eredivisie"&&completedScore(m)?"ပွဲကြိုကြေး မမှတ်ထား":"ကြေးမရသေး"}<span class="bt-brief">${esc([entry?(entry.observation.h?"≈ ESPN":"Internet")+" "+feedTime(entry.observation.at).slice(11,16):"",label,brief].filter(Boolean).join(" · "))}</span></button>`;
- return `<div class="k-btts">${fold}<b>BTTS</b>${q?btQuoteHtml(q.src,entry.observation,q):""}
-   <div class="bt-pick">App ခန့်မှန်း · ${pick}</div>${strength}</div>`;
+// Display the quote in Internet Update, and its comparison in the calculation column.
+function btFixture(m){
+ const entry=latestInternetBT(m),q=entry?.price;
+ if(!q)return '<div class="k-btts small muted">BTTS · '+(nlClosing.has(liveKey(m))&&!m.line&&liveUnsettled(m)?"≈ Fair":m.league==="Eredivisie"&&completedScore(m)?"ပွဲကြိုကြေး မမှတ်ထား":"ကြေးမရသေး")+'</div>';
+ return `<div class="k-btts"><button type="button" class="bt-fold" data-act="btFold" aria-expanded="false">
+   ${btPrice(q)}<span class="bt-brief">${entry.observation.h?"≈ ESPN · Fair":"Internet"} · ${feedTime(entry.observation.at).slice(11,16)}</span></button>
+   ${btQuoteHtml(q.src,entry.observation,q)}</div>`;
+}
+function btComparison(m,index){
+ const q=internetBT(m),model=btModel(m,index),market=btMarketTenths(q);
+ const d=model&&market!=null?(market-Math.round(model.yes*10))/10:null;
+ const pick=!model?"မှတ်တမ်း မလုံလောက်":model.pick==="—"?"50% စီ":model.pick+" "+(model.pick==="Yes"?model.yes:model.no)+"%";
+ const gap=d==null?(model?"ကြေး မရှိ":"—"):d===0?"တူညီ":(d>0?"Yes":"No")+" ပြင်း";
+ const html=`<details class="calc-bt"><summary>${q?.kind==="fair"?"≈ ":""}${gap}
+   ${d==null?"":'<b>'+Math.abs(d)+' မှတ်</b>'}<small>${model?"App "+pick:"History မလုံလောက်"} ▾</small></summary>
+   <div class="bt-pick">App · ${pick}</div>${btStrength(q,model)}</details>`;
+ return {d,html};
+}
+// The group uses the same signed, unrounded deltas as the two visible signals.
+const calcSorts={gapBody:"ဘော်ဒီ",gapGoal:"ဂိုးပေါင်း",gapBT:"BTTS",gapPair:"နှစ်မျိုးတွဲ"};
+const pairTypes=["ပြင်း","ပျော့","သင့်"];
+const pairOrder=["00","11","22","01","10","02","20","12","21"];
+function pairName(code,full=false){
+ const [a,b]=code.split("").map(i=>pairTypes[i]);
+ return a===b?"စုံ"+a:full?"ဘော်ဒီ"+a+" · ဂိုး"+b:a+" / "+b;
+}
+function marketPair(q){
+ const side=d=>Math.abs(d)<20?"2":d>0?"0":"1";
+ return Number.isFinite(q.b?.d)&&Number.isFinite(q.g?.d)?side(q.b.d)+side(q.g.d):"";
+}
+function pairBadge(code){
+ if(!code)return '<span class="muted">မစုံ</span>';
+ const same=code[0]===code[1];
+ const desc=pairName(code,true);
+ return `<span class="pair-label ${same?"chip "+["loss","win","push"][code[0]]:""}" title="${desc}" aria-label="${desc}">${same?pairName(code):"ဘော်ဒီ"+pairTypes[code[0]]+"<br>ဂိုး"+pairTypes[code[1]]}</span>`;
+}
+function calcButton(k){
+ const active=MV.sort===k,label=calcSorts[k];
+ const desc=(k==="gapBT"?"BTTS Yes":label)+" · "+(k==="gapPair"?"အုပ်စု":active&&MV.dir<0?"ပျော့မှ ပြင်းသို့":"ပြင်းမှ ပျော့သို့")+" စီရန်";
+ return `<button type="button" data-msort="${k}" aria-pressed="${active}" title="${desc}">${label} ${active?(MV.dir<0?"▼":"▲"):"↕"}</button>`;
+}
+function pairControl(){
+ const priority=MV.sort==="gapPair"&&pairOrder.includes(MV.pairFirst)?MV.pairFirst:"";
+ const options=pairOrder.map(code=>`<option value="${code}" ${priority===code?"selected":""}>${pairName(code,true)}</option>`);
+ return `<select data-pair-first aria-label="အရင်ပြမည့် ဘော်ဒီနှင့် ဂိုးပေါင်းအတွဲ" title="ရွေးထားသောအတွဲကို အပေါ်ဆုံးတွင် ပြမည်"><option value="">ဦးစားပေး</option>${options.join("")}</select>`;
+}
+function calcHead(k){
+ const sorted=MV.sort===k?(k==="gapPair"?"other":MV.dir<0?"descending":"ascending"):"none";
+ return `<th scope="col" data-calc="${k}" aria-sort="${sorted}" class="c calc-head">${calcButton(k)}${k==="gapPair"?pairControl():"<small>တွက်ကြေး</small>"}</th>`;
+}
+function calcCell(k){
+ const inner={gapBody:'<span class="flq-b">…</span>',gapGoal:'<span class="flq-g">…</span>',gapBT:'<div class="calc-bt-slot"></div>',gapPair:'<div class="calc-pair">…</div>'};
+ return `<td class="k-calc" data-calc="${k}"><b class="k-lab">${calcSorts[k]}</b>${inner[k]}</td>`;
+}
+function calcMobile(keys){
+ if(!keys.length)return "";
+ return `<div class="calc-mobile"><b>ကြေးတွက်ချက်ခြင်း</b>${keys.map(calcButton).join("")}${keys.includes("gapPair")?pairControl():""}<button type="button" data-msort="time">↺ ပွဲချိန်</button></div>`;
+}
+function calcKey(q){
+ if(!q)return null;
+ if(MV.sort!=="gapPair")return q[{gapBody:"b",gapGoal:"g",gapBT:"bt"}[MV.sort]]?.d;
+ const code=marketPair(q);
+ if(!code)return null;
+ if(code===MV.pairFirst)return -1;
+ // Reverse strong and soft together, leaving neutral unchanged.
+ const reverse={"0":"1","1":"0","2":"2"};
+ return pairOrder.indexOf(MV.dir<0?code:reverse[code[0]]+reverse[code[1]]);
+}
+// Use the signed, unrounded gap that produced each badge. Missing data stays last.
+// Sort once after the existing time-sliced calculations finish, keeping each inline form with its match.
+function orderCalculations(){
+ if(!calcSorts[MV.sort])return;
+ const {body,parts}=fixtureLayout;
+ if(!body?.isConnected||body.rows.length!==parts.length)return;
+ const direction=MV.sort==="gapPair"?1:MV.dir;
+ const groups=[],byId=new Map();
+ for(const [i,row] of Array.from(body.rows).entries()){
+   const id=row.dataset.id;
+   if(!byId.has(id)){
+     const group={value:calcKey(FLQM.get(id)),items:[]};
+     groups.push(group);byId.set(id,group);
+   }
+   byId.get(id).items.push({row,part:parts[i]});
+ }
+ groups.sort((a,b)=>{
+   const x=Number.isFinite(a.value),y=Number.isFinite(b.value);
+   return x&&y?(a.value-b.value)*direction:Number(y)-Number(x);
+ });
+ let i=0;
+ for(const group of groups)for(const {row,part} of group.items){
+   const target=body.rows[i];
+   if(target!==row){
+     if(body.moveBefore)body.moveBefore(row,target);
+     else body.insertBefore(row,target);
+   }
+   parts[i++]=part;
+ }
 }
 function btView(m,index,short=false){
  const o=btModel(m,index),entry=latestInternetBT(m),q=entry?.price;
@@ -7819,11 +8031,15 @@ $("#noLineBox").addEventListener("toggle",e=>{if(e.target.id==="noLineDet"){BOX.
 
 /* ---------- matches view: filters, sort, columns ---------- */
 const RSE=new Set();
-const MV_DEF={scope:"main",status:"open",bet:"all",yws:"all",day:"all",date:"",league:"",q:"",sort:"time",dir:1,cols:{date:true,time:true,status:true,league:true,noon:true,evening:true,body:true,goal:true,btts:true,bets:true,yws:true,tzo:true}};
+const MV_DEF={scope:"main",status:"open",bet:"all",yws:"all",day:"all",date:"",league:"",q:"",sort:"time",dir:1,cols:{date:true,time:true,status:true,league:true,noon:true,evening:true,body:true,goal:true,calc:true,gapBody:true,gapGoal:true,gapBT:true,gapPair:true,btts:true,bets:true,yws:true,tzo:true}};
 let MV=(()=>{try{const o=JSON.parse(localStorage.getItem("kyay-mview")||"null");return o?Object.assign({},MV_DEF,o,{cols:Object.assign({},MV_DEF.cols,o.cols||{})}):JSON.parse(JSON.stringify(MV_DEF))}catch(e){return JSON.parse(JSON.stringify(MV_DEF))}})();
 // A password manager may place the login email in the team search field.
 const isFixtureEmail=value=>/^\S+@\S+$/.test(String(value||"").trim());
 if(isFixtureEmail(MV.q)){MV.q="";mvSave()}
+if(!MV.calcColumns){
+  MV.cols.gapBT=MV.cols.btts!==false;
+  MV.calcColumns=true;
+}
 if(!MV.colsV2){MV.cols.league=true;MV.colsV2=1;try{localStorage.setItem("kyay-mview",JSON.stringify(MV))}catch(e){}}
 function mvSave(){try{localStorage.setItem("kyay-mview",JSON.stringify(MV))}catch(e){}}
 
@@ -8277,25 +8493,63 @@ function flqRes(r){
 function flqHtml(x,goal){
   if(!x)return "";
   const a=Math.abs(x.d),gap=goal?goalMagnitude(x.d):gapMagnitude(x.d);
-  const lab=a<20?["push","သင့်"]:goal?(x.d>0?["loss","မြင့်"]:["win","နိမ့်"]):(x.d>0?["loss","ပြင်း"]:["win","ပျော့"]);
+  const lab=a<20?["push","သင့်"]:x.d>0?["loss","ပြင်း"]:["win","ပျော့"];
   const source=x.saved?"ပွဲကြို":x.replay?"ပြန်တွက်":"လက်ရှိ";
   const tip=[source,x.src,x.label,goal?goalGap(x.d):analysisGap(x.d)].filter(Boolean).join(" · ");
-  return `<span class="chip ${lab[0]} flq-c" title="${esc(tip)}">${x.saved?"ပွဲကြို ":x.replay?"ပြန်တွက် ":""}${lab[1]} ${esc(gap)}</span>${flqRes(x.r)}`;
+  return `<span class="chip ${lab[0]} flq-c" title="${esc(tip)}">${x.src==="YWS"?"YWS ":""}${x.saved?"ပွဲကြို ":x.replay?"ပြန်တွက် ":""}${lab[1]} ${a<20&&x.d!==0?(x.d>0?"+":"−"):""}${esc(gap)}</span>${flqRes(x.r)}`;
 }
 let FLQT=0;
-function flqFill(){FLQM.clear();const tok=++FLQT;const els=[...document.querySelectorAll("#matchList [data-flq]")];let i=0;
-  const step=()=>{if(tok!==FLQT)return;const t0=performance.now();
-    while(i<els.length&&performance.now()-t0<25){const e=els[i++];const m=S.matches.find(x=>x.id===e.dataset.flq);if(!m)continue;const q=flQuick(m);
-      const b=e.querySelector(".flq-b"),g=e.querySelector(".flq-g");
+function flqFill(){
+  FLQM.clear();
+  const tok=++FLQT,els=[...document.querySelectorAll("#matchList [data-flq]")];
+  const matches=new Map(S.matches.map(m=>[m.id,m]));
+  const bt=MV.cols.calc&&MV.cols.gapBT?btIndex(allRecs()):null;
+  const list=$("#matchList");
+  list.setAttribute("aria-busy","true");
+  let i=0;
+  const step=()=>{
+    if(tok!==FLQT)return;
+    const t0=performance.now();
+    while(i<els.length&&performance.now()-t0<25){
+      const e=els[i++],m=matches.get(e.dataset.flq);
+      if(!m)continue;
+      const q=flQuick(m),cell=e.querySelector(".k-calc");
       const note=e.querySelector(".flq-history");
       if(note)note.textContent=q.historyIssue?(q.b?.saved||q.g?.saved?"ပွဲကြိုမှတ်တမ်း · ယခု ":"")+q.historyIssue:"";
-      if(b)b.innerHTML=q?flqHtml(q.b,false):"";if(g)g.innerHTML=q?flqHtml(q.g,true):"";
-      const dr=e.dataset.day;}
-    if(i<els.length)setTimeout(step,0);else flqDays()};setTimeout(step,30)}
+      if(!cell)continue;
+      for(const k of ["b","g"]){
+        const node=e.querySelector(".flq-"+k),x=q[k];
+        if(!node)continue;
+        const html=x?flqHtml(x,k==="g"):`<span class="muted">${q.historyIssue?"—":"ကြေး မရှိ"}</span>`;
+        if(node.innerHTML!==html)node.innerHTML=html;
+      }
+      const pair=e.querySelector(".calc-pair");
+      if(pair){
+        const code=marketPair(q);
+        if(pair.dataset.code!==code){pair.dataset.code=code;pair.innerHTML=pairBadge(code)}
+      }
+      if(bt){
+        const result=btComparison(m,bt),node=e.querySelector(".calc-bt-slot");
+        q.bt={d:result.d};
+        if(node.calcHtml!==result.html){
+          const open=node.firstElementChild?.open;
+          node.innerHTML=result.html;
+          if(open)node.firstElementChild.open=true;
+          node.calcHtml=result.html;
+        }
+      }
+    }
+    if(i<els.length){setTimeout(step,0);return}
+    orderCalculations();
+    flqDays();
+    list.setAttribute("aria-busy","false");
+  };
+  setTimeout(step,30);
+}
 function flqDays(){document.querySelectorAll("#matchList tr.dayrow").forEach(tr=>{const d=tr.dataset.day;const ms=S.matches.filter(m=>visibleFixtures.has(m.id)&&mBiz(m)===d);let p=0,s=0,hi=0,lo=0;
   ms.forEach(m=>{const q=FLQM.get(m.id);if(!q)return;if(q.b){if(q.b.d>=20)p++;else if(q.b.d<=-20)s++}if(q.g){if(q.g.d>=20)hi++;else if(q.g.d<=-20)lo++}});
   let sp=tr.querySelector(".flq-day");if(!sp){sp=document.createElement("span");sp.className="flq-day small";tr.querySelector("td").appendChild(sp)}
-  sp.innerHTML=(p||s||hi||lo)?` · ဘော်ဒီ <span class="chip loss">ပြင်း ${p}</span> <span class="chip win">ပျော့ ${s}</span> · ဂိုး <span class="chip loss">မြင့် ${hi}</span> <span class="chip win">နိမ့် ${lo}</span>`:""})}
+  sp.innerHTML=(p||s||hi||lo)?` · ဘော်ဒီ <span class="chip loss">ပြင်း ${p}</span> <span class="chip win">ပျော့ ${s}</span> · ဂိုး <span class="chip loss">ပြင်း ${hi}</span> <span class="chip win">ပျော့ ${lo}</span>`:""})}
 
 /* ---------- quick bet inline in match list ---------- */
 const QB={};
@@ -8378,6 +8632,14 @@ function paintFixtures(el,html,parts,fromSync){
   fixtureLayout={body:el.querySelector("table.mtable > tbody"),header,parts};
 }
 function renderMatches(fromSync=false){
+  ++FLQT;
+  $("#matchList").setAttribute("aria-busy","false");
+  if(Object.hasOwn(calcSorts,MV.sort)&&(!MV.cols.calc||!MV.cols[MV.sort])){
+    MV.sort="time";MV.dir=1;mvSave();
+  }
+  if(MV.cols.calc&&!Object.keys(calcSorts).some(k=>MV.cols[k])){
+    for(const k of Object.keys(calcSorts))MV.cols[k]=true;
+  }
   fixtureStamp=fixtureStatusStamp();
   mvApplyUI();
   if(!editingMatch&&!$("#mTime").value&&document.activeElement!==$("#mTime")){const lm=S.matches.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];if(lm&&lm.time)$("#mTime").value=lm.time}
@@ -8395,10 +8657,18 @@ function renderMatches(fromSync=false){
   if(MV.q){const q=normTeam(MV.q),k=teamKey(MV.q);rows=rows.filter(r=>normTeam(r.m.home).includes(q)||normTeam(r.m.away).includes(q)||normTeam(r.m.league).includes(q)||teamKey(r.m.home)===k||teamKey(r.m.away)===k)}
   const PL=new Map(rows.map(r=>[r.m.id,parseLine(r.m.line,r.m.home,r.m.away)]));
   const stOrd={live:0,await:1,up:2,done:3,skip:4};
+  // Reuse the previous visual order during a sync, until the new gaps are ready.
+  const byGap=Object.hasOwn(calcSorts,MV.sort);
+  const rank=byGap&&fromSync?new Map([...document.querySelectorAll("#matchList [data-flq]")].map((e,i)=>[e.dataset.flq,i])):null;
   const K={time:r=>(r.m.date||"")+" "+(r.m.time||"99:99"),league:r=>String(lgRank(r.m.league)).padStart(3,"0")+(r.m.league||"").toLowerCase(),home:r=>r.m.home.toLowerCase(),away:r=>r.m.away.toLowerCase(),
     body:r=>{const b=PL.get(r.m.id).body;return b?b.ball*1000+b.price:-1e9},goal:r=>{const g=PL.get(r.m.id).goal;return g?g.ball*1000+g.price:-1e9},
     bets:r=>betsOf(r.m.id).length,status:r=>stOrd[r.st],res:r=>r.m.hg==null?-1:r.m.hg+r.m.ag}[MV.sort]||(r=>r.m.date);
-  rows.sort((a,b)=>{const x=K(a),y=K(b);return ((x<y?-1:x>y?1:0)*MV.dir)||(K==null?0:((a.m.date||"")+(a.m.time||"")).localeCompare((b.m.date||"")+(b.m.time||"")))});
+  const when=r=>(r.m.date||"")+(r.m.time||"");
+  rows.sort((a,b)=>{
+    if(byGap)return ((rank?.get(a.m.id)??rows.length)-(rank?.get(b.m.id)??rows.length))||when(a).localeCompare(when(b));
+    const x=K(a),y=K(b);
+    return (x<y?-1:x>y?1:0)*MV.dir||when(a).localeCompare(when(b));
+  });
   const waiting=[];
   if(MV.status==="open"||MV.status==="up"){
     const betIds=new Set(S.bets.map(b=>b.matchId));
@@ -8425,9 +8695,11 @@ function renderMatches(fromSync=false){
   const fixtureBT=C.btts!==false?btIndex(allRecs()):null;
   const th=(k,lab,cl="")=>`<th class="sortable ${cl}" data-msort="${k}">${lab}${MV.sort===k?(MV.dir<0?" ▼":" ▲"):""}</th>`;
   const marketHeading=fixtureBT?"Body · G O/U · BTTS":"Body · G O/U";
-  const YW=C.yws?ywsId():"";const TZ=C.tzo!==false&&tzoId()&&tzoId()!==YW?tzoId():"";const LORD=lordGet();lordCss(LORD);const ncol=3+["noon","evening","date","time","status","league","bets"].filter(k=>C[k]).length+(C.body||C.goal?1:0)+(C.act!==false?1:0)-(C.res===false?1:0)+(YW?1:0)+(TZ?1:0);
+  const YW=C.yws?ywsId():"";const TZ=C.tzo!==false&&tzoId()&&tzoId()!==YW?tzoId():"";const LORD=lordGet();lordCss(LORD);const calculations=C.calc?Object.keys(calcSorts).filter(k=>C[k]):[];
+  const ncol=3+calculations.length+["noon","evening","date","time","status","league","bets"].filter(k=>C[k]).length+(C.body||C.goal?1:0)+(C.act!==false?1:0)-(C.res===false?1:0)+(YW?1:0)+(TZ?1:0);
   const parts=[];
-  const fixtureHTML=`<div class="tbl-wrap ledger"><table class="mtable"><thead><tr>${C.date?th("time","ရက်"):""}${C.time?th("time","အချိန်"):""}${C.status?th("status","အခြေအနေ","c"):""}${C.league?th("league","ပြိုင်ပွဲ"):""}${th("home","အိမ်ကွင်း","r")}${C.res!==false?th("res","ရလဒ်","c"):""}${th("away","အဝေးကွင်း")}${LORD.map(k=>k==="noon"||k==="evening"?(C[k]?`<th class="c">${quoteGroups[k].replace(" ","<br>")}<br><small>${marketHeading}</small></th>`:""):k==="net"?(C.body||C.goal?th("body",`Internet Update<br><small>${marketHeading}</small>`,"c"):""):k==="yws"?(YW?`<th class="c">${esc(dealerName(YW))} ကြေး</th>`:""):(TZ?`<th class="c">${esc(dealerName(TZ))} ကြေး</th>`:"")).join("")}${C.bets?th("bets","ထိုးစာရင်း","c"):""}${C.act!==false?"<th></th>":""}</tr></thead><tbody>${rows.map(({m,st})=>{const GP=lineGaps(m,[ywsId(),tzoId()].filter(Boolean));const GN=GP.net||{};
+  const ct=calcMobile(calculations);
+  const fixtureHTML=`${ct}<div class="tbl-wrap ledger"><table class="mtable"><thead><tr>${C.date?th("time","ရက်"):""}${C.time?th("time","အချိန်"):""}${C.status?th("status","အခြေအနေ","c"):""}${C.league?th("league","ပြိုင်ပွဲ"):""}${th("home","အိမ်ကွင်း","r")}${C.res!==false?th("res","ရလဒ်","c"):""}${th("away","အဝေးကွင်း")}${LORD.map(k=>k==="noon"||k==="evening"?(C[k]?`<th class="c">${quoteGroups[k].replace(" ","<br>")}<br><small>${marketHeading}</small></th>`:""):k==="net"?(C.body||C.goal?th("body",`Internet Update<br><small>${marketHeading}</small>`,"c"):""):k==="calc"?calculations.map(calcHead).join(""):k==="yws"?(YW?`<th class="c">${esc(dealerName(YW))} ကြေး</th>`:""):(TZ?`<th class="c">${esc(dealerName(TZ))} ကြေး</th>`:"")).join("")}${C.bets?th("bets","ထိုးစာရင်း","c"):""}${C.act!==false?"<th></th>":""}</tr></thead><tbody>${rows.map(({m,st})=>{const GP=lineGaps(m,[ywsId(),tzoId()].filter(Boolean));const GN=GP.net||{};
     const bs=betsOf(m.id);const net=bs.map(settle).filter(Boolean).reduce((a,s)=>a+s.net,0);const YID=ywsId();const LOC=localIds();const F=(y,mk)=>bs.some(b=>(y?b.dealerId===YID:!LOC.has(b.dealerId))&&b.market===mk);const fNB=F(0,"body"),fNG=F(0,"goal"),fYB=F(1,"body"),fYG=F(1,"goal");
     const times=quoteTimes(m);
     const updated=times.net[0]?.src==="NET ≈ ESPN"&&!netEstimateActive(m)&&times.net[0].text!==m.line;
@@ -8451,7 +8723,9 @@ function renderMatches(fromSync=false){
       <td class="r team k-home"><span class="${gv==="home"?"giver":""}">${esc(m.home)}</span>${giverNotice(m,undefined,true)}<span class="analysis-alert flq-history"></span>${C.league?"":`<div class="small muted">${lgTag(m.league)}</div>`}</td>
       ${C.res===false?"":`<td class="c nowrap k-res"><div class="result-live" data-live-id="${esc(m.id)}">${resultBadge(m)}</div>${completedScore(m)&&!RSE.has(m.id)?`<button type="button" class="score score-btn" data-act="resedit" title="ရလဒ် ပြင်ရန် နှိပ်ပါ">${m.hg}–${m.ag} <span class="chip win saved-ft">FT</span></button>`:`<div class="score-in${st==="await"?" need":""}"><input type="number" min="0" inputmode="numeric" enterkeyhint="next" aria-label="${esc(m.home)} ဂိုး" id="mh-${esc(m.id)}" value="${m.hg!=null?m.hg:""}"><span>–</span><input type="number" min="0" inputmode="numeric" enterkeyhint="done" aria-label="${esc(m.away)} ဂိုး" id="ma-${esc(m.id)}" value="${m.ag!=null?m.ag:""}"><button type="button" class="small${st==="await"?" primary":""}" data-act="res" title="ရလဒ် သိမ်းမည်">✓</button>${RSE.has(m.id)?`<button type="button" class="small ghost" data-act="rescancel" title="မပြင်တော့">✕</button>`:""}</div>`}</td>`}
       <td class="team k-away"><span class="${gv==="away"?"giver":""}">${esc(m.away)}</span>${m.predReport?" 📝":""}${m.pred?` <span class="chip" title="ChatGPT ခန့်မှန်းချက် ရှိ">${m.pred.pendingXI?"Pending XI":"✓ ChatGPT"}</span>`:""}${m.note&&!/^Internet 108sode/.test(m.note)?`<div class="small muted ell">${esc(m.note)}</div>`:""}</td>
-      ${LORD.map(k=>k==="noon"||k==="evening"?(C[k]?timedCell(m,k,times,slots):""):k==="net"?`${C.body||C.goal?`<td class="c nowrap k-yws k-net"><span class="k-lab">Internet Update </span>${nlCloseView(m)}${nlHistoryPrice(m)}${updated?quotePairDisplay(m,times.net)+'<small class="muted">ကိုယ်တိုင်ထည့်ကြေး</small>':""}${netEstimateActive(m)?`<div class="net-stamp" style="font-size:11px;color:var(--accent)" title="ESPN · မလေးကြေးမှ ခန့်မှန်း · MMT">≈ <span>ESPN </span>${feedTime(m.lines.at(-1).at).slice(11,16)}</div>`:""}<div class="ahaIn netIn"><input type="hidden" data-nl="g" value="${gv||"home"}"><input data-nl="b" value="${pl.body?esc(fmtML(pl.body.ball,pl.body.price)):""}" placeholder="ဘော်ဒီ" aria-label="Internet ဘော်ဒီကြေး"${fNB?' class="betfill" title="iBet မှာ ဘော်ဒီ ထိုးထား"':GN.b?` class="gapfill" title="တခြားကြေးနဲ့ ဘော်ဒီ ${GN.b} ပြား ကွာ"`:""}${m.hg!=null?" disabled":""}><input data-nl="o" value="${pl.goal?esc(fmtML(pl.goal.ball,pl.goal.price)):""}" placeholder="ဂိုး" aria-label="Internet ဂိုးကြေး"${fNG?' class="betfill" title="iBet မှာ ဂိုးပေါင်း ထိုးထား"':GN.g?` class="gapfill" title="တခြားကြေးနဲ့ ဂိုး ${GN.g} ပြား ကွာ"`:""}${m.hg!=null?" disabled":""}></div>${nH>1?` <span class="small muted" title="ကြေး ${nH-1} ကြိမ် ပြောင်းခဲ့ · အဟောင်းတွေကို ပွဲအသေးစိတ်မှာ ကြည့်ပါ">↻</span>`:""}<div class="net-info">${pl.body?`<div class="gvrow small"><span>${esc(pl.body.giver==="away"?m.away:m.home)} ပေး</span>${m.hg==null?`<button type="button" class="gvsw" data-gvsw title="ကြေးပေးအသင်း ပြောင်းမယ်">⇄</button>`:""}</div>`:""}<div class="flq-row small"><span class="flq-b"></span><span class="flq-g"></span></div></div>${fixtureBT?btFixture(m,fixtureBT):""}</td>`:""}`:k==="yws"?(YW?dlCell(m,YW,gv,fYB,fYG,"k-yws",(GP[YW]||{}).b,(GP[YW]||{}).g):""):(TZ?dlCell(m,TZ,gv,bs.some(b=>b.dealerId===TZ&&b.market==="body"),bs.some(b=>b.dealerId===TZ&&b.market==="goal"),"k-yws k-tzo",(GP[TZ]||{}).b,(GP[TZ]||{}).g):"")).join("")}
+      ${LORD.map(k=>k==="noon"||k==="evening"?(C[k]?timedCell(m,k,times,slots):""):k==="net"?`${C.body||C.goal?`<td class="c nowrap k-yws k-net"><span class="k-lab">Internet Update </span>${nlCloseView(m)}${nlHistoryPrice(m)}${updated?quotePairDisplay(m,times.net)+'<small class="muted">ကိုယ်တိုင်ထည့်ကြေး</small>':""}${netEstimateActive(m)?`<div class="net-stamp" style="font-size:11px;color:var(--accent)" title="ESPN · မလေးကြေးမှ ခန့်မှန်း · MMT">≈ <span>ESPN </span>${feedTime(m.lines.at(-1).at).slice(11,16)}</div>`:""}<div class="ahaIn netIn"><input type="hidden" data-nl="g" value="${gv||"home"}"><input data-nl="b" value="${pl.body?esc(fmtML(pl.body.ball,pl.body.price)):""}" placeholder="ဘော်ဒီ" aria-label="Internet ဘော်ဒီကြေး"${fNB?' class="betfill" title="iBet မှာ ဘော်ဒီ ထိုးထား"':GN.b?` class="gapfill" title="တခြားကြေးနဲ့ ဘော်ဒီ ${GN.b} ပြား ကွာ"`:""}${m.hg!=null?" disabled":""}><input data-nl="o" value="${pl.goal?esc(fmtML(pl.goal.ball,pl.goal.price)):""}" placeholder="ဂိုး" aria-label="Internet ဂိုးကြေး"${fNG?' class="betfill" title="iBet မှာ ဂိုးပေါင်း ထိုးထား"':GN.g?` class="gapfill" title="တခြားကြေးနဲ့ ဂိုး ${GN.g} ပြား ကွာ"`:""}${m.hg!=null?" disabled":""}></div>${nH>1?` <span class="small muted" title="ကြေး ${nH-1} ကြိမ် ပြောင်းခဲ့ · အဟောင်းတွေကို ပွဲအသေးစိတ်မှာ ကြည့်ပါ">↻</span>`:""}<div class="net-info">${pl.body?`<div class="gvrow small"><span>${esc(pl.body.giver==="away"?m.away:m.home)} ပေး</span>${m.hg==null?`<button type="button" class="gvsw" data-gvsw title="ကြေးပေးအသင်း ပြောင်းမယ်">⇄</button>`:""}</div>`:""}</div>${fixtureBT?btFixture(m):""}</td>`:""}`:
+        k==="calc"?calculations.map(calcCell).join(""):
+        k==="yws"?(YW?dlCell(m,YW,gv,fYB,fYG,"k-yws",(GP[YW]||{}).b,(GP[YW]||{}).g):""):(TZ?dlCell(m,TZ,gv,bs.some(b=>b.dealerId===TZ&&b.market==="body"),bs.some(b=>b.dealerId===TZ&&b.market==="goal"),"k-yws k-tzo",(GP[TZ]||{}).b,(GP[TZ]||{}).g):"")).join("")}
       ${C.bets?`<td class="c nowrap k-bets">${bs.length?`<div class="bet-dl">${betDlHtml(bs)}</div>${balances.get(m.id)||""}${m.hg!=null?`<span class="num small ${cls(net)}">${fmtS(net)}</span>`:""}`:'<span class="muted">—</span>'}</td>`:""}
       ${C.act===false?"":`<td class="nowrap k-act"><div class="acts">${fixtureCheckButton(m)}${reportWindow(m)?'<button type="button" class="small copy-game chat-copy" data-act="copyGame" disabled>📋 ChatGPT</button>':""}<button type="button" class="primary small" data-act="qb">ထိုးမည်</button>${m.hg==null?'<button type="button" class="small" data-act="lineUp">ကြေး</button>':""}<button type="button" class="ghost small" data-act="edit">ပြင်</button><button type="button" class="ghost small danger" data-act="del">ဖျက်</button></div></td>`}</tr>`;
     const sub=(m.hg==null&&openHist.has("u:"+m.id))?`<tr class="mrow sub" data-id="${esc(m.id)}"><td colspan="${ncol}">${m.hg==null&&openHist.has("u:"+m.id)?`<div class="lineup">${lineFieldsHtml("q"+m.id,m)}<button type="button" class="primary" data-act="lineSave">ကြေးအသစ် မှတ်မည်</button></div>`:""}</td></tr>`:"";
@@ -8461,7 +8735,7 @@ function renderMatches(fromSync=false){
     if(qbr)parts.push({key:"b:"+m.id,html:qbr});
     if(sub)parts.push({key:"s:"+m.id,html:sub});
     return dayRow+main+qbr+sub}).join("")}</tbody></table></div>
-    <div class="small muted" style="margin-top:6px"><span class="giver">အနီရောင်</span> = ကြေးပေးအသင်း · ခေါင်းစဉ်ကိုနှိပ်ရင် စီမယ် · အတန်းကိုနှိပ်ရင် ပွဲအသေးစိတ်<br>ကြေးအောက်က အမှတ်အသား = Yar Win Soe ကြေး (မရှိရင် Internet ကြေး) ကို ပေါက်သင့်ကြေးနဲ့ ယှဉ်ချက် · ပြင်း/ပျော့ N = ပေါက်သင့်ထက် N ပြား ပိုပေး/လျော့ပေး · မြင့်/နိမ့် = ဂိုးကြေး · ✓/✗ = App ရွေးချယ်မှု မှန်/မှား · ပွဲကြို = သိမ်းထားသည့်ကြေးဖြင့် စစ်ထားသည် · ပြန်တွက် = ယခင်မှတ်တမ်းအရ ပြန်တွက်သည်</div>`;
+    <div class="small muted" style="margin-top:6px"><span class="giver">အနီရောင်</span> = ကြေးပေးအသင်း · ခေါင်းစဉ်ကိုနှိပ်ရင် စီမယ် · အတန်းကိုနှိပ်ရင် ပွဲအသေးစိတ်<br>ကြေးတွက်ချက်ခြင်း · ဘော်ဒီ၊ ဂိုး၊ BTTS ကို နှိပ်ပြီး ပြင်းမှ ပျော့သို့ စီပါ။ ထပ်နှိပ်ရင် ပြောင်းပြန်စီပါမယ်။ BTTS က Yes ဘက် ကွာဟချက် (ရာခိုင်နှုန်းမှတ်) အတိုင်း စီပါတယ်။ နှစ်မျိုးတွဲမှာ ဘော်ဒီ / ဂိုးပေါင်း အလိုက် ဦးစားပေးရွေးနိုင်ပါတယ်။ ပွဲချိန်ကို နှိပ်ရင် ပွဲချိန်အတိုင်း ပြန်စီပါမယ်။<br>ဘော်ဒီ၊ ဂိုးပေါင်း = Yar Win Soe ကြေး (မရှိရင် Internet ကြေး) ကို ပေါက်သင့်ကြေးနဲ့ ယှဉ်ချက် · ပြင်း/ပျော့ N = ပေါက်သင့်ထက် N ပြား ပိုပေး/လျော့ပေး · သင့် = ၂၀ ပြား မပြည့် · ✓/✗ = App ရွေးချယ်မှု မှန်/မှား · ပွဲကြို = သိမ်းထားသည့်ကြေးဖြင့် စစ်ထားသည် · ပြန်တွက် = ယခင်မှတ်တမ်းအရ ပြန်တွက်သည်</div>`;
   paintFixtures(el,fixtureHTML,parts,fromSync);
   for(const acts of el.querySelectorAll(".k-act .acts")){
     if(acts.querySelector(":scope > details"))continue;
@@ -8473,7 +8747,7 @@ function renderMatches(fromSync=false){
   }
   rememberInputs($("#matchList"));
   batchRender();
-  try{flqFill()}catch(e){}
+  flqFill();
 }
 $("#mStatus").addEventListener("change",e=>{MV.status=e.target.value;mvSave();renderMatches()});
 $("#mBet").addEventListener("change",e=>{MV.bet=e.target.value;mvSave();renderMatches()});
@@ -8503,23 +8777,37 @@ function dlCell(m,DID,gv,fB,fG,cls,gB,gG){const yp=parseLine(dLine(m,DID)||"",m.
   return `<td class="c nowrap ${cls}" data-dl="${esc(DID)}"><span class="k-lab">${esc(nm)} </span><div class="ahaIn"><input type="hidden" data-ah="g" value="${gy}"><input data-ah="b" value="${esc(yb)}" placeholder="ဘော်ဒီ" aria-label="${esc(nm)} ဘော်ဒီကြေး"${fB?` class="betfill" title="${esc(nm)} ဆီ ဘော်ဒီ ထိုးထား"`:gB?` class="gapfill" title="တခြားကြေးနဲ့ ဘော်ဒီ ${gB} ပြား ကွာ"`:""}${m.hg!=null?" disabled":""}><input data-ah="o" value="${esc(yg)}" placeholder="ဂိုး" aria-label="${esc(nm)} ဂိုးကြေး"${fG?` class="betfill" title="${esc(nm)} ဆီ ဂိုးပေါင်း ထိုးထား"`:gG?` class="gapfill" title="တခြားကြေးနဲ့ ဂိုး ${gG} ပြား ကွာ"`:""}${m.hg!=null?" disabled":""}></div>${yp.body?`<div class="gvrow small"><span>${esc(gy==="away"?m.away:m.home)} ပေး</span>${m.hg==null?`<button type="button" class="gvsw" data-gvsw title="ကြေးပေးအသင်း ပြောင်းမယ်">⇄</button>`:""}</div>`:""}</td>`}
 function lordGet(){const d=["noon","evening","net","yws","tzo"];
   const o=Array.isArray(MV.lord)?MV.lord.filter(k=>d.includes(k)):[];
-  return [...d.filter(k=>!o.includes(k)),...o]}
+  const order=[...d.filter(k=>!o.includes(k)),...new Set(o)];
+  const at=Array.isArray(MV.lord)?MV.lord.indexOf("calc"):-1;
+  order.splice(at<0?order.indexOf("net")+1:at,0,"calc");
+  return order}
 function lordCss(o){let el=document.getElementById("lordCss");if(!el){el=document.createElement("style");el.id="lordCss";document.head.appendChild(el)}
-  const row={noon:'"noon noon noon noon noon noon"',evening:'"eve eve eve eve eve eve"',net:'"bo bo bo bo bo bo"',yws:'"yw yw yw yw yw yw"',tzo:'"tz tz tz tz tz tz"'};
+  const cells=MV.cols.calc?Object.entries({gapBody:"cb",gapGoal:"cg",gapBT:"cy",gapPair:"cp"}).filter(([k])=>MV.cols[k]).map(([,a])=>a):[];
+  const grid=items=>'"'+items.flatMap(v=>Array(6/items.length).fill(v)).join(" ")+'"';
+  const calc=cells.length===4?grid(cells.slice(0,2))+" "+grid(cells.slice(2)):cells.length?grid(cells):"";
+  const row={calc,noon:'"noon noon noon noon noon noon"',evening:'"eve eve eve eve eve eve"',net:'"bo bo bo bo bo bo"',yws:'"yw yw yw yw yw yw"',tzo:'"tz tz tz tz tz tz"'};
   el.textContent=`@media (max-width:1199px){#matchList .mtable tr.mrow:not(.sub){grid-template-areas:"da tm lg lg st st" "ho ho rs rs aw aw" ${o.map(k=>row[k]).join(" ")} "bt bt bt bt bt bt" "ac ac ac ac ac ac"!important}}`}
-function lordUi(){const b=$("#lordBox");if(!b)return;const o=lordGet();const nm={noon:"12:00",evening:"18:00",net:"Update",yws:"Yar",tzo:"TZO"};b.innerHTML=o.map((k,i)=>`<span class="chip">${nm[k]}</span>${i<o.length-1?`<button type="button" class="ghost small" data-lsw="${i}" title="နေရာ လဲမယ်" style="padding:0 6px">⇄</button>`:""}`).join("")}
+function lordUi(){const b=$("#lordBox");if(!b)return;const o=lordGet();const nm={noon:"12:00",evening:"18:00",net:"Update",calc:"တွက်ကြေး",yws:"Yar",tzo:"TZO"};b.innerHTML=o.map((k,i)=>`<span class="chip">${nm[k]}</span>${i<o.length-1?`<button type="button" class="ghost small" data-lsw="${i}" title="နေရာ လဲမယ်" style="padding:0 6px">⇄</button>`:""}`).join("")}
 function mvTgSync(){lordUi();const C=MV.cols;$$("#mvLineTg [data-tg]").forEach(b=>{const on=b.dataset.tg==="net"?(C.body||C.goal):C[b.dataset.tg]!==false;b.setAttribute("aria-pressed",on?"true":"false")})}
 $("#matchList").addEventListener("click",e=>{const sw=e.target.closest("[data-gvsw]");if(!sw)return;e.stopPropagation();const td=sw.closest("td"),tr=sw.closest("tr[data-id]");if(!td||!tr)return;
   const g=td.querySelector('[data-ah="g"],[data-nl="g"]');if(!g)return;g.value=g.value==="away"?"home":"away";if(td.querySelector("[data-nl]"))netSaveRow(tr);else ahaSaveRow(tr,td.closest("td[data-dl]"))},true);
 $("#mvLineTg").addEventListener("click",e=>{{const w=e.target.closest("[data-lsw]");if(w){const o=lordGet();const i=+w.dataset.lsw;[o[i],o[i+1]]=[o[i+1],o[i]];MV.lord=o;mvSave();renderMatches();mvTgSync();return}}const b=e.target.closest("[data-tg]");if(!b)return;const C=MV.cols;if(b.dataset.tg==="net"){const on=!(C.body||C.goal);C.body=on;C.goal=on}else C[b.dataset.tg]=C[b.dataset.tg]===false;mvSave();$$("#mvCols input[data-col]").forEach(i=>{const k=i.dataset.col,C=MV.cols;i.checked=k==="net"?!!(C.body||C.goal):["tzo","res","act","btts"].includes(k)?C[k]!==false:!!C[k]});renderMatches();mvTgSync()});
 $("#mvColW").addEventListener("click",()=>{window.colwReset&&window.colwReset("#matchList table");toast("ကော်လံ အကျယ် မူလအတိုင်း ပြန်ထားပြီး")});
-$("#mvCols").addEventListener("change",e=>{const i=e.target.closest("input[data-col]");if(!i)return;const k=i.dataset.col;if(k==="net"){MV.cols.body=i.checked;MV.cols.goal=i.checked}else MV.cols[k]=i.checked;mvSave();renderMatches();try{mvTgSync()}catch(_){}});
+$("#mvCols").addEventListener("change",e=>{const i=e.target.closest("input[data-col]");if(!i)return;const k=i.dataset.col;if(k==="net"){MV.cols.body=i.checked;MV.cols.goal=i.checked}else MV.cols[k]=i.checked;
+  if(calcSorts[k])MV.cols.calc=Object.keys(calcSorts).some(key=>MV.cols[key]);
+  mvSave();renderMatches();try{mvTgSync()}catch(_){}});
 $("#mvScope").addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b)return;MV.scope=b.dataset.sc;MV.lgs=[];$("#mvLgList").innerHTML="";mvSave();renderMatches()});
 $("#mvReset").addEventListener("click",()=>{MV={...JSON.parse(JSON.stringify(MV_DEF)),cols:MV.cols,colsV2:MV.colsV2};mvSave();renderMatches()});
 $("#matchList").addEventListener("click",e=>{const d=e.target.closest("tr.dayrow");if(d){e.stopPropagation();MV.collapsed=MV.collapsed||{};const k=d.dataset.day;if(MV.collapsed[k])delete MV.collapsed[k];else MV.collapsed[k]=1;mvSave();renderMatches();return}},true);
 $("#mvExpand").addEventListener("click",()=>{MV.collapsed={};mvSave();renderMatches()});
 $("#mvCollapse").addEventListener("click",()=>{MV.collapsed={};S.matches.forEach(m=>{{const k=mBiz(m);if(k!==betDay(Date.now()))MV.collapsed[k]=1}});mvSave();renderMatches()});
-$("#matchList").addEventListener("click",e=>{const h=e.target.closest("[data-msort]");if(!h)return;e.stopPropagation();const k=h.dataset.msort;if(MV.sort===k)MV.dir*=-1;else{MV.sort=k;MV.dir=(k==="bets"||k==="res")?-1:1}mvSave();renderMatches()},true);
+$("#matchList").addEventListener("change",e=>{
+  if(!e.target.matches("[data-pair-first]"))return;
+  MV.pairFirst=pairOrder.includes(e.target.value)?e.target.value:"";
+  MV.sort="gapPair";MV.dir=-1;
+  mvSave();renderMatches();
+});
+$("#matchList").addEventListener("click",e=>{const h=e.target.closest("[data-msort]");if(!h)return;e.stopPropagation();const k=h.dataset.msort;MV.pairFirst="";if(k==="time"&&h.closest(".calc-mobile")){MV.sort="time";MV.dir=1}else if(MV.sort===k)MV.dir*=-1;else{MV.sort=k;MV.dir=(k==="bets"||k==="res"||calcSorts[k])?-1:1}mvSave();renderMatches()},true);
 
 
 $("#matchList").addEventListener("click",async e=>{
@@ -10156,7 +10444,7 @@ initStore();route();resetDealerForm();
   const tkey=t=>{const sec=t.closest("section[id],[id]");return (sec?sec.id:"x")+"|"+(t.className||"").replace(/\brzd\b/,"").trim().split(/\s+/)[0]};
   const lkey="ledger";
   /* widths are keyed by column name so hiding / reordering columns keeps each width with its column */
-  const cn=(th,i)=>((th.textContent||"").replace(/[▲▼↕⇅]/g,"").replace(/\s+/g," ").trim())||(!th.nextElementSibling?"#end":"#"+i);
+  const cn=(th,i)=>th.dataset.calc||((th.textContent||"").replace(/[▲▼↕⇅]/g,"").replace(/\s+/g," ").trim())||(!th.nextElementSibling?"#end":"#"+i);
   function applyTable(t){const k=tkey(t),w=W[k];const ths=t.tHead?[...t.tHead.rows[t.tHead.rows.length-1].cells]:[];let any=false;
     ths.forEach((th,i)=>{if(!th.querySelector(":scope>.rz")){const h=document.createElement("span");h.className="rz";th.appendChild(h)}th.querySelector(":scope>.rz").dataset.i=i;const v=w&&w[cn(th,i)];if(v)any=true;const nv=v?v+"px":"";if(th.style.width!==nv)th.style.width=nv});
     t.classList.toggle("rzd",any);fitW(t)}
