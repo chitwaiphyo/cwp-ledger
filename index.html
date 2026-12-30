@@ -1822,7 +1822,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.38";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.39";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2335,7 +2335,9 @@ const extraReviewId="review_20261227b";
 const extraReviewHash="0fe83145ab96ce19f076efb17eb2bce3f6b3e8a6161d1916af8452ab17458099";
 const decemberReviewId="review_20261228";
 const bttsReviewId="review_20261228b";
+const nextBttsReviewId="review_20261230";
 const approvedReviews=new Map([
+  ["20261230",[nextBttsReviewId,"48c13aea7b104776132c1ded20dd41d776540aede91abb02781558ae47ba0f2c"]],
   ["20261228b",[bttsReviewId,"be0e23b2eb49aca3a4719338365b308688b053b6a4aab248bfdb0ff0829b4576"]],
   ["20261227",[historyReviewId,historyReviewHash]],
   ["20261227b",[extraReviewId,extraReviewHash]],
@@ -2445,7 +2447,7 @@ function planHistoryReview(file,history,matches){
   return {changes,edits,rows,quotes,matchRefs,skipped:file.edits.length-edits.length+file.additions.length-rows.length+file.quotes.length-quotes.length};
 }
 function historyReviewSummary(plan){
-  if(plan.changes[0]?.id===bttsReviewId){
+  if([bttsReviewId,nextBttsReviewId].includes(plan.changes[0]?.id)){
     return "BTTS Yes / No · "+plan.quotes.length+" ပွဲ · ကျော်ထား "+plan.skipped+" ပွဲ\nပွဲကြို မူရင်းကြေး နှစ်ဖက်စလုံးပါသော အတွဲများသာ ထည့်ပါမည်။";
   }
   if([extraReviewId,decemberReviewId].includes(plan.changes[0]?.id)){
@@ -2480,7 +2482,7 @@ async function importHistoryReview(file){
       const [marker,...current]=await Promise.all(refs.map(ref=>tx.get(ref)));
       if(marker.exists)throw Error("applied");
       // Recheck the same server documents, including fixtures originally entered by hand.
-      if([decemberReviewId,bttsReviewId].includes(reviewIdFor(file))){
+      if([decemberReviewId,bttsReviewId,nextBttsReviewId].includes(reviewIdFor(file))){
         const live=await Promise.all(plan.matchRefs.map(({id})=>tx.get(FS.collection("matches").doc(id))));
         for(const [i,snap] of live.entries()){
           const m=snap.exists&&decode(snap),{q}=plan.matchRefs[i];
@@ -2511,7 +2513,7 @@ function reviewQuotes(){
       const key=q.kind+reviewKey(q.f);
       reviewedIndex.set(key,reviewedIndex.has(key)?null:q);
     }
-    const extraQuotes=[extraReviewId,decemberReviewId,bttsReviewId].flatMap(id=>{
+    const extraQuotes=[extraReviewId,decemberReviewId,bttsReviewId,nextBttsReviewId].flatMap(id=>{
       const quotes=S.history.find(d=>d.id===id)?.review?.quotes;
       return Array.isArray(quotes)?quotes:[];
     });
