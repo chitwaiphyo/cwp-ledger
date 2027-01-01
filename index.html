@@ -952,7 +952,6 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
 .tp-table tr[data-wdl="D"]{--result:var(--push)}
 .tp-table tr[data-wdl="L"]{--result:var(--loss)}
 .tp-table tr[data-wdl] :is(td:first-child,td:first-child>.muted,.tp-result,.tp-m .fbox){color:var(--result)}
-.tp-table .tp-m .giver::after{content:" G";font:700 10px system-ui;vertical-align:super}
 .tp-table .tp-l:has(.tp-won){--side:var(--win)}
 .tp-table .tp-l:has(.tp-lost){--side:var(--loss)}
 .tp-table .tp-l:has(.tp-push){--side:var(--push)}
@@ -2030,7 +2029,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.45";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.46";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -5547,11 +5546,11 @@ function teamPanel(team,recs,key,curLeague){
      <div><span>ပေါ်-အမ်း-အောက်</span>${c.ou.n?`<b class="num">${c.ou.w}-${c.ou.p}-${c.ou.l}</b>`:"—"}</div>
      <div><span>ရ:ပေး ဂိုး</span><b class="num">${c.gf.toFixed(1)}:${c.ga.toFixed(1)}</b></div>
    </div>
-   <div class="tp-legend"><b>W / D / L</b> · ${esc(team)} နိုင် / သရေ / ရှုံး<br><b>Body</b> · ဒီအသင်း နိုင် + / ရှုံး − · <b>Total Goal</b> · ပေါ် + / အောက် −<br>G ကြေးပေးအသင်း · ၁၀၀ ပြားလျှင် ကော်မဖြတ်မီ · 0 အမ်း · — ကြေးမပြည့်</div>
+   <div class="tp-legend"><b>W / D / L</b> · ${esc(team)} နိုင် / သရေ / ရှုံး<br><b>Body</b> · ဒီအသင်း နိုင် + / ရှုံး − · <b>Total Goal</b> · ပေါ် + / အောက် −<br>၁၀၀ ပြားလျှင် ကော်မဖြတ်မီ · 0 အမ်း · — ကြေးမပြည့်</div>
    <div class="tbl-wrap tp-scroll"><table class="mini tp-table"><thead><tr>${th("date","ရက်")}${th("opp","ပွဲ / ရလဒ်","l")}${th("wdl","W/D/L")}${th("body","Body")}${th("goal","Total Goal")}</tr></thead><tbody>${sorted.map(r=>{const h=t.side(r)==="home";const a=+(h?r.hg:r.ag),b=+(h?r.ag:r.hg);const cc=a>b?"W":a<b?"L":"D";
      const bChg=r.bE&&r.bE!==r.body,gChg=r.gE&&r.gE!==r.goal;const gv=r.giver==="home"?r.home:r.giver==="away"?r.away:"";
      return `<tr data-wdl="${cc}" data-bt-ft="${btFT(r)}"><td class="num"><time>${esc(ddmm(r.date))}/${esc((r.date||"").slice(2,4))}</time>${btBadge(r)}${recordActions(r)}</td>
-     <td class="l tp-m">${lgBadge(r.league)} <span class="${r.giver==="home"?"giver":""}${h?" me":""}">${esc(r.home)}</span> <span class="fbox f${cc} nowrap">${r.hg}–${r.ag}</span> <span class="${r.giver==="away"?"giver":""}${!h?" me":""}">${esc(r.away)}</span></td>
+     <td class="l tp-m">${lgBadge(r.league)} <span class="${r.giver==="home"?"giver":""}${h?" me":""}"${r.giver==="home"?' title="ကြေးပေးအသင်း"':""}>${esc(r.home)}</span> <span class="fbox f${cc} nowrap">${r.hg}–${r.ag}</span> <span class="${r.giver==="away"?"giver":""}${!h?" me":""}"${r.giver==="away"?' title="ကြေးပေးအသင်း"':""}>${esc(r.away)}</span></td>
      <td>${tpResult(cc)}</td>
      <td class="tp-l" data-label="Body">${r.body?`<span class="line-tag" title="${esc(gv)} ပေး${bChg?" · အဖွင့် "+esc(r.bE):""}">${esc(r.body)}</span>`:""}${tpOutcome(gv?tf(r):null)}</td>
      <td class="tp-l" data-label="Total Goal">${r.goal?`<span class="line-tag goal" title="${gChg?"အဖွင့် "+esc(r.gE):""}">${esc(r.goal)}</span>`:""}${tpOutcome(goalF(r))}</td></tr>`}).join("")}</tbody></table></div>
