@@ -951,7 +951,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
 .tp-table tr[data-wdl="W"]{--result:var(--win)}
 .tp-table tr[data-wdl="D"]{--result:var(--push)}
 .tp-table tr[data-wdl="L"]{--result:var(--loss)}
-.tp-table tr[data-wdl] :is(td:first-child,td:first-child>.muted,.tp-m,.tp-m .giver,.tp-result,.tp-m .fbox){color:var(--result)}
+.tp-table tr[data-wdl] :is(td:first-child,td:first-child>.muted,.tp-result,.tp-m .fbox){color:var(--result)}
 .tp-table .tp-m .giver::after{content:" G";font:700 10px system-ui;vertical-align:super}
 .tp-table .tp-l:has(.tp-won){--side:var(--win)}
 .tp-table .tp-l:has(.tp-lost){--side:var(--loss)}
@@ -2030,7 +2030,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.44";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.45";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
