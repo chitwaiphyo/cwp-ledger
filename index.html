@@ -975,22 +975,73 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
 #mdBody .archive-markets>.panel{text-align:center;min-width:0;overflow-wrap:anywhere}
 #mdBody .archive-markets>.panel>div{margin:10px 0}
 #detailNav button[hidden],#detailReturn[hidden]{display:none!important}
-#v-gaps .gap-grid{display:grid;grid-template-columns:110px 1fr 1fr minmax(140px,.7fr);gap:10px;padding:10px 14px;align-items:center;border-top:1px solid var(--line);overflow-wrap:anywhere}
-#gapRows article{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px}
-#v-gaps .gap-game,.gap-ticket{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#v-gaps .gap-game{padding:8px 14px;background:var(--surface-2);border-radius:var(--r) var(--r) 0 0}
-#v-gaps .gap-head,.gap-ticket strong{color:var(--accent)}
-.gap-ticket+.gap-ticket{margin-top:5px}
-#v-gaps .gap-ticket .num{color:var(--pending)}
+#v-gaps{grid-template-columns:minmax(0,1fr);gap:10px}
+#v-gaps .gap-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#v-gaps h2{margin:0}
+#gapColumns{min-width:0}
+#gapColumns summary{width:fit-content;cursor:pointer;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:6px 13px;font-weight:700;font-size:13px}
+#gapChoices{display:flex;gap:8px 18px;flex-wrap:wrap;padding:12px 0}
+#gapHidden{color:var(--push)}
+#gapRows{max-width:100%;overflow:auto;border-radius:var(--r);border:1px solid var(--line);background:var(--surface)}
+#gapRows :is(th,td){text-align:center;min-width:0;border-right:1px solid var(--line);padding:7px;font-size:12.5px;line-height:1.65;vertical-align:middle}
+#gapRows :is(th,td):last-child{border-right:0}
+#gapRows th{white-space:nowrap;color:var(--ink)}
+#gapRows th button{font:inherit;color:inherit;background:none;border:0;box-shadow:none;padding:2px 4px}
+#gapRows [aria-sort] button,.gap-ticket b{color:var(--accent)}
+#gapRows [data-gap-open]{cursor:pointer}
+#gapRows tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#gapRows tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface-2) 44%,var(--surface))}
+#gapRows tbody tr.isLive{background:color-mix(in srgb,var(--loss-soft) 50%,var(--surface))}
+#gapRows tbody tr[data-gap-open]:hover{background:var(--accent-soft)}
+#gapRows :is(.gc-home,.gc-away,.gc-quote,.gc-notes,.gc-account){white-space:normal;overflow-wrap:anywhere}
+#gapRows :is(.gc-home,.gc-away){font-size:13px;min-width:90px}
+#gapRows .gc-home{text-align:right}
+#gapRows .gc-away{text-align:left}
+#gapRows .gc-league .lg-tag{white-space:normal;min-width:84px;text-align:left}
+#gapRows .gc-quote{min-width:110px}
+#gapRows .gc-score .chip{display:block}
+#gapRows .gc-notes{min-width:146px;text-align:left}
+#gapRows .gc-account{min-width:136px;text-align:left}
+#gapRows .gap-ticket+.gap-ticket,#gapRows .fixture-balance+.fixture-balance{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}
+#gapRows .gap-ticket .num{display:inline-block;white-space:nowrap}
+#gapRows .body-pick{font-weight:650;color:var(--pending)}
+#gapRows :is(.goal-pick,.gap-goal){font-weight:650;color:var(--goal,#8754b7)}
+#gapRows :is(.balance-nets,.gap-delta){font-size:11.5px;color:var(--muted)}
+#gapRows .gap-delta>div{display:inline}
+#gapRows .gap-delta>div+div:before{content:" · "}
+#gapRows .balance-extra{color:var(--accent)}
+#v-ledger{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:12px}
+#gapLedger>summary{scroll-margin-top:150px}
+#gapHidden:empty{display:none}
+#gapRows :is(.gc-date,.gc-time,.gc-status){white-space:nowrap}
+#gapRows .gc-status .chip{white-space:nowrap}
+#gapRows .gc-date{min-width:54px}
+#gapRows .gc-time{min-width:56px}
+#gapRows .gc-quote .line-tag{display:inline-block}
+:root[data-theme="dark"] #gapRows :is(.goal-pick,.gap-goal){color:#d3baff}
+@media(max-width:760px){
+ #v-ledger{padding:7px}
+ #gapRows .gap-table,#gapRows tbody{display:block;width:100%!important}
+ #gapRows thead{display:none}
+ #gapRows tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-areas:"da tm lg lg st st" "ho ho rs rs aw aw";padding:9px 7px;align-items:center;gap:5px 0;border-bottom:1px solid var(--line)}
+ #gapRows tr>td[class]{min-width:0;width:auto;white-space:normal;overflow-wrap:anywhere;border:0;padding:1px 3px;font-size:12px}
+ #gapRows .gc-date{grid-area:da}
+ #gapRows .gc-time{grid-area:tm}
+ #gapRows .gc-league{grid-area:lg}
+ #gapRows .gc-status{grid-area:st}
+ #gapRows .gc-home{grid-area:ho}
+ #gapRows .gc-score{grid-area:rs}
+ #gapRows .gc-away{grid-area:aw}
+ #gapRows .gc-league .lg-tag{min-width:0;max-width:100%;font-size:11px}
+ #gapRows .gc-status .chip{white-space:normal}
+ #gapRows tr>td:is(.gc-account,.gc-notes,.gc-quote){grid-column:1/-1;display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:3px 7px;text-align:left;border-top:1px solid var(--line);padding-top:5px}
+ #gapRows :is(.gc-account,.gc-notes,.gc-quote):before{content:attr(data-label);color:var(--muted);font-weight:600;align-self:start}
+ #gapRows :is(.gc-account,.gc-notes,.gc-quote)>*{grid-column:2}
+ #gapRows .gc-quote>small{display:none}
+ #gapRows .gc-home b,#gapRows .gc-away b{font-size:14px}
+}
 #rateBox,.qb-rate{padding:8px;background:var(--accent-soft);border-radius:8px}
 .qb-rate :is(select,input){width:auto;max-width:100%}
-@media(max-width:760px){
- #v-gaps .gap-grid{grid-template-columns:minmax(0,1fr);gap:6px}
- #v-gaps .gap-head{display:none}
- #v-gaps [data-label]{display:grid;grid-template-columns:78px minmax(0,1fr);gap:4px}
- #v-gaps [data-label]>*{grid-column:2}
- #v-gaps [data-label]:before{content:attr(data-label);grid-column:1;color:var(--muted);font-size:12px}
-}
 </style>
 
 <style>
@@ -1230,7 +1281,6 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
       <a href="#matches">ပွဲစဉ်</a>
       <a href="#stats">Dashboard</a>
       <a href="#gaps">ကြေးအဟ / ထိုးစာရင်း</a>
-      <a href="#ledger">မှတ်တမ်း</a>
       <a href="#statement">ရှင်းတမ်း</a>
       <a href="#history">History</a>
       <a href="#dealers">ဒိုင်များ</a>
@@ -1268,12 +1318,22 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
 
   <!-- LEDGER -->
   <section class="view" id="v-gaps" hidden>
-    <h2>ကြေးအဟ / ထိုးစာရင်း <span class="chip" id="gapCount"></span></h2>
-    <p class="small muted">FT မဖြစ်သေးသော ထိုးပွဲများ · အဟကို ထိုးထားသည့် Line ဖြင့်သာ ယှဉ်သည်။ ၁ ဂိုး = ၂၀၀ ပြား။ ကွင်းစကွင်းပိတ်ထဲက မလေးကြေးကို နိုင်ရှုံးတွက်ရာမှာ သုံးသည်။</p>
-    <div class="gap-grid gap-head"><b>အမျိုးအစား</b><b>Yar / TZO</b><b>Net</b><b>ကြေးအဟ</b></div>
-    <div id="gapRows"></div>
-  </section>
-  <section class="view" id="v-ledger" hidden>
+    <div class="gap-tools">
+      <h2>ကြေးအဟ / ထိုးစာရင်း <span class="chip" id="gapCount"></span></h2>
+      <span class="small muted">FT မဖြစ်သေးသော ထိုးပွဲများ</span>
+    </div>
+    <details id="gapColumns">
+      <summary>Column ပေါ်/ဖျောက်</summary>
+      <div id="gapChoices"></div>
+      <button type="button" class="ghost small" id="gapReset">မူလအတိုင်း</button>
+      <span class="small muted">မူလပုံစံမှာ ထိုးထားသော Net အကောင့်များသာ အလိုအလျောက် ပြမည်။</span>
+    </details>
+    <div id="gapHidden" class="small" role="status"></div>
+    <div id="gapRows" tabindex="0" role="region" aria-label="ထိုးပွဲနှင့် အကောင့်အလိုက်ကြေး"></div>
+    <div class="small muted">Yar Win Soe ကြေး = လက်ရှိကြေး · ဒိုင်ထိုးနှင့် Net = ထိုးချိန်ကြေး · အဟ = ထိုးထားသော Line ကွာခြားချက် (၁ ဂိုး = ၂၀၀ ပြား) · မှတ်ချက် = ထိုးငွေ ညီ/မညီ</div>
+    <details class="box" id="gapLedger" data-fold="gap-ledger">
+      <summary class="box-h"><span>မှတ်တမ်း · ရက်ရွေး / ပြင်ဆင် / ရလဒ်</span><span class="box-arrow"></span></summary>
+      <div id="v-ledger">
     <div class="row between">
       <h2>ထိုးထားသော ပွဲ မှတ်တမ်း</h2>
       <div class="row">
@@ -1309,6 +1369,8 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
     <div id="ledgerSum"></div>
     <div id="hedgeBox"></div>
     <div id="ledgerList" style="display:grid;gap:18px"></div>
+      </div>
+    </details>
   </section>
 
   <!-- MATCHES (watchlist) -->
@@ -2128,7 +2190,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.48";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.49";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -3170,7 +3232,7 @@ async function fbImportFull(file){
 }
 
 /* ---------- routing ---------- */
-const VIEWS=["settings","gaps","ledger","aha","matches","match","history","new","statement","dealers","leagues","stats","odds","poisson"];
+const VIEWS=["settings","gaps","aha","matches","match","history","new","statement","dealers","leagues","stats","odds","poisson"];
 
 const tabs=$("nav.tabs"),tabDefaults=[...tabs.querySelectorAll("a")],tabOrderKey="cwp-tab-order";
 function orderTabs(items,save){
@@ -3216,6 +3278,11 @@ tabs.addEventListener("dragend",()=>dragTab=null);
 
 
 function route(){
+  const toLedger=location.hash==="#ledger"&&!SIMPLE;
+  if(toLedger){
+    window.history.replaceState(null,"","#gaps");
+    $("#gapLedger").open=true;
+  }
   let h=(location.hash||"").slice(1);if(!VIEWS.includes(h)||(SIMPLE&&!["matches","match","leagues"].includes(h)))h="matches";
   VIEWS.forEach(v=>$("#v-"+v).hidden=v!==h);
   $("#fixtureDensity").hidden=h!=="matches";
@@ -3234,6 +3301,9 @@ function route(){
   if(h==="match"){if(!viewMatch){location.hash="matches";return}renderMatchDetail();renderAI();window.scrollTo(0,0)}
   if(h==="gaps"){window.scrollTo(0,0);if(document.hidden)renderTicketGaps()}
   if(h==="gaps"||h==="matches"||h==="match"||h==="statement"||h==="stats")liveTick();
+  if(toLedger)requestAnimationFrame(()=>{
+    if(location.hash==="#gaps")$("#gapLedger>summary").scrollIntoView({block:"start"});
+  });
   if(h==="odds")calcOdds();
 }
 window.addEventListener("hashchange",route);
@@ -9204,31 +9274,123 @@ function ticketGaps(local,net){
   }
   return [...items].join("")||'<span class="muted">'+(local.length&&net.length?'ယှဉ်မရ':'—')+'</span>';
 }
+// Visibility affects this device only. All booked tickets still participate in the ledger checks.
+const gapPrefsKey="cwp-gap-cols-v1";
+let gapPrefs=new Map(),gapSort="time",gapAsc=true,gapMarkup="",choiceMarkup="";
+try{gapPrefs=new Map(JSON.parse(localStorage.getItem(gapPrefsKey)||"[]"))}catch{}
+function saveGapColumns(){
+  try{localStorage.setItem(gapPrefsKey,JSON.stringify([...gapPrefs]))}catch{toast("ကော်လံရွေးချယ်မှု သိမ်းမရပါ။")}
+  renderTicketGaps();
+}
+$("#gapChoices").addEventListener("change",e=>{
+  const box=e.target.closest("[data-gap-col]");if(!box)return;
+  gapPrefs.set(box.dataset.gapCol,box.checked);saveGapColumns();
+});
+$("#gapReset").onclick=()=>{gapPrefs.clear();saveGapColumns()};
+function gapColumns(active){
+  const y=ywsId(),t=tzoId();
+  const cols=[
+    ["date","ရက်"],["time","အချိန်"],["status","အခြေအနေ"],["league","ပြိုင်ပွဲ"],
+    ["home","အိမ်ကွင်း"],["score","ရလဒ်"],["away","အဝေးကွင်း"],
+    ["quote","Yar Win Soe ကြေး"],["yar","Yar ဒိုင်ထိုး",y]
+  ];
+  if(t&&t!==y)cols.push(["acc:"+t,"TZO ထိုး",t]);
+  const accounts=new Set([...S.dealers.filter(d=>!d.example).map(d=>d.id),...active]);
+  for(const id of accounts){
+    if(id===y||id===t)continue;
+    cols.push(["acc:"+id,"Net · "+dealerName(id),id]);
+  }
+  cols.push(["notes","မှတ်ချက်"]);
+  const visible=([key,,id])=>key==="home"||key==="away"||(gapPrefs.get(key)??(!key.startsWith("acc:")||active.has(id)));
+  if(!cols.some(c=>c[0]===gapSort&&visible(c))){gapSort="time";gapAsc=true}
+  const optional=cols.filter(([key])=>key!=="home"&&key!=="away");
+  const choices=optional.map(c=>'<label class="chk"><input type="checkbox" data-gap-col="'+esc(c[0])+'" '+(visible(c)?"checked":"")+'><span>'+esc(c[1])+'</span></label>').join("");
+  const picker=$("#gapChoices");
+  if(choiceMarkup!==choices){
+    choiceMarkup=choices;
+    const focused=document.activeElement?.dataset.gapCol;
+    picker.innerHTML=choices;
+    if(focused)[...picker.querySelectorAll("input")].find(x=>x.dataset.gapCol===focused)?.focus({preventScroll:true});
+  }
+  const hidden=cols.filter(c=>!visible(c)&&c[2]&&active.has(c[2])).length;
+  $("#gapHidden").textContent=hidden?"ထိုးထားသော ကော်လံ "+hidden+" ခု ဖျောက်ထားသည်။ ညှိစစ်ရာတွင် ထည့်တွက်ထားသည်။":"";
+  return cols.filter(visible);
+}
+function gapQuote(m,y){
+  const text=m&&y&&dLine(m,y);
+  if(!text)return "—";
+  const p=parseLine(text,m.home,m.away);
+  const body=p.body?'<span class="line-tag">'+esc(fmtML(p.body.ball,p.body.price))+'</span>':"";
+  const goal=p.goal?'<span class="line-tag gap-goal">'+esc(fmtML(p.goal.ball,p.goal.price))+'</span>':"";
+  return '<div title="'+esc(text)+'">'+(body||goal?body+" "+goal:esc(text))+'</div>'+
+    (p.body?'<small class="muted">'+esc(m[p.body.giver])+' ပေး</small>':"");
+}
+function gapTickets(bs,locals,net){
+  return bs.map(b=>{
+    const stake=b.stakeUnits!=null?Number(b.stakeUnits).toLocaleString("en-US",{maximumFractionDigits:4})+" U":fmt(b.stake)+" ကျပ်";
+    const ref=net?locals.filter(a=>a.market===b.market):[];
+    const compare=ref.length&&["body","goal"].includes(b.market)?'<div class="gap-delta">အဟ '+ticketGaps(ref,[b])+'</div>':"";
+    return '<div class="gap-ticket"><span class="'+(b.market==="goal"?"goal-pick":"body-pick")+'">'+esc(ticketName(b))+'</span> '+liveTag(b)+' <b class="num">'+esc(stake)+'</b>'+compare+'</div>';
+  }).join("")||"—";
+}
 function renderTicketGaps(){
-  const dst=$("#gapRows"),local=localIds(),groups=new Map(),matches=new Map(S.matches.map(m=>[m.id,m]));
+  const dst=$("#gapRows"),local=localIds(),groups=new Map(),matches=new Map(S.matches.map(m=>[m.id,m])),active=new Set();
   for(const b of S.bets){
     const m=matches.get(b.matchId);
     if(b.clearedId||completedScore(b)||m&&(completedScore(m)||m.noRes||currentScore(m)?.ft))continue;
     const id=m?.id||b.matchId||JSON.stringify([b.date,b.league,b.home,b.away]);
-    if(!groups.has(id))groups.set(id,{m,fixture:m||b,markets:new Map()});
-    const markets=groups.get(id).markets;
-    if(!markets.has(b.market))markets.set(b.market,[[],[]]);
-    markets.get(b.market)[local.has(b.dealerId)?0:1].push(b);
+    if(!groups.has(id))groups.set(id,{m,fixture:m||b,bs:[]});
+    groups.get(id).bs.push(b);
+    active.add(b.dealerId);
   }
-  const byTime=({fixture:f})=>(f.date||"")+(f.time||"");
-  const tickets=bs=>bs.length?bs.map(b=>'<div class="gap-ticket"><strong>'+esc(dShort(dealerOf(b.dealerId))||dealerName(b.dealerId))+'</strong> '+esc(ticketName(b))+' '+liveTag(b)+' <b class="num">'+esc(b.stakeUnits!=null?String(b.stakeUnits)+" U":fmt(b.stake)+" ကျပ်")+'</b></div>').join(""):'<span class="muted">—</span>';
-  const content=[...groups.values()].sort((a,b)=>byTime(a).localeCompare(byTime(b))).map(({m,fixture:f,markets})=>{
-    const name=esc(f.home+" – "+f.away);
-    const info='<div class="gap-game"><span class="small muted">'+esc([f.date,f.time,f.league].filter(Boolean).join(" · "))+'</span> '+(m?'<button type="button" class="ghost small" data-gap-open="'+esc(m.id)+'">'+name+'</button> '+(resultBadge(m)||ST_LAB[mStatus(m)]):'<b>'+name+'</b>')+'</div>';
-    return '<article>'+info+[...markets].map(([mk,[a,b]])=>'<div class="gap-grid"><strong>'+esc(MKT[mk]||mk)+'</strong><div data-label="Yar / TZO">'+tickets(a)+'</div><div data-label="Net">'+tickets(b)+'</div><div data-label="ကြေးအဟ">'+ticketGaps(a,b)+'</div></div>').join("")+'</article>';
+  const cols=gapColumns(active),balances=fixtureBalances(),y=ywsId();
+  const by=({fixture:f})=>gapSort==="time"||gapSort==="date"?(f.date||"")+(f.time||""):f[gapSort]||"";
+  const rows=[...groups.values()].sort((a,b)=>by(a).localeCompare(by(b))*(gapAsc?1:-1));
+  const heads=cols.map(([key,label])=>{
+    const sort=["date","time","league","home","away"].includes(key);
+    const active=sort&&gapSort===key;
+    return '<th scope="col" data-calc="'+esc(key)+'"'+(active?' aria-sort="'+(gapAsc?"ascending":"descending")+'"':'')+'>'+
+      (sort?'<button type="button" data-gap-sort="'+key+'">'+esc(label)+(active?(gapAsc?" ▲":" ▼"):"")+'</button>':esc(label))+'</th>';
   }).join("");
-  $("#gapCount").textContent=groups.size+" ပွဲ";
-  const html=content||'<div class="empty">ရလဒ်စောင့်နေသော ထိုးစာရင်း မရှိပါ။</div>';
-  if(dst.innerHTML!==html)dst.innerHTML=html;
+  const body=rows.map(({m,fixture:f,bs})=>{
+    const live=m&&currentScore(m),giver=m&&mGiver(m),locals=bs.filter(b=>local.has(b.dealerId));
+    const cells={
+      date:'<span class="num" title="'+esc(f.date)+'">'+esc(ddmm(f.date))+'</span>',
+      time:'<span class="num">'+esc(f.time||"—")+'</span>',
+      status:m?liveStatusLabel(m):ST_LAB.await,
+      league:lgTag(f.league),
+      home:'<b class="'+(giver==="home"?"giver":"")+'">'+esc(f.home)+'</b>',
+      score:live?resultBadge(m):"—",
+      away:'<b class="'+(giver==="away"?"giver":"")+'">'+esc(f.away)+'</b>',
+      quote:gapQuote(m,y),
+      notes:(m&&balances.get(m.id)||'<small class="muted">ညှိစစ်ရန် မရှိပါ</small>')+
+        (bs.some(b=>dealerOf(b.dealerId)?.noHedge)?'<small class="muted">ညှိစာရင်းမှ ဖယ်ထားသော ဒိုင် ပါသည်</small>':"")
+    };
+    const link=m?' data-gap-open="'+esc(m.id)+'" tabindex="0" aria-label="'+esc(f.home+" – "+f.away+" · ပွဲအသေးစိတ်")+'"':"";
+    return '<tr'+link+(live?' class="isLive"':"")+'>'+cols.map(([key,label,id])=>{
+      const account=key==="yar"||key.startsWith("acc:");
+      const html=account?gapTickets(bs.filter(b=>b.dealerId===id),locals,!local.has(id)):cells[key];
+      return '<td data-label="'+esc(label)+'" class="gc-'+(account?"account":key)+'">'+html+'</td>';
+    }).join("")+'</tr>';
+  }).join("");
+  const html=rows.length?'<table class="gap-table"><thead><tr>'+heads+'</tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">ရလဒ်စောင့်နေသော ထိုးစာရင်း မရှိပါ။</div>';
+  if(gapMarkup!==html){
+    const scroll=dst.scrollLeft,focused=document.activeElement?.dataset.gapOpen;
+    gapMarkup=html;dst.innerHTML=html;dst.scrollLeft=scroll;
+    if(focused)[...dst.querySelectorAll("[data-gap-open]")].find(x=>x.dataset.gapOpen===focused)?.focus({preventScroll:true});
+    $("#gapCount").textContent=rows.length+" ပွဲ";
+  }
 }
 $("#gapRows").addEventListener("click",e=>{
-  const btn=e.target.closest("[data-gap-open]");
-  if(btn)openMatch(btn.dataset.gapOpen);
+  const sort=e.target.closest("[data-gap-sort]")?.dataset.gapSort;
+  if(sort){gapAsc=sort!==gapSort||!gapAsc;gapSort=sort;renderTicketGaps();return}
+  const row=e.target.closest("[data-gap-open]");
+  if(row&&!window.getSelection()?.toString())openMatch(row.dataset.gapOpen);
+});
+$("#gapRows").addEventListener("keydown",e=>{
+  if(e.target.matches("[data-gap-open]")&&["Enter"," "].includes(e.key)){
+    e.preventDefault();openMatch(e.target.dataset.gapOpen);
+  }
 });
 
 function betDlHtml(bs){const G=new Map();bs.forEach(b=>{const k=b.dealerId;if(!G.has(k))G.set(k,new Map());const d=dealerOf(k);const u=dUV(d)?(b.stakeUnits!=null?+b.stakeUnits:(+b.stake||0)/dUV(d)):(+b.stake||0);
