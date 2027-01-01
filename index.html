@@ -893,6 +893,29 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--body-ink);out
  #matchList .mtable .ahaIn{flex-wrap:wrap}
  #matchList .mtable :is(td,th){padding-inline:3px}
 }
+#dbHealth .row{flex-wrap:wrap;gap:9px}
+#dbHealth :is(select,input){max-width:100%;min-width:0}
+#dhTotals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+#dhTotals div{background:color-mix(in srgb,var(--accent) 7%,transparent);padding:12px;border:1px solid var(--line);border-radius:10px}
+#dhTotals b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+#dbHealth .dhScroll{overflow:auto;max-height:42vh;border:1px solid var(--line);border-radius:10px}
+#dbHealth table{width:100%;min-width:910px!important;table-layout:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+#dbHealth :is(td,th){white-space:nowrap!important;overflow-wrap:normal;text-align:right;padding:6px 10px}
+#dbHealth :is(td,th):first-child{text-align:left}
+#dbHealth th{position:sticky;top:0;z-index:1;background:var(--surface-2);color:var(--ink,#fff)}
+#dbHealth td button{font-size:inherit;padding:3px 8px}
+#dhList>div{display:grid;grid-template-columns:1fr 1.4fr 1.6fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#dhList{margin:10px 0;font-size:13px}
+#dbHealth hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:700px){#dhTotals{grid-template-columns:1fr 1fr}#dhList>div{grid-template-columns:1fr;gap:3px}#dbHealth .box-body{padding:10px}}
+
+#v-settings>.row a{color:var(--accent);font-weight:600;text-underline-offset:4px}
+#dbHealth .dhScroll :is(th,td):first-child{position:sticky;left:0;background:var(--surface);z-index:2;box-shadow:1px 0 var(--line)}
+#dbHealth .dhScroll th:first-child{z-index:3;background:var(--surface-2)}
+#dbHealth .dhScroll td button{white-space:normal;max-width:175px}
+#dbHealth .dhScroll td.dhNeed{color:var(--loss);font-weight:700}
+#dbHealth #dhTotals div:first-child{background:var(--accent-soft);color:var(--accent)}
+@media(max-width:700px){#dbHealth .dhScroll td button{max-width:114px;padding:4px 5px}#dbHealth .dhScroll :is(th,td){padding:6px}}
 </style>
 
 <style>
@@ -1136,6 +1159,7 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
       <a href="#history">History</a>
       <a href="#dealers">ဒိုင်များ</a>
       <a href="#leagues">ပြိုင်ပွဲ</a>
+      <a href="#settings">ပြင်ဆင်</a>
     </nav>
     <div class="tab-actions">
       <div id="fixtureDensity" class="modeBar" role="group" aria-label="ပွဲစဉ် အတန်းအမြင့်" hidden>
@@ -1583,6 +1607,38 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
     <div class="panel" style="display:grid;gap:10px"><h3 style="margin:0">💾 Backup နှင့် ဖိုင်သွင်းရန်</h3><div id="syncBody" style="display:grid;gap:10px"></div></div>
   </section>
 
+  <section class="view" id="v-settings" hidden>
+    <div class="row between"><h2>ပြင်ဆင်</h2><div class="row"><a href="#leagues">ပြိုင်ပွဲ</a><a href="#dealers" id="dhBackup">Backup ထုတ်ရန်</a></div></div>
+    <details class="box" id="dbHealth">
+      <summary class="box-h">Database Health · စာရင်းစစ်ရန်</summary>
+      <div class="box-body">
+        <div class="row between"><span id="dhStatus" role="status"></span><button type="button" class="primary" id="dhRun">↻ ပြန်စစ်ရန်</button></div>
+        <div id="dhSnapshot" hidden>
+          <div id="dhTotals"></div>
+          <p class="small muted">History နဲ့ ပွဲစဉ်ထဲက အပြီးသတ်ပွဲတွေကို App တွက်တဲ့အတိုင်း ရေတွက်ထားပါတယ်။ ပြင်ပပွဲစဉ်ဇယားနဲ့ အကုန်ကိုက်ကြောင်း အတည်မပြုနိုင်သေးပါ။</p>
+          <div class="small muted" id="dhSource"></div><div class="dhScroll" tabindex="0" aria-label="ပြိုင်ပွဲအလိုက် ကြေးလိုအပ်ချက်"><table>
+            <thead><tr><th>ပြိုင်ပွဲ</th><th>ပွဲပြီး</th><th>ဘော်ဒီ လို</th><th>ဂိုးပေါင်း လို</th><th>BTTS လို</th><th>ခန့်မှန်းကြေးပါ</th><th>ထပ်နိုင် / ချိတ်ပြီး</th><th>ပွဲရက် အပိုင်းအခြား</th></tr></thead>
+            <tbody id="dhTable"></tbody>
+          </table></div>
+          <p class="small muted">ဘော်ဒီနဲ့ ဂိုးပေါင်းမှာ ဖတ်လို့ရတဲ့ ပြောင်းတွက်ကြေးတွေ ပါပါတယ်။ BTTS မှာ ရင်းမြစ်ပါ Yes / No ဈေးအတွဲကိုသာ ရေတွက်ပြီး Fair၊ ပျမ်းမျှနဲ့ ခန့်မှန်းကြေးတွေကို ချန်ထားပါတယ်။ မူရင်းဈေးနဲ့ ပွဲမစမီ မှတ်ချိန်ကို ထပ်စစ်ရပါမယ်။</p>
+          <div class="row" id="dhFilters">
+            <select id="dhLeague" aria-label="ပြိုင်ပွဲ ရွေးရန်"></select>
+            <select id="dhKind" aria-label="စစ်ရန် အမျိုးအစား">
+              <option value="">စစ်ရန် အားလုံး</option><option value="body">ဘော်ဒီ လို</option><option value="goal">ဂိုးပေါင်း လို</option><option value="bt">BTTS လို</option><option value="time">BTTS အချိန် စစ်ရန်</option><option value="est">ခန့်မှန်းကြေး</option><option value="dup">ထပ်နိုင် / ချိတ်ပြီး</option><option value="alias">အမည်ကွဲ</option><option value="team">မှတ်တမ်း ၁၀ ပွဲ မပြည့်</option><option value="feed">ESPN · FT / XI / ကြေး</option><option value="row">မှတ်တမ်း စစ်ရန်</option>
+            </select>
+            <span id="dhCount" aria-live="polite"></span>
+          </div>
+          <div id="dhList"></div>
+          <div class="row between"><button type="button" id="dhPrev">‹ ရှေ့သို့</button><button type="button" id="dhNext">နောက်သို့ ›</button></div>
+        </div>
+        <hr>
+        <details><summary>Backup ဖိုင် တိုက်စစ်ရန်</summary>
+          <p class="small muted">ဒီစက်မှာပဲ Full Backup JSON နဲ့ လက်ရှိစာရင်းကို နှိုင်းယှဉ်ပါမယ်။ ဖိုင်သွင်းခြင်း၊ ပြင်ခြင်း၊ ဖျက်ခြင်း မရှိပါ။</p>
+          <input type="file" id="dhFile" accept=".json,application/json" aria-label="Full Backup JSON"><p id="dhCompare" role="status"></p>
+        </details>
+      </div>
+    </details>
+  </section>
   <!-- LEAGUES -->
   <section class="view" id="v-leagues" hidden>
     <details class="box" id="syncFixtures">
@@ -1923,7 +1979,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.42";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.43";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -2965,7 +3021,7 @@ async function fbImportFull(file){
 }
 
 /* ---------- routing ---------- */
-const VIEWS=["ledger","aha","matches","match","history","new","statement","dealers","leagues","stats","odds","poisson"];
+const VIEWS=["settings","ledger","aha","matches","match","history","new","statement","dealers","leagues","stats","odds","poisson"];
 
 const tabs=$("nav.tabs"),tabDefaults=[...tabs.querySelectorAll("a")],tabOrderKey="cwp-tab-order";
 function orderTabs(items,save){
@@ -3021,6 +3077,7 @@ function route(){
   if(h==="poisson")pTotals();
   if(h==="history")renderHistory();
   if(h==="stats"){renderStats();autoRefresh()}
+  if(h==="settings")healthSchedule();
   if(h==="leagues")try{renderRank()}catch(e){}
 
   if(h==="aha")renderAha();
@@ -5118,11 +5175,14 @@ async function updateNet(manual=false,only=null){
         try{
           if(!Array.isArray(board?.events))throw Error();
           const q=await fixtureQuote(m,board);
-          if(!q){missing++;netRetry.set(key+netSlot(m,at),at+(at<Date.parse(mBiz(m)+"T12:00:00+06:30")?1800000:300000));continue}
+          if(!q){
+            const event=liveEvent(m,board.events);
+            healthNet.set(key,!event?"ESPN ပွဲ မချိတ်နိုင်":event.status?.type?.name!=="STATUS_SCHEDULED"?"ပွဲအခြေအနေ ပြောင်း":"ကြေးစုံ မရ / ပွဲအချက်အလက် စစ်ရန်");
+            missing++;netRetry.set(key+netSlot(m,at),at+(at<Date.parse(mBiz(m)+"T12:00:00+06:30")?1800000:300000));continue}
           const result=await recordNet(m,q,Date.now(),manual);
           if(result==="saved")saved++;else if(result==="reference")ref++;
-          netRetry.delete(key+netSlot(m,at));
-        }catch{failed++;netRetry.set(key+netSlot(m,at),at+60000)}
+          healthNet.delete(key);netRetry.delete(key+netSlot(m,at));
+        }catch{healthNet.set(key,"ကြေးရယူ / သိမ်းမှု မအောင်မြင်");failed++;netRetry.set(key+netSlot(m,at),at+60000)}
       }
     }));
     message(`${feedTime(Date.now()).slice(11,16)} MMT · Body / G O/U / BTTS ≈ Fair · ကြေးဝင် ${saved} ပွဲ · ကိုယ်တိုင်ထည့်ထား ${ref} · ကြေးမရ ${missing}${failed?" · Sync / ချိတ်မရ "+failed:""}`);
@@ -10547,6 +10607,7 @@ function ballSvg(){return `<svg class="ball" viewBox="0 0 48 48" aria-hidden="tr
 
 /* ---------- render ---------- */
 function render(fromSync=false){
+  healthSchedule();
   syncHistorySports();
   liveTick();batchRender();autoRefresh();
   clearTimeout(autoTimer);autoTimer=setTimeout(scheduleAnalysis,2500);
@@ -10609,6 +10670,164 @@ function matchBoxes(root){
   root.querySelectorAll(".fair-body,.fair-goal").forEach(d=>rememberBox(d,"match-"+d.className));
   root.querySelectorAll(".md-teams-grid > .panel").forEach((p,i)=>makeBox(p,"match-team-"+i));
 }
+// Read-only snapshot. Scope is this device and the bundled market catalogue.
+const healthNet=new Map();
+function healthFeed(m,now){
+  const ms=newsAt(m)-now, out=[],code=newsCode(m);
+  if(!code)out.push("ESPN လိဂ်မချိတ်ရသေး");
+  if(!Number.isFinite(ms))out.push("ပွဲချိန် စစ်ရန်");
+  else if(ms<=0){
+    out.push(liveIssues.get(liveKey(m))||(!$("#feedFT").checked?"FT Auto ပိတ်ထား":ms < -8400000?"FT အတည်ပြုရန်":"ပွဲချိန်ရောက် · FT စောင့်"));
+  }else if(code){
+    if(!m.espnPrices?.length)out.push(ms>86400000?"ကြေး · ၂၄ နာရီအတွင်းမှ စစ်မည်":
+      healthNet.get(newsKey(m))||(!$("#netAuto").checked?"ကြေး Auto ပိတ်ထား":"ESPN ကြေးစောင့်"));
+    if(!newsReady(m.lu))out.push(m.lu?.conflict?"XI စာရင်းကွဲ":ms>3600000?"XI · မိနစ် ၆၀ အတွင်းမှ စစ်မည်":
+      !$("#newsAuto").checked?"XI Auto ပိတ်ထား":newsRetry.get(m.id)>now?"XI ပြန်စစ်ရန် စောင့်":"XI မပြည့်သေး");
+  }
+  return out;
+}
+function healthPrice(r,q){
+  const mismatch=q&&((q.marketLeague&&q.marketLeague!==r.league)||(q.marketDate&&q.marketDate!==r.date)||
+    (q.marketTime&&r.time&&q.marketTime!==r.time)||(q.event&&r.archiveEvent&&String(q.event)!==String(r.archiveEvent)));
+  const avg=q?.average||/\b(avg|average)\b|ပျမ်းမျှ/i.test(String(q?.src||""));
+  const times=[q?.quoteTime].flat(),kick=newsAt(r);
+  const dated=Number.isFinite(kick)&&[1,2].includes(times.length)&&times.every(t=>
+    typeof t==="string"&&/(Z|[+-]\d\d:\d\d)$/i.test(t)&&Number.isFinite(Date.parse(t)));
+  const late=dated&&times.some(t=>Date.parse(t)>=kick);
+  const paired=q?.kind==="market"&&String(q.src||"").trim()&&!avg&&!mismatch&&!late&&[q.yes,q.no].every(n=>Number.isFinite(n)&&n>1);
+  if(!paired)return mismatch?"fixture":avg?"average":late?"late":q?.kind==="fair"||q?.kind==="model"?"model":"missing";
+  return dated?"dated":"check";
+}
+function healthAudit(now){
+  const raw=allRecs0(true),rows=nlDisplayRows(allRecs()),by=new Map(),issues=[],groups=new Map(),teams=new Map();
+  const matchById=new Map(S.matches.map(m=>[m.id,m]));
+  function league(r){
+    const name=r.league||"လိဂ် မသိ";
+    if(!by.has(name))by.set(name,{name,n:0,body:0,goal:0,bt:0,est:0,check:0,dup:0,start:"",end:""});
+    return by.get(name);
+  }
+  function flag(r,kinds,note){
+    issues.push({lg:league(r).name,at:[r.date,r.time].filter(Boolean).join(" "),who:[r.home,r.away].filter(Boolean).join(" – "),kinds,note});
+  }
+  function remember(name,r,played){
+    const k=teamKey(name);if(!k)return;
+    if(!teams.has(k))teams.set(k,{names:new Set(),leagues:new Set(),count:0});
+    const t=teams.get(k);t.names.add(name);t.leagues.add(league(r).name);if(played)t.count++;
+  }
+  for(const m of S.matches){
+    remember(m.home,m,false);remember(m.away,m,false);
+    if(!m.noRes&&!completedScore(m)){
+      const checks=healthFeed(m,now);if(checks.length)flag(m,["feed"],checks.join(" · "));
+    }
+  }
+  for(const r of rows){
+    const g=league(r);g.n++;
+    if(!g.start||r.date<g.start)g.start=r.date;
+    if(r.date>g.end)g.end=r.date;
+    remember(r.home,r,true);remember(r.away,r,true);
+    const q=btRecord(r),m=r.src==="m"&&matchById.get(r.id);
+    const price=healthPrice(r,q);
+    const kinds=[],notes=[];
+    const mark=(k,v)=>{g[k]++;kinds.push(k);notes.push(v)};
+    if(!["home","away"].includes(r.giver)||!pml(r.body))mark("body","ဘော်ဒီ လို");
+    if(!pml(r.goal))mark("goal","ဂိုးပေါင်း လို");
+    if(price==="check"){g.check++;kinds.push("time");notes.push("BTTS ပွဲမစမီ မှတ်ချိန် စစ်ရန်")}
+    else if(price!=="dated")mark("bt",({fixture:"BTTS ပွဲအချက်အလက်ကွဲ",average:"BTTS ပျမ်းမျှ",late:"BTTS ပွဲစပြီးမှတ်",model:"BTTS ခန့်မှန်းသာ"})[price]||"BTTS ဈေးတွဲ လို");
+    if(r.estBody||r.estGoal||(m&&netEstimateActive(m)))mark("est","≈ "+(r.estimateSource||"ESPN"));
+    if(kinds.length)flag(r,kinds,notes.join(" · "));
+  }
+  for(const r of raw){
+    const key=JSON.stringify([r.league,r.date,teamKey(r.home),teamKey(r.away)]);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(r);
+  }
+  for(const list of groups.values())if(list.length>1){
+    const r=list[0],exact=r.time&&list.every(x=>x.time===r.time&&x.hg===r.hg&&x.ag===r.ag);
+    league(r).dup++;
+    flag({...r,time:""},["dup"],(exact?"အချိန်နဲ့ FT တူ":"စစ်ရန်")+" · "+list.map(x=>(x.src==="m"?"App":"History")+" "+(x.time||"?")+" "+x.hg+"–"+x.ag).join(" / "));
+  }
+  for(const [r,link] of pairedEvents)if(!link.used&&r.date!==link.other.date){
+    league(r).dup++;flag(r,["dup"],"ရက်ကွဲ · "+link.other.date+" နဲ့ တစ်ပွဲသာတွက်");
+  }
+  for(const doc of S.history)for(const a of doc.rows||[])if(!Array.isArray(a)||!historyReady(a)){
+    flag({date:a?.[0],league:a?.[2],home:a?.[3],away:a?.[4]},["row"],"History အချက်အလက် မပြည့်");
+  }
+  for(const t of teams.values()){
+    const kinds=[];if(t.names.size>1)kinds.push("alias");if(t.count<10)kinds.push("team");
+    if(kinds.length)for(const lg of t.leagues)flag({league:lg,home:[...t.names].join(" / ")},kinds,
+      (t.names.size>1?"အမည်ကွဲ ချိတ်ထား · ":"")+"ပြိုင်ပွဲစုံ "+t.count+" ပွဲ"+(t.count<10?" · မှတ်တမ်းမလုံလောက်":""));
+  }
+  const leagues=[...by.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
+  return {leagues,issues,exclusions:raw.length-rows.length,now};
+}
+let healthData,healthTimer,healthBusy=false,healthDirty=false,healthPage=0;
+function healthVisible(){return !$("#v-settings").hidden&&$("#dbHealth").open&&(!FIREBASE||fbStarted)}
+function healthSchedule(){
+  if(!healthVisible())return;
+  clearTimeout(healthTimer);healthTimer=setTimeout(healthRefresh,350);
+}
+function healthDetails(){
+  if(!healthData)return;
+  const lg=$("#dhLeague").value,k=$("#dhKind").value;
+  const list=healthData.issues.filter(x=>(!lg||lg===x.lg)&&(k?x.kinds.includes(k):!x.kinds.every(v=>["time","est"].includes(v))));
+  const size=40;
+  healthPage=Math.max(0,Math.min(healthPage,Math.ceil(list.length/size)-1));
+  const start=healthPage*size;
+  $("#dhCount").textContent=list.length?(start+1)+"–"+Math.min(start+size,list.length)+" / "+list.length:"စစ်ရန် မတွေ့ပါ";
+  $("#dhList").innerHTML=list.slice(start,start+size).map(x=>'<div><span class="muted">'+esc(x.lg+" "+x.at)+'</span><b>'+esc(x.who)+'</b><span>'+esc(x.note)+'</span></div>').join("");
+  $("#dhPrev").disabled=!start;$("#dhNext").disabled=start+size>=list.length;
+}
+async function healthRefresh(){
+  if(!healthVisible())return;
+  if(healthBusy){healthDirty=true;return}
+  healthBusy=true;
+  const status=$("#dhStatus"),run=$("#dhRun"),box=$("#dhSnapshot");
+  run.disabled=true;status.textContent="စစ်နေပါတယ်…";
+  try{
+    if(!marketDB)await loadMarkets().catch(()=>null);
+    if(!healthVisible())return;
+    healthData=healthAudit(Date.now());
+    const {leagues,exclusions,now}=healthData;
+    const sync=releasePaused?"Sync ရပ်ထား":queueFault?"Queue ဖတ်မရ":legacyPending?"Queue အဟောင်း စစ်ရန်":offline?"Offline":FIREBASE&&!feedReady?"Sync စောင့်":S.mode==="local"?"Local":"ဒီစက်";
+    status.textContent=[feedTime(now).slice(0,16).replace("T"," ")+" MMT",sync,"ပို့ရန်ကျန် "+Q.length,"Conflict "+Q.filter(x=>x.conflict).length,
+      "တွက်ချက်မှုမှ ချန်ထား "+exclusions,!marketDB?"⚠ ကြေးဖိုင် မရသေးလို့ BTTS စာရင်း မပြည့်စုံပါ":""].filter(Boolean).join(" · ");
+    const metrics={n:"ပြီးပွဲ",body:"ဘော်ဒီ လို",goal:"ဂိုးပေါင်း လို",bt:"BTTS လို"};
+    $("#dhTotals").innerHTML=Object.entries(metrics).map(([key,label])=>"<div>"+label+"<b>"+leagues.reduce((s,g)=>s+g[key],0).toLocaleString("en-US")+"</b></div>").join("");
+    $("#dhSource").textContent="BTTS အတွဲရှိပေမဲ့ ပွဲမစမီ မှတ်ချိန် စစ်ရန် "+leagues.reduce((n,g)=>n+g.check,0).toLocaleString("en-US")+" ပွဲ · လိဂ်နှိပ်ပြီး အောက်မှာ ကြည့်ပါ။";
+    const sel=$("#dhLeague"),old=sel.value;
+    sel.replaceChildren(new Option("ပြိုင်ပွဲ အားလုံး",""),...leagues.map(g=>new Option(g.name,g.name)));
+    if(leagues.some(g=>g.name===old))sel.value=old;
+    $("#dhTable").innerHTML=leagues.map((g,i)=>'<tr><td><button type="button" data-lg="'+i+'">'+esc(g.name)+'</button></td>'+
+      ["n","body","goal","bt","est","dup"].map(k=>'<td class="'+(g[k]&&["body","goal","bt"].includes(k)?"dhNeed":"")+'">'+g[k]+'</td>').join("")+'<td>'+esc(g.n?g.start+" – "+g.end:"—")+'</td></tr>').join("");
+    healthDetails();box.hidden=false;
+  }catch{box.hidden=true;status.textContent="စစ်လို့မရသေးပါ။ Sync ပြီးမှ ပြန်စစ်ပါ။"}
+  finally{run.disabled=false;healthBusy=false;if(healthDirty){healthDirty=false;healthSchedule()}}
+}
+$("#dbHealth").ontoggle=healthSchedule;
+$("#dhRun").onclick=()=>{clearTimeout(healthTimer);healthRefresh()};
+$("#dhTable").onclick=e=>{
+  const b=e.target.closest("button[data-lg]");if(!b)return;
+  $("#dhLeague").value=healthData.leagues[+b.dataset.lg].name;healthPage=0;healthDetails();
+  $("#dhFilters").scrollIntoView({block:"center"});
+};
+$("#dhPrev").onclick=()=>{healthPage--;healthDetails();$("#dhFilters").scrollIntoView({block:"center"})};
+$("#dhNext").onclick=()=>{healthPage++;healthDetails();$("#dhFilters").scrollIntoView({block:"center"})};
+$("#dhLeague").onchange=$("#dhKind").onchange=()=>{healthPage=0;healthDetails()};
+$("#dhBackup").onclick=()=>setTimeout(()=>revealBox($("#syncBody")).scrollIntoView({block:"center"}),100);
+$("#dhFile").onchange=async e=>{
+  const input=e.target,out=$("#dhCompare");if(!input.files.length||!healthVisible())return;
+  input.disabled=true;
+  try{
+    const f=await readFile(input),err=validateFullBackup(f);
+    if(err){out.textContent=err;return}
+    const {changes}=restorePlan(f.data,S);
+    const added=changes.filter(x=>!x.before).length,absent=changes.filter(x=>!x.row).length;
+    out.textContent=feedTime(Date.now()).slice(11,16)+" MMT · ဖိုင်ထဲမှာ "+COLS.reduce((n,k)=>n+f.data[k].length,0)+" ခု · ဖိုင်မှာသာပါ "+added+
+      " · တန်ဖိုးကွဲ "+(changes.length-added-absent)+" · စက်မှာသာပါ "+absent+(absent?" · Full Restore လုပ်ရင် စက်မှာသာရှိတဲ့စာရင်း ပျောက်နိုင်ပါတယ်။":"");
+  }catch{out.textContent="Backup ဖိုင်ကို ဖတ်မရပါ။"}
+  finally{input.value="";input.disabled=false}
+};
+
 initBoxes();
 function fixtureTools(){
   const mobile=matchMedia("(max-width:760px)");
