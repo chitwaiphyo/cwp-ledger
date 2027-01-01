@@ -1670,7 +1670,7 @@ header.top .modeBar button{padding:3px 9px;white-space:nowrap;min-height:34px}
       <div class="row"><button type="button" class="primary" id="opAdd">ကျန်ငွေ ထည့်မည်</button></div>
       <div class="tbl-wrap" id="opList"></div>
     </div>
-    <div class="panel"><div class="row between" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">ဒိုင်အလိုက် ရှင်းရန်ကျန်</h3><button type="button" class="primary" id="clAll" hidden>✅ အားလုံး ရှင်းမည်</button></div><div class="small muted" style="margin-bottom:6px">“ရှင်းပြီး” မမှတ်ရသေးတဲ့ ရလဒ်ထွက်ပြီးပွဲတွေကို ပေါင်းပြပါတယ်။ ဒိုင်နဲ့ ငွေရှင်းပြီးရင် “ရှင်းမည်” နှိပ်ပါ။</div><div class="tbl-wrap" id="owe"></div></div>
+    <div class="panel"><div class="row between" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">ဒိုင်အလိုက် ရှင်းရန်ကျန်</h3><button type="button" class="primary" id="clAll" hidden>✅ အားလုံး ရှင်းမည်</button></div><div class="small muted" style="margin-bottom:6px">“ရှင်းပြီး” မမှတ်ရသေးတဲ့ ရလဒ်ထွက်ပြီးပွဲတွေကို ပေါင်းပြပါတယ်။ ဒိုင်နဲ့ ငွေရှင်းပြီးရင် “ရှင်းမည်” နှိပ်ပါ။</div><div id="clearNotice" role="status" aria-live="polite" hidden></div><div class="tbl-wrap" id="owe"></div></div>
     <div class="panel" id="clearPanel" hidden style="display:grid;gap:12px;border-color:var(--accent)">
       <div class="row between"><h3 id="clTitle" style="margin:0">ရှင်းမည်</h3><button type="button" class="ghost" id="clCancel">ပိတ်မည်</button></div>
       <div class="fields">
@@ -1864,17 +1864,30 @@ function liveTag(b){return b.live?`<span class="chip live">Live${b.liveMin?" "+b
 function betTime(b){return b.live&&b.liveTime?b.liveTime:(b.createdAt?hm(b.createdAt).slice(6):"")}
 let DAYADJ={ref:null,len:-1,set:new Set()};
 function dayAdjHas(b){const P=S.payments;if(DAYADJ.ref!==P||DAYADJ.len!==P.length){DAYADJ={ref:P,len:P.length,set:new Set(P.filter(p=>p.kind==="adj").map(p=>p.dealerId+"|"+p.date))}}return DAYADJ.set.has(b.dealerId+"|"+b.date)}
+// Resolve both goals from the same source. Never complete a conflicting partial score.
+function betResult(b){
+  if(completedScore(b))return b;
+  const m=b.matchId&&S.matches.find(x=>x.id===b.matchId);
+  if(!m||!completedScore(m)||["hg","ag"].some(k=>b[k]!=null&&b[k]!==""&&+b[k]!==+m[k]))return null;
+  return m;
+}
 function settle(b){
-  if((b.hg==null||b.hg==="")&&b.matchId){const m=S.matches.find(x=>x.id===b.matchId);if(m&&m.hg!=null&&m.ag!=null&&m.hg!==""&&m.ag!=="")b=Object.assign({},b,{hg:+m.hg,ag:+m.ag})}
+  // A late FT is still visible, but never changes an acknowledged day total.
+  if(b.clearedId&&b.clearedSettlement)return b.clearedSettlement;
+  const result=betResult(b);
+  if(result&&result!==b)b={...b,hg:+result.hg,ag:+result.ag};
   const hasAdj=b.adjNet!=null&&b.adjNet!==""&&isFinite(+b.adjNet);
-  if(b.hg==null||b.ag==null||b.hg===""||b.ag==="")return hasAdj?{f:+b.adjNet>0?1:+b.adjNet<0?-1:0,gross:+b.adjNet,net:+b.adjNet,calc:null,adj:true}:dayAdjHas(b)?{f:0,gross:0,net:0,byDay:true}:null;
+  if(!result)return hasAdj?{f:+b.adjNet>0?1:+b.adjNet<0?-1:0,gross:+b.adjNet,net:+b.adjNet,calc:null,adj:true}:dayAdjHas(b)?{f:0,gross:0,net:0,byDay:true}:null;
   const [eh,ea]=effScore(b);const f=factorOf(b,eh,ea);const gross=b.stake*f;const net=netOf(gross,b.comm,b.rebate,b.market);
   return hasAdj?{f,gross,net:+b.adjNet,calc:net,adj:true}:{f,gross,net};
 }
 function adjTag(b,s){if(!s||!s.adj)return "";const u=b.stakeUnits!=null&&b.unitValue;
   return `<br><span class="chip adj" title="${esc(b.adjNote||"")}">ညှိထား${b.adjNote?" · "+esc(b.adjNote):""}</span>${s.calc!=null?` <span class="small muted">Software: <s>${fmtS(s.calc)}${u?" ("+fmtU(s.calc/b.unitValue)+")":""}</s></span>`:""}`}
 function adjBtn(b,s){return (s&&!s.byDay||b.adjNet!=null)&&!b.clearedId?`<button type="button" class="ghost small" data-adj="${esc(b.id)}" title="ဒိုင်စာရင်းအတိုင်း ညှိရန်">✎ ညှိ</button>`:""}
-const scoreTxt=b=>b.hg==null||b.hg===""?"":`${b.hg}–${b.ag}`;
+function scoreTxt(b){
+  const score=betResult(b);
+  return score?`${+score.hg}–${+score.ag}`:"";
+}
 function outcomeChip(b,s){
   if(!s)return '<span class="chip pending">စောင့်ဆဲ</span>';
   if(s.byDay)return '<span class="chip adj" title="ဒီရက် ဒိုင်စာရင်း စုစုပေါင်းထဲ ပါပြီး">ပေါင်းစာရင်းထဲ</span>';
@@ -1910,7 +1923,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.41";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.42";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -1923,7 +1936,7 @@ let idbT;function idbSave(){clearTimeout(idbT);idbT=setTimeout(async()=>{try{con
 function lsSave(){if(STANDALONE){idbSave();return}try{const o={};COLS.forEach(c=>o[c]=S[c]);localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
 function cacheLoad(){try{const o=JSON.parse(localStorage.getItem(LC)||"null");if(o){COLS.forEach(c=>{if(Array.isArray(o[c]))S[c]=o[c]});return true}}catch(e){}return false}
 let cacheT,cachedHistory;
-async function saveHistoryCache(rows,key){
+async function saveCacheEntry(rows,key){
   const d=await idbOpen();
   try{
     await new Promise((ok,no)=>{
@@ -1940,7 +1953,7 @@ function cacheSave(){
     const rows=S.history,owner=FIREBASE&&fbStarted?FB_UID:null;
     if(FIREBASE&&!owner)return;
     if(owner&&cachedHistory!==rows){
-      try{await saveHistoryCache(rows,LC+":history:"+owner);cachedHistory=rows}
+      try{await saveCacheEntry(rows,LC+":history:"+owner);cachedHistory=rows}
       catch{ /* Keep the legacy cache path if IndexedDB is unavailable. */ }
       if(!fbStarted||S.history!==rows)return;
     }
@@ -2261,6 +2274,15 @@ async function write(op){
   try{return await storeOp(op)}finally{savingOps--}
 }
 async function storeOp(op){
+  if(clearingBusy&&["bets","payments","dealers"].includes(op.col)){
+    toast("ငွေရှင်းနေသည်။ ပြီးမှ ထပ်စမ်းပါ။");return false;
+  }
+  if(op.col==="payments"||op.col==="bets"){
+    const old=S[op.col].find(x=>x.id===op.id);
+    if(old?.clearedId||(op.col==="payments"&&old?.betIds)||op.data?.clearedId){
+      toast("ရှင်းပြီးစာရင်း ဖြစ်သည်။ ရှင်းတမ်းမှသာ ပြန်ဖွင့်ပါ။");return false;
+    }
+  }
   if(releasePaused){toast("ဗားရှင်းအသစ်ကို စစ်ပါ။");return false}
   if(Q[0]?.conflict&&op.col==="matches"){toast(conflictText(Q[0]));return false}
   const local=!db&&S.mode!=="db";
@@ -2285,6 +2307,10 @@ async function storeOp(op){
   return !op.conflict&&!Q[0]?.conflict;
 }
 async function put(col,obj,base){
+  if(col==="matches"&&base&&(base.hg!==obj.hg||base.ag!==obj.ag)&&
+    S.bets.some(b=>b.matchId===obj.id&&b.clearedId&&!b.clearedSettlement&&!completedScore(b))){
+    toast("မူလရှင်းငွေ မပြောင်းရန် ရှင်းပြီးမှတ်တမ်းကို အရင်စစ်ပါ။");return false;
+  }
   const {id,...data}=obj;
   if(col!=="matches")return write({op:"put",col,id,data});
   let edit;
@@ -2897,7 +2923,7 @@ let restoring=false;
 async function fbImportFull(file){
   if(!FS || !db){toast("Login အရင်ဝင်ပါ");return}
   if(feedBusy||auditBusy){toast("Sync ပြီးမှ ပြန်စစ်ပါ။");return}
-  if(restoring || Q.length || offline){toast("Sync ပြီးမှ ထပ်ကြိုးစားပါ။");return}
+  if(restoring || clearingBusy || Q.length || offline){toast("Sync ပြီးမှ ထပ်ကြိုးစားပါ။");return}
   restoring=true;
   const out=$("#fbImpMsg");
   try{
@@ -3216,7 +3242,7 @@ $("#betForm").addEventListener("submit",async e=>{
     const ns=obj.stakeUnits!=null?obj.stakeUnits+" U":fmt(obj.stake);const last=h[h.length-1];if(last.label!==nl||last.stake!==ns)h.push({at:Date.now(),label:nl,stake:ns});obj.lineHist=h}
   if(!old&&pendingMatch){const mt=S.matches.find(x=>x.id===pendingMatch);obj.matchId=pendingMatch;if(mt&&mt.hg!=null){obj.hg=mt.hg;obj.ag=mt.ag;obj.settledAt=Date.now()}}
   if(obj.example&&old)delete obj.example;
-  await put("bets",obj);
+  if(!await put("bets",obj))return;
   toast(editing?"ပြင်ဆင်ပြီးပါပြီ":"စာရင်းသွင်းပြီးပါပြီ");
   const keepLeague=b.league;const fromM=!old&&pendingMatch;pendingMatch=null;resetBetForm(false);$("#bLeague").value=keepLeague;lastFlash=obj.id;location.hash=fromM?(viewMatch===obj.matchId?"match":"matches"):"ledger";
 });
@@ -3240,7 +3266,7 @@ $("#fPrev").onclick=$("#fNext").onclick=e=>{
 };
 function ledgerCalendar(today){
   const selected=$("#fDay").value,ref=selected||today;
-  const dates=[...new Set(S.bets.map(b=>b.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  const dates=[...new Set([...S.bets,...S.payments.filter(isDayAdj)].map(b=>b.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   for(const [id,day] of [["fPrev",dates.filter(d=>d<ref).at(-1)],["fNext",dates.find(d=>d>ref)]]){
     const btn=$("#"+id);
     btn.disabled=!day;
@@ -3390,11 +3416,17 @@ function renderLedger(){
   const kk=getKick();if(kk==="up")rows=rows.filter(r=>!betStarted(r.b));if(kk==="started")rows=rows.filter(r=>betStarted(r.b));
   rows.sort((x,y)=>(!!x.s-!!y.s)||(y.b.date||"").localeCompare(x.b.date||"")||(y.b.createdAt||0)-(x.b.createdAt||0));
   const L=$("#ledgerList");
-  if(!S.bets.length){
+  // A dealer-day adjustment does not belong to an individual team or a kick-off filter.
+  const wholeDays=!q&&kk==="all"&&st!=="pending";
+  const daily=wholeDays?S.payments.filter(p=>isDayAdj(p)&&(!dl||p.dealerId===dl)&&
+    (selected?p.date===selected:!current||p.date===tdy)).map(p=>({p,value:adjDiff(p)})):[];
+  const dayMoney=new Map();
+  for(const {p,value} of daily)dayMoney.set(p.date,(dayMoney.get(p.date)||0)+value);
+  if(!S.bets.length&&!daily.length){
     L.innerHTML=`<div class="empty">${ballSvg()}<b>${S.mode==="loading"?"မှတ်တမ်း ဖွင့်နေသည်…":"ထိုးထားတဲ့ ပွဲ မရှိသေးပါ"}</b>
       <span class="muted small">${S.dealers.length?"ပွဲစဉ် tab မှာ ပွဲထည့်ပြီး “ထိုးမည်” နှိပ်ရင် ဒီမှာ စာရင်းပေါ်လာပါမယ်။":"အရင်ဆုံး ဒိုင်များ tab မှာ ဒိုင်နဲ့ ကော်မရှင် % သတ်မှတ်ပါ၊ ပြီးရင် ပွဲသွင်းပါ။"}</span>
       <button class="primary" onclick="location.hash='${S.dealers.length?"matches":"dealers"}'">${S.dealers.length?"ပွဲစဉ်သို့ သွားမည်":"ဒိုင် ထည့်မည်"}</button></div>`;return}
-  if(!rows.length){
+  if(!rows.length&&!daily.length){
     const msg=selected&&!S.bets.some(b=>b.date===selected)?"ရွေးထားတဲ့နေ့မှာ စာရင်းမရှိပါ။":current&&st==="all"&&!q&&!dl&&kk==="all"?"ယနေ့စာရင်းနဲ့ ရလဒ်စောင့်ပွဲ မရှိပါ။ အရင်ရက်ကို Calendar မှာ ရွေးကြည့်နိုင်ပါတယ်။":"ရှာဖွေမှုနဲ့ ကိုက်တဲ့ပွဲ မရှိပါ။";
     L.innerHTML=`<div class="ledger"><div class="empty"><span class="muted">${msg}</span></div></div>`;
     return;
@@ -3411,43 +3443,45 @@ function renderLedger(){
     <span class="c-net r" data-netcell="${esc(b.id)}">${s&&!s.byDay?(unitOfB(b)?`<span class="big ${cls(s.net)}" style="font-size:22px">${uFmt(s.net/unitOfB(b))} U</span><br><span class="small muted num">${fmtS(s.net)} ကျပ်</span>`:`<span class="big ${cls(s.net)}" style="font-size:22px">${fmtS(s.net)}</span>`)+adjTag(b,s):'<span class="muted small">—</span>'}
       <div class="acts c-acts">${adjBtn(b,s)}${s&&!s.byDay?'<button class="ghost" data-act="reopen" title="ရလဒ် ပြန်ဖျက်">ရလဒ်ပြင်</button>':""}<button class="ghost" data-act="edit">ပြင်</button><button class="ghost danger" data-act="del">ဖျက်</button></div></span>
   </div>`;
-  {const PD=new Map();const pd=id=>{if(!PD.has(id))PD.set(id,{win:0,loss:0,nw:0,nl:0,np:0,stk:0,pst:0,sst:0});return PD.get(id)};
-   rows.forEach(r=>{const o=pd(r.b.dealerId);o.stk+=+r.b.stake||0;if(!r.s){o.np++;o.pst+=+r.b.stake||0;return}o.sst+=+r.b.stake||0;if(r.s.byDay)return;const n=r.s.net;if(n>0){o.win+=n;o.nw++}else if(n<0){o.loss+=n;o.nl++}});
-   {const dd2=new Set();rows.forEach(r=>{if(r.s&&r.s.byDay)dd2.add(r.b.dealerId+"|"+r.b.date)});dd2.forEach(k=>{const [di,da]=k.split("|");const p=S.payments.find(x=>isAdj(x)&&x.dealerId===di&&x.date===da);if(p){const a=+p.actual||0,o=pd(di);if(a>0)o.win+=a;else o.loss+=a}})}
-   const uv=id=>{const d=dealerOf(id);return d&&d.unitValue?+d.unitValue:0};
+  {const PD=new Map();const pd=id=>{if(!PD.has(id))PD.set(id,{win:0,loss:0,nw:0,nl:0,np:0,stk:0,pst:0,sst:0,adjust:0});return PD.get(id)};
+   rows.forEach(r=>{const o=pd(r.b.dealerId);
+     const rate=unitOfB(r.b);
+     o.rate=o.rate===undefined||o.rate===rate?rate:0;
+     o.stk+=+r.b.stake||0;if(!r.s){o.np++;o.pst+=+r.b.stake||0;return}o.sst+=+r.b.stake||0;if(r.s.byDay)return;const n=r.s.net;if(n>0){o.win+=n;o.nw++}else if(n<0){o.loss+=n;o.nl++}});
+   for(const {p,value} of daily)pd(p.dealerId).adjust+=value;
+   // Do not translate older stakes at a dealer's new exchange rate.
+   const uv=id=>PD.get(id).rate;
    const U=(id,v,sign)=>uv(id)?`${sign?uFmt(v/uv(id)):(Math.abs(v)/uv(id)).toLocaleString("en-US",{maximumFractionDigits:2})} U`:(sign?fmtS(v):fmt(v));
    const card=(id,o)=>`<div class="lsum">
      <div><span>ထိုးကြေး</span><b>${U(id,o.stk)}</b></div>
      <div><span>နိုင် (${o.nw} ပွဲ)</span><b class="pos">${U(id,o.win,1)}</b></div>
      <div><span>ရှုံး (${o.nl} ပွဲ)</span><b class="neg">${U(id,o.loss,1)}</b></div>
-     <div><span>အသားတင်</span><b class="${cls(o.win+o.loss)}">${U(id,o.win+o.loss,1)}</b><span class="num ${cls(o.win+o.loss)}" style="font-size:13px">${fmtS(o.win+o.loss)} ကျပ်</span></div>
+     <div><span>ညှိမတိုင်မီ</span><b class="${cls(o.win+o.loss)}">${fmtS(o.win+o.loss)} ကျပ်</b></div>
+     ${wholeDays?`<div><span>နေ့အလိုက် ညှိငွေ</span><b class="${cls(o.adjust)}">${fmtS(o.adjust)} ကျပ်</b></div>
+     <div><span>ညှိပြီး အသားတင်</span><b class="${cls(o.win+o.loss+o.adjust)}">${fmtS(o.win+o.loss+o.adjust)} ကျပ်</b></div>`:""}
      ${o.np?`<div><span>မသိသေး (${o.np} ပွဲ)</span><b>${U(id,o.pst)}</b></div>`:""}</div>`;
    const ids=[...PD.keys()].sort((a,b)=>(a===ywsId()?-1:b===ywsId()?1:dealerName(a).localeCompare(dealerName(b))));
-   const totN=ids.reduce((a,id)=>{const o=PD.get(id);return a+o.win+o.loss},0);
-   $("#ledgerSum").innerHTML=ids.length?`<details class="box" data-fold="sum" ${FOLD.sum?"open":""} style="margin-bottom:14px"><summary class="box-h"><span>📊 နိုင်/ရှုံး စာရင်း — အသားတင် <b class="${cls(totN)}">${fmtS(totN)}</b> ကျပ် <span class="small muted">(${ids.length} ဒိုင်${$("#fDay").value?" · "+esc(ddmm($("#fDay").value)):""})</span></span><span class="box-arrow" aria-hidden="true"></span></summary><div class="box-body">`+ids.map(id=>`<div class="small" style="margin-bottom:4px"><b>${esc(dealerName(id))}</b></div>${card(id,PD.get(id))}`).join("")+`</div></details>`:"";}
-  if(false){let win=0,loss=0,nw=0,nl=0,np=0,stk=0,pst=0;const dd=new Set();
-   rows.forEach(r=>{stk+=+r.b.stake||0;if(!r.s){np++;pst+=+r.b.stake||0;return}if(r.s.byDay){dd.add(r.b.dealerId+"|"+r.b.date);return}const n=r.s.net;if(n>0){win+=n;nw++}else if(n<0){loss+=n;nl++}});
-   let adj=0;dd.forEach(k=>{const [di,da]=k.split("|");const p=S.payments.find(x=>isAdj(x)&&x.dealerId===di&&x.date===da);if(p){const a=+p.actual||0;if(a>0)win+=a;else loss+=a;adj+=a}});
-   const dn=dl?dealerName(dl):"ဒိုင် အားလုံး";
-   $("#ledgerSum").innerHTML=rows.length?`<div class="small" style="margin-bottom:6px"><b>${esc(dn)}</b>${$("#fDay").value?" · "+esc(ddmm($("#fDay").value)):""} — ${rows.length} ပွဲ</div><div class="lsum">
-     <div><span>ထိုးကြေး စုစုပေါင်း</span><b>${fmt(stk)}</b></div>
-     <div><span>နိုင် (${nw} ပွဲ)</span><b class="pos">+${fmt(win)}</b></div>
-     <div><span>ရှုံး (${nl} ပွဲ)</span><b class="neg">−${fmt(Math.abs(loss))}</b></div>
-     <div><span>အသားတင် နိုင်/ရှုံး</span><b class="${cls(win+loss)}">${fmtS(win+loss)}</b></div>
-     ${np?`<div><span>ရလဒ်မသိသေး (${np} ပွဲ)</span><b>${fmt(pst)}</b></div>`:""}</div>${dd.size?`<div class="small muted" style="margin:-6px 0 10px">iBet နေ့စဉ် +/- ${dd.size} ခု ပါဝင် (${fmtS(adj)})</div>`:""}`:"";}
+   const raw=ids.reduce((a,id)=>{const o=PD.get(id);return a+o.win+o.loss},0);
+   const adj=ids.reduce((a,id)=>a+PD.get(id).adjust,0),total=raw+adj;
+   const info=wholeDays?`မညှိမီ ${fmtS(raw)} · ညှိငွေ ${fmtS(adj)} ကျပ်`:"ရွေးထားသည့် ထိုးစာရင်းသာ · နေ့အလိုက် ညှိငွေ မပါ";
+   $("#ledgerSum").innerHTML=ids.length?`<details class="box" data-fold="sum" ${FOLD.sum?"open":""} style="margin-bottom:14px"><summary class="box-h"><span>📊 နိုင်/ရှုံး စာရင်း — ${wholeDays?"ညှိပြီး အသားတင်":"မညှိမီ"} <b class="${cls(total)}">${fmtS(total)}</b> ကျပ်
+     <span class="small muted">(${ids.length} ဒိုင်${selected?" · "+esc(ddmm(selected)):""})</span>
+     <span class="small muted" style="display:block">${info}</span></span><span class="box-arrow" aria-hidden="true"></span></summary>
+     <div class="box-body">`+ids.map(id=>`<div class="small" style="margin-bottom:4px"><b>${esc(dealerName(id))}</b></div>${card(id,PD.get(id))}`).join("")+`</div></details>`:"";}
   // Keep the original financial summary independent of the display preference.
   const visible=hideDone&&st==="all"?rows.filter(r=>!r.s):rows;
   const expanded=new Set([...L.querySelectorAll(".ledger-day[open]")].map(el=>el.dataset.day));
   // No stack of old dates in the daily view. Each pending entry carries its own date.
   const outside=":pending";
   const byDay=new Map();visible.forEach(r=>{const d=current&&r.b.date!==tdy?outside:r.b.date||"";if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(r)});
+  if(!(hideDone&&st==="all"))for(const d of dayMoney.keys())if(!byDay.has(d))byDay.set(d,[]);
   const days=[...byDay.keys()].sort().reverse();
   if(byDay.has(tdy))days.unshift(...days.splice(days.indexOf(tdy),1));
   L.innerHTML=days.map(d=>{const list=byDay.get(d);const pe=list.filter(r=>!r.s),dn=list.filter(r=>r.s);
-    const stk=list.reduce((a,r)=>a+(+r.b.stake||0),0),net=dn.reduce((a,r)=>a+(r.s.byDay?0:r.s.net),0);
+    const stk=list.reduce((a,r)=>a+(+r.b.stake||0),0),net=dn.reduce((a,r)=>a+(r.s.byDay?0:r.s.net),0)+(dayMoney.get(d)||0);
     const t=d===outside?"အခြားရက် · ရလဒ်စောင့်":`${d?esc(ddmm(d)+"/"+d.slice(0,4)):"ရက်မသတ်မှတ်"}${d===tdy?' <span class="chip pending">ဒီနေ့</span>':d===bizShift(tdy,-1)?' <span class="chip ex">မနေ့</span>':""}`;
-    const sum=`${list.length} ပွဲ · ထိုးကြေး <b class="num">${fmt(stk)}</b>${pe.length?` · <span class="chip pending">မသိသေး ${pe.length}</span>`:""}${dn.length?` · အသားတင် <b class="num ${cls(net)}">${fmtS(net)}</b>`:""}`;
-    const content=`<div class="ledger">${HEAD}${pe.concat(dn).map(rowHtml).join("")}</div>`;
+    const sum=`${list.length} ပွဲ · ထိုးကြေး <b class="num">${fmt(stk)}</b>${pe.length?` · <span class="chip pending">မသိသေး ${pe.length}</span>`:""}${dn.length||dayMoney.has(d)&&!hideDone?` · ${wholeDays?"ညှိပြီး":"မညှိမီ"} <b class="num ${cls(net)}">${fmtS(net)}</b>`:""}`;
+    const content=list.length?`<div class="ledger">${HEAD}${pe.concat(dn).map(rowHtml).join("")}</div>`:'<div class="small muted">နေ့အလိုက် ညှိငွေသာရှိသည်။</div>';
     const label=`<strong>${t}</strong><span class="small">${sum}</span>`;
     if(d===tdy||!ledgerAllDays)return `<section class="lsec ${d===outside?"other-pending":"current-day"}"><div class="row between lsec-h">${label}</div>${content}</section>`;
     const opened=expanded.has(d)||list.some(r=>r.b.id===lastFlash);
@@ -3461,11 +3495,12 @@ $("#ledgerList").addEventListener("click",async e=>{
   const a=btn.dataset.act;
   if(a==="bhist"){openHist.has(id)?openHist.delete(id):openHist.add(id);renderLedger();return}
   if(a==="settle"){
+    if(b.clearedId)return;
     const hg=$("#hg-"+CSS.escape(id)).value,ag=$("#ag-"+CSS.escape(id)).value;
     if(hg===""||ag===""||+hg<0||+ag<0){toast("ဂိုးရလဒ် နှစ်ဘက်လုံး ထည့်ပါ");return}
     const o=Object.assign({},b,{hg:+hg,ag:+ag,settledAt:Date.now()});lastFlash=id;
     if(b.matchId){const mt=S.matches.find(x=>x.id===b.matchId);if(mt&&mt.hg==null&&!await put("matches",{...mt,hg:+hg,ag:+ag},mt))return;}
-    await put("bets",o);const s=settle(o);toast("စာရင်းတွက်ပြီး: "+fmtS(s.net));
+    if(!await put("bets",o))return;const s=settle(o);toast("စာရင်းတွက်ပြီး: "+fmtS(s.net));
   }else if(b.clearedId&&(a==="reopen"||a==="del"||a==="edit")){toast("ရှင်းပြီးပွဲ ဖြစ်လို့ ပြင်မရပါ — ရှင်းတမ်း tab မှာ အဲ့ရှင်းမှုကို အရင် ပြန်ဖျက်ပါ")}
   else if(a==="reopen"){await put("bets",Object.assign({},b,{hg:null,ag:null}))}
   else if(a==="edit")editBet(id);
@@ -3496,7 +3531,7 @@ $("#payForm").addEventListener("submit",async e=>{
   e.preventDefault();const dId=$("#pDealer").value;const pd=dealerOf(dId);const raw=num("#pAmt");const amt=isUnitD(pd)?raw*(pd.unitValue||0):raw;
   if(!dId){$("#payErr").textContent="ဒိုင် ရွေးပါ";return}if(!(amt>0)){$("#payErr").textContent="ပမာဏ ထည့်ပါ";return}
   $("#payErr").textContent="";
-  await put("payments",{id:uid("p_"),dealerId:dId,date:$("#pDate").value||today(),amount:$("#pDir").value==="in"?amt:-amt,units:isUnitD(pd)?($("#pDir").value==="in"?raw:-raw):null,createdAt:Date.now()});
+  if(!await put("payments",{id:uid("p_"),dealerId:dId,date:$("#pDate").value||today(),amount:$("#pDir").value==="in"?amt:-amt,units:isUnitD(pd)?($("#pDir").value==="in"?raw:-raw):null,createdAt:Date.now()}))return;
   $("#pAmt").value="";toast("ငွေရှင်းမှု မှတ်ပြီး");
 });
 function renderDealers(){
@@ -3578,7 +3613,7 @@ function renderClearPanel(rows){clAllBtn();
 function statementStatus(b,s){
   const m=b.matchId&&S.matches.find(x=>x.id===b.matchId);
   const live=m&&currentScore(m);
-  const score=completedScore(b)?scoreTxt(b):m&&completedScore(m)?scoreTxt(m):"";
+  const score=scoreTxt(b);
   const state=!s?"pending":s.byDay?"adj":s.net>0?"win":s.net<0?"loss":"push";
   const result=s?(s.byDay?outcomeChip(b,s):s.adj?`<span class="chip ${state}">${s.net>0?"နိုင်":s.net<0?"ရှုံး":"သရေ"} · ညှိပြီး</span>`:outcomeChip(b,s)):`<span class="chip pending">${live?.ft?"FT · မသိမ်းရသေး":m&&mStatus(m)==="await"?"ရလဒ်စောင့်ဆဲ":"မပြီးသေး"}</span>`;
   const balance=b.clearedId?"ရှင်းပြီး":!s?"":s.byDay?"နေ့စာရင်း":s.net>0?"ရရန်ကျန်":s.net<0?"ပေးရန်ကျန်":"ငွေကျန်မရှိ";
@@ -3604,41 +3639,223 @@ for(const el of [$("#dealerTable"),$("#owe")])el.addEventListener("click",e=>{
   const btn=e.target.closest("[data-statement]");
   if(btn)openDealerStatement(btn.closest("tr").dataset.id);
 });
-function stmtTable(list,d){
+function stmtTable(list,d,historic=false){
   if(!list.length)return '<span class="muted small">ပွဲ မရှိပါ။</span>';
   const byDay=new Map();list.slice().sort((a,b)=>(a.b.date||"").localeCompare(b.b.date||"")).forEach(x=>{if(!byDay.has(x.b.date))byDay.set(x.b.date,[]);byDay.get(x.b.date).push(x)});
   const unit=d&&isUnitD(d);
   return `<table><thead><tr><th>ပွဲ</th><th>ထိုးကွက်</th><th>ထိုးကြေး</th><th>ရလဒ်</th><th>အသားတင်</th></tr></thead><tbody>${[...byDay.entries()].map(([day,xs])=>{
     const t=xs.filter(x=>x.s).reduce((a,x)=>a+x.s.net,0);
-    return `<tr class="dayhead"><td colspan="4"><b class="num">${esc(day)}</b> <span class="muted small">${xs.length} ထိုးကွက်</span></td><td class="num ${cls(t)}"><b>${amtU(t,d)}</b></td></tr>`+xs.map(({b,s})=>`<tr><td>${vsH(b.home,b.away,betGiver(b))}<br><span class="small muted">${esc(b.league)}${d?"":" · "+esc(dealerName(b.dealerId))}</span></td><td><span class="line-tag">${esc(lineLabel(b))}</span> ${liveTag(b)}<br><span class="small">${pickHtml(b)}</span></td><td class="num">${b.stakeUnits!=null?+b.stakeUnits+" U":fmt(b.stake)}</td>${statementStatus(b,s)}<td class="num ${s?cls(s.net):""}" data-netcell="${esc(b.id)}">${s?(uOf(b,s.net)!=null?fmtU(uOf(b,s.net)):fmtS(s.net)):"—"}${adjTag(b,s)}${adjBtn(b,s)?"<br>"+adjBtn(b,s):""}</td></tr>`).join("")}).join("")}</tbody></table>`;
+    return `<tr class="dayhead"><td colspan="4"><b class="num">${esc(day)}</b> <span class="muted small">${xs.length} ထိုးကွက်</span></td><td class="num ${cls(t)}"><b>${historic?fmtS(t)+" ကျပ်":amtU(t,d)}</b></td></tr>`+xs.map(({b,s})=>`<tr><td>${vsH(b.home,b.away,betGiver(b))}<br><span class="small muted">${esc(b.league)}${d?"":" · "+esc(dealerName(b.dealerId))}</span></td><td><span class="line-tag">${esc(lineLabel(b))}</span> ${liveTag(b)}<br><span class="small">${pickHtml(b)}</span></td><td class="num">${b.stakeUnits!=null?+b.stakeUnits+" U":fmt(b.stake)}</td>${statementStatus(b,s)}<td class="num ${s?cls(s.net):""}" data-netcell="${esc(b.id)}">${s?(uOf(b,s.net)!=null?fmtU(uOf(b,s.net)):fmtS(s.net)):"—"}${adjTag(b,s)}${adjBtn(b,s)?"<br>"+adjBtn(b,s):""}</td></tr>`).join("")}).join("")}</tbody></table>`;
 }
 $("#owe").addEventListener("click",e=>{const b=e.target.closest("button[data-act=clear]");if(!b)return;clearDealer=b.closest("tr").dataset.id;$("#clUpto").value="";$("#clDate").value=today();$("#clNote").value="";renderStatement();revealBox($("#clearPanel")).scrollIntoView({block:"start",behavior:"smooth"})});
 $("#clUpto").addEventListener("input",()=>renderStatement());
 function clAllInfo(){const L=[];for(const d of S.dealers){const done=unclearedOf(d.id).filter(r=>r.s);const adjs=adjDocs(d.id).filter(p=>!p.clearedId);if(done.length||adjs.length)L.push({d,done,adjs})}return L}
 function clAllBtn(){const b=$("#clAll");if(!b||b.dataset.armed)return;const L=clAllInfo();b.hidden=L.length<1;b.textContent=`✅ အားလုံး ရှင်းမည် (ဒိုင် ${L.length} ခု)`}
-$("#clAll").addEventListener("click",e=>arm(e.currentTarget,async()=>{const L=clAllInfo();if(!L.length)return;const b=$("#clAll");b.disabled=true;let k=0,tot=0;const dt=today();
-  for(const {d,done,adjs} of L){const bets=done.map(r=>r.b);const net=done.reduce((a,r)=>a+r.s.net,0)+adjs.reduce((a,p)=>a+adjDiff(p),0);const dates=bets.map(x=>x.date).concat(adjs.map(p=>p.date)).sort();const unit=isUnitD(d)&&d.unitValue;const pid=uid("c_");
-    const fz=adjs.map(p=>[p,adjDiff(p)]);
-    await put("payments",{id:pid,dealerId:d.id,date:dt,amount:net,units:unit?+(net/d.unitValue).toFixed(2):null,betIds:bets.map(x=>x.id),range:dates.length?ddmm(dates[0])+(dates[0]!==dates[dates.length-1]?" – "+ddmm(dates[dates.length-1]):""):"",note:"အားလုံး တစ်ပြိုင်တည်း ရှင်း",createdAt:Date.now()});
-    for(const x of bets)await put("bets",Object.assign({},x,{clearedId:pid}));for(const [p,v] of fz)await put("payments",Object.assign({},p,{clearedId:pid,frozen:v}));k+=bets.length;tot+=net}
-  b.disabled=false;delete b.dataset.armed;b.classList.remove("armed");clearDealer=null;toast(`ဒိုင် ${L.length} ခု ရှင်းပြီး · ${k} ပွဲ · ${fmtS(tot)} ကျပ်`);renderStatement()}));
+// A clearance and every corresponding flag are one unit. Never enqueue separate
+// writes that could be replayed against a different day's balance.
+let clearingBusy=false;
+const clearConflict="စာရင်း ပြောင်းထားသည်။ Sync ပြီးမှ ရှင်းတမ်းကို ပြန်စစ်ပါ။";
+function clearCheck(ok,msg=clearConflict){
+  if(!ok)throw Object.assign(new Error(msg),{clearMessage:msg});
+}
+function clearancePlan(groups,undo=null){
+  const changes=[],reads=new Map(),payments=[];
+  const key=(col,id)=>col+"/"+id;
+  function watch(col,id){
+    const k=key(col,id);
+    if(!reads.has(k)){
+      const row=S[col].find(r=>r.id===id);
+      reads.set(k,{col,id,before:row?matchJSON(row):null});
+    }
+    return reads.get(k);
+  }
+  function change(col,id,next){
+    const rec=watch(col,id);
+    clearCheck(!Object.hasOwn(rec,"next"));
+    rec.next=next&&matchJSON(next);changes.push(rec);
+  }
+  function checkInput(b){
+    if(!completedScore(b)&&b.matchId)watch("matches",b.matchId);
+  }
+  if(undo){
+    const p=undo;
+    const bets=S.bets.filter(b=>b.clearedId===p.id);
+    const adjs=adjDocs().filter(a=>a.clearedId===p.id);
+    const linked=(ids,rows)=>Array.isArray(ids)&&matchEqual([...ids].sort(),rows.map(x=>x.id).sort())&&rows.every(x=>x.dealerId===p.dealerId);
+    clearCheck(linked(p.betIds,bets)&&adjs.every(a=>a.dealerId===p.dealerId));
+    if(p.adjustmentIds)clearCheck(linked(p.adjustmentIds,adjs));
+    for(const b of bets){
+      const next={...b,clearedId:null};delete next.clearedSettlement;
+      change("bets",b.id,next);
+    }
+    for(const a of adjs)change("payments",a.id,{...a,clearedId:null,frozen:null});
+    change("payments",p.id,null);
+  }else for(const {d,done,adjs,date,note} of groups){
+    const id=uid("c_"),dates=[],betIds=[],adjustmentIds=[];
+    clearCheck(d&&(done.length||adjs.length)&&!watch("payments",id).before);
+    watch("dealers",d.id);
+    let amount=0;
+    for(const {b,s} of done){
+      clearCheck(s&&!b.clearedId&&b.dealerId===d.id&&Number.isFinite(s.net));
+      checkInput(b);
+      // Catch a concurrent daily adjustment created after the preview.
+      watch("payments","a_"+d.id+"_"+b.date.replace(/-/g,""));
+      if(s.byDay)clearCheck(adjs.some(a=>isDayAdj(a)&&a.date===b.date));
+      dates.push(b.date);betIds.push(b.id);amount+=s.net;
+      change("bets",b.id,{...b,clearedId:id,clearedSettlement:s});
+    }
+    for(const p of adjs){
+      clearCheck(!p.clearedId&&isAdj(p)&&p.dealerId===d.id);
+      if(isDayAdj(p)){
+        // The delta also depends on any earlier, separately cleared bets.
+        for(const b of S.bets.filter(b=>b.dealerId===d.id&&b.date===p.date)){
+          clearCheck(b.clearedId||betIds.includes(b.id));
+          watch("bets",b.id);checkInput(b);
+        }
+      }
+      const frozen=adjDiff(p);
+      clearCheck(Number.isFinite(frozen));
+      dates.push(p.date);adjustmentIds.push(p.id);amount+=frozen;
+      change("payments",p.id,{...p,clearedId:id,frozen});
+    }
+    dates.sort();
+    const unit=dUV(d);
+    const payment={id,dealerId:d.id,date,amount,betIds,adjustmentIds,
+      units:unit?+(amount/unit).toFixed(2):null,unitValue:unit||null,
+      range:ddmm(dates[0])+(dates[0]!==dates.at(-1)?" – "+ddmm(dates.at(-1)):""),note,createdAt:Date.now()};
+    payments.push(payment);change("payments",id,payment);
+  }
+  clearCheck(changes.length);
+  return {reads:[...reads.values()],changes,payments};
+}
+function validateClearance(plan){
+  clearCheck(!releasePaused&&!restoring,"Update သို့မဟုတ် Restore လုပ်နေသည်။ ငွေရှင်းမှု ခေတ္တရပ်ထားသည်။");
+  for(const {col,id,before} of plan.reads){
+    clearCheck(matchEqual(S[col].find(x=>x.id===id)||null,before));
+  }
+}
+async function commitClearance(plan){
+  const syncMsg="ငွေမရှင်းရသေးပါ။ အင်တာနက်ချိတ်ပြီး Sync ပြီးမှ ထပ်စစ်ပါ။";
+  validateClearance(plan);
+  if(!db&&!FIREBASE&&S.mode==="local"){
+    const state=Object.fromEntries(COLS.map(col=>[col,S[col].slice()]));
+    for(const {col,id,next} of plan.changes){
+      const rows=state[col],i=rows.findIndex(x=>x.id===id);
+      if(!next)rows.splice(i,1);else if(i<0)rows.push(next);else rows[i]=next;
+    }
+    if(STANDALONE){
+      clearTimeout(idbT);
+      try{await saveCacheEntry(state,LS)}catch(e){idbSave();throw e}
+    }else localStorage.setItem(LS,JSON.stringify(state));
+    S.bets=state.bets;S.payments=state.payments;
+    if(STANDALONE)for(const {col,id,next} of plan.changes)
+      logAdd(next?{col,id,op:"put",data:JSON.parse(fbEnc(next).j)}:{col,id,op:"del"});
+    return;
+  }
+  const ready=()=>FS&&db&&feedReady&&!offline&&navigator.onLine!==false&&!Q.length&&!queueFault&&!legacyPending&&!restoring&&!releasePaused;
+  clearCheck(ready()&&!flushing&&savingOps===1,syncMsg);
+  clearCheck(plan.changes.length<=450,"စာရင်းများနေသည်။ ဒိုင် သို့မဟုတ် ရက်အလိုက် ခွဲရှင်းပါ။");
+  const ok=await queueLock("drain",async()=>{
+    clearCheck(await qLoad()&&ready(),syncMsg);
+    validateClearance(plan);
+    const fs=FS;
+    const refs=plan.reads.map(r=>fs.collection(r.col).doc(r.id));
+    await storeTransaction(async tx=>{
+      const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+      clearCheck(ready()&&fs===FS,syncMsg);
+      // The transaction can be retried. IDs and input snapshots stay fixed.
+      plan.reads.forEach(({before},i)=>{
+        const doc=snaps[i];
+        clearCheck(doc.exists===!!before);
+        if(before){
+          const {id,...data}=before;
+          clearCheck(matchEqual(fbDec(doc),data));
+        }
+      });
+      plan.reads.forEach((r,i)=>{
+        if(!Object.hasOwn(r,"next"))return;
+        if(r.next)tx.set(refs[i],fbEnc(r.next),{merge:true});
+        else tx.delete(refs[i]);
+      });
+    });
+    // A listener may already have delivered this change or a newer one.
+    for(const {col,id,before,next} of plan.changes){
+      const i=S[col].findIndex(x=>x.id===id);
+      if(!matchEqual(S[col][i]||null,before))continue;
+      if(next){if(i<0)S[col].push(next);else S[col][i]=next}
+      else S[col].splice(i,1);
+    }
+    return true;
+  });
+  clearCheck(ok,syncMsg);
+}
+function clearanceNotice(message,error=false){
+  const box=$("#clearNotice");
+  box.hidden=false;box.className=error?"notice warn":"small";
+  box.textContent=message;
+  toast(message);
+}
+async function confirmClearance(btn,makePlan,undo=false){
+  if(clearingBusy)return;
+  const first=!btn.dataset.armed;
+  try{
+    // Confirm exactly the amounts and membership shown on the first click.
+    if(first){
+      const snapshot=makePlan();
+      btn.clearPlan=snapshot;
+      btn.clearLabel=btn.textContent;
+      btn.dataset.armed="1";btn.classList.add("armed");btn.textContent="သေချာလား?";
+      setTimeout(()=>{
+        if(btn.clearPlan!==snapshot)return;
+        delete btn.clearPlan;delete btn.dataset.armed;
+        btn.classList.remove("armed");btn.textContent=btn.clearLabel;
+      },3000);
+      return;
+    }
+    const plan=btn.clearPlan;
+    const renewed=makePlan();
+    const selection=x=>x.payments.map(({dealerId,date,note,betIds,adjustmentIds,amount})=>[dealerId,date,note,betIds,adjustmentIds,amount]);
+    clearCheck(plan&&matchEqual(selection(plan),selection(renewed)));
+    clearingBusy=true;savingOps++;
+    btn.disabled=true;
+    clearanceNotice("ရှင်းတမ်း အတည်ပြုနေသည်…");
+    try{
+      await commitClearance(plan);
+      clearDealer=null;dailyClear=null;
+      const total=plan.payments.reduce((a,p)=>a+p.amount,0);
+      const n=plan.payments.reduce((a,p)=>a+p.betIds.length,0);
+      clearanceNotice(undo?"ရှင်းမှု ပြန်ဖျက်ပြီး — ပွဲတွေ ရှင်းရန်ကျန်ထဲ ပြန်ရောက်ပါပြီ":
+        "ရှင်းပြီး · ဒိုင် "+plan.payments.length+" ခု · "+n+" ထိုးကွက် · "+fmtS(total)+" ကျပ်");
+    }finally{
+      clearingBusy=false;savingOps--;
+      btn.disabled=false;delete btn.dataset.armed;delete btn.clearPlan;btn.classList.remove("armed");
+      btn.textContent=btn.clearLabel;
+      cacheSave();render();setSync();
+    }
+  }catch(e){
+    if(btn.dataset.armed){
+      delete btn.clearPlan;delete btn.dataset.armed;btn.classList.remove("armed");btn.textContent=btn.clearLabel;
+    }
+    clearanceNotice(e.clearMessage||"ရှင်းမှု အတည်ပြုချက် မရပါ။ ထပ်မနှိပ်မီ Sync နှင့် ရှင်းပြီးမှတ်တမ်း စစ်ပါ။",true);
+  }
+}
+$("#clAll").addEventListener("click",e=>confirmClearance(e.currentTarget,()=>
+  clearancePlan(clAllInfo().map(r=>({...r,date:today(),note:"အားလုံး တစ်ပြိုင်တည်း ရှင်း"})))));
 $("#clCancel").addEventListener("click",()=>{clearDealer=null;renderStatement()});
-$("#clDo").addEventListener("click",e=>arm(e.currentTarget,async()=>{
-  const P=$("#clearPanel");const ids=JSON.parse(P.dataset.ids||"[]");if(!ids.length&&!JSON.parse(P.dataset.adjids||"[]").length)return;
-  const d=dealerOf(clearDealer);const bets=ids.map(i=>S.bets.find(b=>b.id===i)).filter(Boolean);
-  const adjs=JSON.parse(P.dataset.adjids||"[]").map(i=>S.payments.find(p=>p.id===i)).filter(Boolean);
-  const net=bets.reduce((a,b)=>a+settle(b).net,0)+adjs.reduce((a,p)=>a+adjDiff(p),0);const dates=bets.map(b=>b.date).concat(adjs.map(p=>p.date)).sort();
-  const unit=isUnitD(d)&&d.unitValue;
-  const pid=uid("c_");
-  await put("payments",{id:pid,dealerId:clearDealer,date:$("#clDate").value||today(),amount:net,units:unit?+(net/d.unitValue).toFixed(2):null,betIds:ids,range:ddmm(dates[0])+(dates[0]!==dates[dates.length-1]?" – "+ddmm(dates[dates.length-1]):""),note:$("#clNote").value.trim(),createdAt:Date.now()});
-  for(const b of bets)await put("bets",Object.assign({},b,{clearedId:pid}));
-  for(const p of adjs)await put("payments",Object.assign({},p,{clearedId:pid,frozen:adjDiff(p)}));
-  clearDealer=null;toast(`ရှင်းပြီးကြောင်း မှတ်ပြီး · ${bets.length} ပွဲ · ${fmtS(net)}`);
+$("#clDo").addEventListener("click",e=>confirmClearance(e.currentTarget,()=>{
+  const panel=$("#clearPanel"),d=dealerOf(clearDealer);
+  const done=JSON.parse(panel.dataset.ids).map(id=>{
+    const b=S.bets.find(x=>x.id===id);clearCheck(b);return {b,s:settle(b)};
+  });
+  const adjs=JSON.parse(panel.dataset.adjids).map(id=>S.payments.find(x=>x.id===id));
+  const plan=clearancePlan([{d,done,adjs,date:$("#clDate").value||today(),note:$("#clNote").value.trim()}]);
+  clearCheck(Math.abs(plan.payments[0].amount-Number(panel.dataset.net))<0.00001);
+  return plan;
 }));
 $("#clearHist").addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]");if(!b)return;const id=b.closest("tr").dataset.id;const p=S.payments.find(x=>x.id===id);if(!p)return;
-  if(b.dataset.act==="view"){$("#dDealer").value=p.dealerId;$("#dFrom").value="";$("#dTo").value="";dailyClear=id;renderDaily();revealBox($("#dailyPanel")).scrollIntoView({block:"start",behavior:"smooth"})}
-  else arm(b,async()=>{for(const bt of S.bets.filter(x=>x.clearedId===id))await put("bets",Object.assign({},bt,{clearedId:null}));for(const ap of S.payments.filter(x=>isAdj(x)&&x.clearedId===id))await put("payments",Object.assign({},ap,{clearedId:null,frozen:null}));await del("payments",id);toast("ရှင်းမှု ပြန်ဖျက်ပြီး — ပွဲတွေ ရှင်းရန်ကျန်ထဲ ပြန်ရောက်ပါပြီ")});
+  if(b.dataset.act==="view"){$("#dDealer").value=p.dealerId;$("#dFrom").value=$("#dTo").value="";dailyClear=id;renderDaily();revealBox($("#dailyPanel")).scrollIntoView({block:"start"})}
+  else confirmClearance(b,()=>clearancePlan([],p),true);
 });
 /* daily statement */
 let dailyClear=null;
@@ -3661,6 +3878,15 @@ function dailyAdjustments(){
   return adjDocs($("#dDealer").value).filter(p=>dailyClear?p.clearedId===dailyClear:
     inStatement(p,$("#dFrom").value,$("#dTo").value,"",$("#dWhich").value));
 }
+function statementAmount(id,t){
+  const payment=dailyClear&&realPays().find(p=>p.id===dailyClear&&p.dealerId===id);
+  if(payment){
+    if(Math.abs(t-payment.amount)>0.005)return fmtS(t)+" ကျပ် · ရှင်းငွေ ပြန်စစ်ရန်";
+    return payment.units!=null?fmtU(payment.units)+" ("+fmtS(t)+" ကျပ်)":fmtS(t)+" ကျပ်";
+  }
+  const u=dUV(dealerOf(id));
+  return u?fmtU(t/u)+" ("+fmtS(t)+" ကျပ်)":fmtS(t)+" ကျပ်";
+}
 function renderDaily(){
   const dsel=$("#dDealer");const v=dsel.value;
   dsel.innerHTML='<option value="">ဒိုင် အားလုံး</option>'+S.dealers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");dsel.value=v;
@@ -3672,7 +3898,7 @@ function renderDaily(){
   $("#dailyInfo").textContent=dailyClear?"ရှင်းမှုတစ်ခုရဲ့ ပွဲများကို ပြနေသည်":"";
   const dAdj=id=>adjustments.filter(p=>p.dealerId===id);
   $("#dailyOut").innerHTML=groups.length?groups.map(([id,xs])=>{const d=dealerOf(id);const aj=dAdj(id);const at=aj.reduce((a,p)=>a+adjDiff(p),0);const t=xs.filter(x=>x.s).reduce((a,x)=>a+x.s.net,0)+at;
-    return `<div style="display:grid;gap:6px"><div class="row between"><h3 style="margin:0">${esc(dealerName(id))}</h3><b class="num ${cls(t)}">${dUV(d)?`${fmtU(t/dUV(d))} <span class="small muted">(${fmtS(t)} ကျပ်)</span>`:fmtS(t)}</b></div>${statementCounts(xs)}<div class="tbl-wrap">${stmtTable(xs,d)}</div>${aj.length?`<div class="small">📋 ညှိငွေ / ယခင်ကျန်: ${aj.map(p=>`${isOpen(p)?"ယခင်ကျန် ":""}${ddmm(p.date)} <b class="num ${cls(adjDiff(p))}">${amtU(adjDiff(p),d)}</b>`).join(" · ")} <span class="muted">(အပေါ်က စုစုပေါင်းထဲ ပါပြီး)</span></div>`:""}</div>`}).join("")+
+    return `<div style="display:grid;gap:6px"><div class="row between"><h3 style="margin:0">${esc(dealerName(id))}</h3><b class="num ${cls(t)}">${statementAmount(id,t)}</b></div>${statementCounts(xs)}<div class="tbl-wrap">${stmtTable(xs,d,!!dailyClear)}</div>${aj.length?`<div class="small">📋 ညှိငွေ / ယခင်ကျန်: ${aj.map(p=>`${isOpen(p)?"ယခင်ကျန် ":""}${ddmm(p.date)} <b class="num ${cls(adjDiff(p))}">${dailyClear?fmtS(adjDiff(p))+" ကျပ်":amtU(adjDiff(p),d)}</b>`).join(" · ")} <span class="muted">(အပေါ်က စုစုပေါင်းထဲ ပါပြီး)</span></div>`:""}</div>`}).join("")+
     ((tot+=groups.reduce((a,[id])=>a+dAdj(id).reduce((x,p)=>x+adjDiff(p),0),0)),groups.length>1?`<div class="row between"><b>စုစုပေါင်း (ဒိုင်အားလုံး)</b><b class="big ${cls(tot)}" style="font-size:24px">${fmtS(tot)} ကျပ်</b></div>`:""):'<span class="muted small">ဒီရက်အတွက် ပွဲ မရှိပါ။</span>';
 }
 function stmtText(){
@@ -3681,13 +3907,13 @@ function stmtText(){
   const ids=[...new Set([...list.map(x=>x.b.dealerId),...adjustments.map(p=>p.dealerId)])];
   const out=[];
   ids.forEach(id=>{const d=dealerOf(id);const xs=list.filter(x=>x.b.dealerId===id).sort((a,b)=>(a.b.date||"").localeCompare(b.b.date||""));
-    out.push(`ရှင်းတမ်း — ${dealerName(id)}`);out.push(fr&&to?(fr===to?fr:fr+" မှ "+to):"");
+    out.push(`ရှင်းတမ်း — ${dealerName(id)}`);out.push(dailyClear?"ရှင်းရက် "+(realPays().find(p=>p.id===dailyClear)?.date||""):fr&&to?(fr===to?fr:fr+" မှ "+to):"");
     let i=0,day="";xs.forEach(({b,s})=>{if(b.date!==day){day=b.date;out.push(`[${day}]`)}i++;
       out.push(`${i}. ${b.home} – ${b.away} | ${b.live?"Live"+(b.liveMin?" "+b.liveMin+"'":"")+" ("+(+b.liveHg||0)+"-"+(+b.liveAg||0)+") ":""}${lineLabel(b)} | ${pickLabel(b)} | ${b.stakeUnits!=null?+b.stakeUnits+"U":fmt(b.stake)} | ${s?(s.byDay?"ပေါင်းစာရင်းထဲ | ":(scoreTxt(b)?scoreTxt(b).replace("–","-")+" | ":""))+(uOf(b,s.net)!=null?fmtU(uOf(b,s.net)):fmtS(s.net)):"စောင့်ဆဲ"}`)});
     const aj=adjustments.filter(p=>p.dealerId===id);const at=aj.reduce((a,p)=>a+adjDiff(p),0);
-    if(aj.length)out.push(`ညှိငွေ/ယခင်ကျန်: ${dUV(d)?fmtU(at/dUV(d)):fmtS(at)}`);
+    if(aj.length)out.push(`ညှိငွေ/ယခင်ကျန်: ${dailyClear?fmtS(at)+" ကျပ်":dUV(d)?fmtU(at/dUV(d)):fmtS(at)}`);
     const t=xs.filter(x=>x.s).reduce((a,x)=>a+x.s.net,0)+at;
-    out.push(`စုစုပေါင်း: ${dUV(d)?fmtU(t/dUV(d))+" ("+fmtS(t)+" ကျပ်)":fmtS(t)} — ${t>0.5?"ဒိုင်က ပေးရန်":t<-0.5?"ဒိုင်ကို ပေးရန်":"ကျန်ငွေ မရှိ"}`);out.push("");});
+    out.push(`စုစုပေါင်း: ${statementAmount(id,t)} — ${t>0.5?"ဒိုင်က ပေးရန်":t<-0.5?"ဒိုင်ကို ပေးရန်":"ကျန်ငွေ မရှိ"}`);out.push("");});
   return out.filter((x,i,a)=>!(x===""&&a[i-1]==="")).join("\n").trim();
 }
 $("#dCopy").addEventListener("click",async()=>{const t=stmtText();if(!t){toast("ကူးစရာ ပွဲ မရှိပါ");return}
@@ -3695,9 +3921,9 @@ $("#dCopy").addEventListener("click",async()=>{const t=stmtText();if(!t){toast("
 $("#dCsv").addEventListener("click",async()=>{
   if(!dl){toast("ဖိုင်ထုတ်ခွင့် မရပါ");return}
   const q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const rows=[["date","dealer","league","home","away","line","pick","stake","stake_units","score","net","net_units","cleared"].join(",")].concat(dailyList().sort((a,b)=>(a.b.date||"").localeCompare(b.b.date||"")).map(({b,s})=>[b.date,dealerName(b.dealerId),b.league,b.home,b.away,lineLabel(b),pickLabel(b),b.stake,b.stakeUnits??"",s?b.hg+"-"+b.ag:"",s?Math.round(s.net):"",s&&uOf(b,s.net)!=null?uOf(b,s.net).toFixed(2):"",b.clearedId?"yes":""].map(q).join(",")));
+  const rows=[["date","dealer","league","home","away","line","pick","stake","stake_units","score","net","net_units","cleared"].join(",")].concat(dailyList().sort((a,b)=>(a.b.date||"").localeCompare(b.b.date||"")).map(({b,s})=>[b.date,dealerName(b.dealerId),b.league,b.home,b.away,lineLabel(b),pickLabel(b),b.stake,b.stakeUnits??"",s?scoreTxt(b).replace("–","-"):"",s?Math.round(s.net):"",s&&uOf(b,s.net)!=null?uOf(b,s.net).toFixed(2):"",b.clearedId?"yes":""].map(q).join(",")));
   for(const p of dailyAdjustments()){
-    const net=adjDiff(p),u=dUV(dealerOf(p.dealerId));
+    const net=adjDiff(p),u=dailyClear?0:dUV(dealerOf(p.dealerId));
     rows.push([p.date,dealerName(p.dealerId),isOpen(p)?"Opening":"Adjustment","","","","","","","",net,u?net/u:"",p.clearedId?"yes":"no"].map(q).join(","));
   }
   try{await dl.save({filename:"statement-"+($("#dFrom").value||"all")+".csv",data:"﻿"+rows.join("\n")})}catch(e){if(e&&e.code!=="declined")toast("ဖိုင်ထုတ်မရပါ")}
@@ -6448,8 +6674,8 @@ $("#mdBody").addEventListener("click",async e=>{
     const savedNote=$("#mdNote");if(savedNote)savedNote.defaultValue=savedNote.value;
     renderMatchDetail();toast("မှတ်ချက် သိမ်းပြီး")}
   else if(a==="res"){const hg=$("#mdH").value,ag=$("#mdA").value;if(hg===""||ag===""||+hg<0||+ag<0){toast("ဂိုးရလဒ် နှစ်ဘက်လုံး ထည့်ပါ");return}
-    if(!await put("matches",Object.assign({},m,{hg:+hg,ag:+ag}),m))return;const pend=S.bets.filter(b=>b.matchId===m.id&&(b.hg==null||b.hg===""));let tot=0;
-    for(const b of pend){const o=Object.assign({},b,{hg:+hg,ag:+ag,settledAt:Date.now()});await put("bets",o);tot+=settle(o).net}
+    if(!await put("matches",Object.assign({},m,{hg:+hg,ag:+ag}),m))return;const pend=S.bets.filter(b=>b.matchId===m.id&&!b.clearedId&&(b.hg==null||b.hg===""));let tot=0;
+    for(const b of pend){const o=Object.assign({},b,{hg:+hg,ag:+ag,settledAt:Date.now()});if(!await put("bets",o))return;tot+=settle(o).net}
     toast(pend.length?`ရလဒ်မှတ်ပြီး · ${pend.length} ပွဲ တွက်ပြီး: ${fmtS(tot)}`:"ရလဒ် မှတ်ပြီးပါပြီ")}
   else if(a==="reopen"){if(S.bets.some(b=>b.matchId===m.id&&b.clearedId)){toast("ရှင်းပြီးပွဲ ပါနေလို့ ပြင်မရပါ — ရှင်းမှုကို အရင် ပြန်ဖျက်ပါ");return}
     if(!await put("matches",Object.assign({},m,{hg:null,ag:null}),m))return;for(const b of S.bets.filter(x=>x.matchId===m.id))await put("bets",Object.assign({},b,{hg:null,ag:null}))}
@@ -6830,7 +7056,7 @@ $("#recBody").addEventListener("click",async e=>{
   if(b.hasAttribute("data-recrm")){if(old)arm(b,()=>del("payments",pid));return}
   const v=parseFloat(tr.querySelector("[data-recv]").value);if(!isFinite(v)){toast("ဒိုင်စာရင်းက ပမာဏ ထည့်ပါ");return}
   const u=isUnitD(d)&&d.unitValue;const actual=u?Math.round(v*d.unitValue*100)/100:Math.round(v);
-  await put("payments",Object.assign({},old||{},{id:pid,kind:"adj",dealerId:id,date,actual,actualUnits:u?v:null,amount:0,clearedId:old?old.clearedId||null:null,createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now()}));
+  if(!await put("payments",Object.assign({},old||{},{id:pid,kind:"adj",dealerId:id,date,actual,actualUnits:u?v:null,amount:0,clearedId:old?old.clearedId||null:null,createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now()})))return;
   const diff=actual-dayCalc(id,date);toast(`${d.name} ${ddmm(date)}: ${Math.abs(diff)<0.5?"Software နဲ့ ကိုက်ပါတယ်":"ကွာ "+fmtS(diff)+" ညှိပြီး"}`);
 });
 $("#recBody").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest("[data-recv]")){e.preventDefault();const k=e.target.closest("tr").querySelector("[data-recok]");k&&k.click()}});
@@ -8850,10 +9076,10 @@ $("#matchList").addEventListener("click",async e=>{
     const was=m.hg!=null&&m.hg!=="";const nm=Object.assign({},m,{hg:+hg,ag:+ag});delete nm.noRes;RSE.delete(id);
     if(!await put("matches",nm,m))return;
     const pend=S.bets.filter(b=>b.matchId===id&&!b.clearedId&&(was||b.hg==null||b.hg===""));let tot=0;
-    for(const b of pend){const o=Object.assign({},b,{hg:+hg,ag:+ag,settledAt:Date.now()});await put("bets",o);tot+=settle(o).net}
+    for(const b of pend){const o=Object.assign({},b,{hg:+hg,ag:+ag,settledAt:Date.now()});if(!await put("bets",o))return;tot+=settle(o).net}
     toast(pend.length?`ရလဒ်မှတ်ပြီး · ထိုးထားတဲ့ ${pend.length} ပွဲ တွက်ပြီး: ${fmtS(tot)}`:"ရလဒ် မှတ်ပြီးပါပြီ");
   }
-  else if(a==="reopen"){if(!await put("matches",Object.assign({},m,{hg:null,ag:null}),m))return;for(const b of S.bets.filter(x=>x.matchId===id))await put("bets",Object.assign({},b,{hg:null,ag:null}))}
+  else if(a==="reopen"){if(S.bets.some(b=>b.matchId===id&&b.clearedId)){toast("ရှင်းပြီးပွဲ ပါနေသည်။ ရှင်းမှုကို အရင် ပြန်ဖျက်ပါ။");return}if(!await put("matches",Object.assign({},m,{hg:null,ag:null}),m))return;for(const b of S.bets.filter(x=>x.matchId===id))await put("bets",Object.assign({},b,{hg:null,ag:null}))}
   else if(a==="edit"){editingMatch=id;editingBase=matchJSON(m);["Date","Time","League","Home","Away","Line","Note"].forEach(k=>$("#m"+k).value=m[k.toLowerCase()]||"");$("#matchFormTitle").textContent="ပွဲ ပြင်ဆင်မည်";$("#mFormSum").textContent="✏️ ပွဲ ပြင်ဆင်မည် — "+m.home+" vs "+m.away;openFormBox();$("#mSave").textContent="ပြင်ဆင်ချက် သိမ်းမည်";$("#mCancel").hidden=false;fillMTeams();setLineFields("m",m);$("#mHg").value=m.hg??"";$("#mAg").value=m.ag??"";$("#mHome").scrollIntoView({block:"center"})}
   else if(a==="del"){if(S.bets.some(b=>b.matchId===id)){toast("ဒီပွဲမှာ ထိုးထားတာ ရှိလို့ ဖျက်မရပါ");return}arm(btn,()=>del("matches",id,m))}
 });
@@ -9066,7 +9292,7 @@ async function rsApply(){let n=0,nb=0,tot=0;
   for(const [i,x] of VB.entries()){const cb=$("#vbPrev").querySelector(`[data-vbon="${i}"]`);if(!cb||!cb.checked||!x.ok)continue;
     const m=S.matches.find(z=>z.id===x.m.id);if(!m)continue;if(m.hg!=null&&m.hg!==""&&S.bets.some(b=>b.matchId===m.id&&b.clearedId))continue;
     const nm2=Object.assign({},x.m,{hg:x.H,ag:x.A});delete nm2.noRes;if(!await put("matches",nm2,x.m))return;n++;
-    for(const b of S.bets.filter(b=>b.matchId===m.id&&!b.clearedId)){const o=Object.assign({},b,{hg:x.H,ag:x.A,settledAt:Date.now()});await put("bets",o);nb++;tot+=settle(o).net}}
+    for(const b of S.bets.filter(b=>b.matchId===m.id&&!b.clearedId)){const o=Object.assign({},b,{hg:x.H,ag:x.A,settledAt:Date.now()});if(!await put("bets",o))return;nb++;tot+=settle(o).net}}
   if(n&&!S.matches.some(m=>VB.some(x=>x.ok&&x.m&&x.m.id===m.id)&&m.hg!=null&&m.hg!==""))toast("⚠ ရလဒ် မသိမ်းမိပါ — စာမျက်နှာ ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ");else
   toast(`ရလဒ် ${n} ပွဲ ထည့်ပြီး${nb?` · ထိုး ${nb} ခု တွက်ပြီး: ${fmtS(tot)}`:""}`);if(n){vbDone(`ရလဒ် ${n} ပွဲ`);return}VB=rsParse($("#vbText").value);rsRender()}
 function vbCur(m,src){const t=src||$("#vbTarget").value;return t==="net"?(m.line||""):dLine(m,srcDid(t))}
