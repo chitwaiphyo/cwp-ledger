@@ -2218,7 +2218,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.51";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.52";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -8725,7 +8725,7 @@ $("#noLineBox").addEventListener("toggle",e=>{if(e.target.id==="noLineDet"){BOX.
 
 /* ---------- matches view: filters, sort, columns ---------- */
 const RSE=new Set();
-const MV_DEF={scope:"main",status:"open",bet:"all",yws:"all",day:"all",date:"",league:"",q:"",sort:"time",dir:1,cols:{date:true,time:true,status:true,league:true,noon:true,evening:true,body:true,goal:true,calc:true,gapBody:true,gapGoal:true,gapBT:true,gapPair:true,btts:true,bets:true,yws:true,tzo:true}};
+const MV_DEF={scope:"main",status:"open",bet:"all",yws:"all",day:"all",date:"",league:"",q:"",sort:"time",dir:1,cols:{date:true,time:true,status:true,league:true,noon:true,evening:true,body:true,goal:true,calc:true,gapBody:true,gapGoal:true,gapBT:true,gapPair:true,btts:true,bets:false,yws:true,tzo:true}};
 let MV=(()=>{try{const o=JSON.parse(localStorage.getItem("kyay-mview")||"null");return o?Object.assign({},MV_DEF,o,{cols:Object.assign({},MV_DEF.cols,o.cols||{})}):JSON.parse(JSON.stringify(MV_DEF))}catch(e){return JSON.parse(JSON.stringify(MV_DEF))}})();
 // A password manager may place the login email in the team search field.
 const isFixtureEmail=value=>/^\S+@\S+$/.test(String(value||"").trim());
@@ -8734,7 +8734,9 @@ if(!MV.calcColumns){
   MV.cols.gapBT=MV.cols.btts!==false;
   MV.calcColumns=true;
 }
-if(!MV.colsV2){MV.cols.league=true;MV.colsV2=1;try{localStorage.setItem("kyay-mview",JSON.stringify(MV))}catch(e){}}
+if(!MV.colsV2){MV.cols.league=true;MV.colsV2=1}
+// Older views saved the visible default even when the user never toggled it.
+if(!MV.betsColumnV2){MV.cols.bets=false;MV.betsColumnV2=true;mvSave()}
 function mvSave(){try{localStorage.setItem("kyay-mview",JSON.stringify(MV))}catch(e){}}
 
 const liveCache=new Map();
@@ -9679,7 +9681,7 @@ $("#mvCols").addEventListener("change",e=>{const i=e.target.closest("input[data-
   if(calcSorts[k])MV.cols.calc=Object.keys(calcSorts).some(key=>MV.cols[key]);
   mvSave();renderMatches();try{mvTgSync()}catch(_){}});
 $("#mvScope").addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b)return;MV.scope=b.dataset.sc;MV.lgs=[];$("#mvLgList").innerHTML="";mvSave();renderMatches()});
-$("#mvReset").addEventListener("click",()=>{MV={...JSON.parse(JSON.stringify(MV_DEF)),cols:MV.cols,colsV2:MV.colsV2};mvSave();renderMatches()});
+$("#mvReset").addEventListener("click",()=>{MV={...JSON.parse(JSON.stringify(MV_DEF)),cols:MV.cols,colsV2:MV.colsV2,betsColumnV2:MV.betsColumnV2};mvSave();renderMatches()});
 $("#matchList").addEventListener("click",e=>{const d=e.target.closest("tr.dayrow");if(d){e.stopPropagation();MV.collapsed=MV.collapsed||{};const k=d.dataset.day;if(MV.collapsed[k])delete MV.collapsed[k];else MV.collapsed[k]=1;mvSave();renderMatches();return}},true);
 $("#mvExpand").addEventListener("click",()=>{MV.collapsed={};mvSave();renderMatches()});
 $("#mvCollapse").addEventListener("click",()=>{MV.collapsed={};S.matches.forEach(m=>{{const k=mBiz(m);if(k!==betDay(Date.now()))MV.collapsed[k]=1}});mvSave();renderMatches()});
