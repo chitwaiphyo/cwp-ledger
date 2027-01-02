@@ -2218,7 +2218,7 @@ const MKT={body:"ဘော်ဒီ",goal:"ဂိုးပေါင်း",x12:"
 /* ---------- store: db capability + offline cache & write queue ---------- */
 const S={bets:[],dealers:[],payments:[],settings:[],matches:[],history:[],mode:"loading"};
 const COLS=["bets","dealers","payments","settings","matches","history"];
-const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.52";
+const STANDALONE=/*STANDALONE*/false;const FIREBASE=/*FIREBASE*/true;const APP_VER="1.10.53";
 const FB_CFG={apiKey:"AIzaSyCowWBBUMnp03gAxASeN-fWi_65XXHvL2o",authDomain:"cwp-ledger.firebaseapp.com",projectId:"cwp-ledger",storageBucket:"cwp-ledger.firebasestorage.app",messagingSenderId:"595192435834",appId:"1:595192435834:web:95d9892b256e44d26657c3"};const FB_UID="PtPXmvY7sZPUCX70XPLWHWqEqkb2";let FS=null;
 if(FIREBASE)document.documentElement.classList.add("auth-lock");
 const SIMPLE=false;document.documentElement.classList.toggle("simple",SIMPLE);
@@ -4584,6 +4584,8 @@ let TK_RAW=new Map(),TK_H=null,TK_ML=-1,TK_MT=null;
 function teamKey(x){const mt=S.history.find(d=>d.id==="meta");if(S.history!==TK_H||S.matches.length!==TK_ML||mt!==TK_MT){TK_H=S.history;TK_ML=S.matches.length;TK_MT=mt;TK_RAW=new Map();TK_SET=null}const c=TK_RAW.get(x);if(c!==undefined)return c;const r=teamKey0(x);TK_RAW.set(x,r);return r}
 // Exact club variants only. Owner aliases always take priority.
 const clubAliases=new Map([
+ // ESPN club 169 uses Stade Rennais for displayName and Rennes for shortDisplayName.
+ ["stade rennais","rennes"],["stade rennais f c","rennes"],["rennais","rennes"],
  ["heart of midlothian","hearts"],["heart of midlothian football club","hearts"],
  ["feyenoord rotterdam","feyenoord"],["psv eindhoven","psv"],["nijmegen","nec nijmegen"],["for sittard","fortuna sittard"],
  ["zwolle","pec zwolle"],["den haag","ado den haag"],["waalwijk","rkc waalwijk"],["heracles","heracles almelo"],
